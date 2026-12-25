@@ -105,8 +105,9 @@ export function preparar(mat, { vento = false, recorta = false, chao = false, co
       varying vec3 vMat, vPosO; varying float vAltura, vTom; ${chao ? 'varying vec4 vPiso, vSoloA, vSoloB;' : 'varying mat3 vGira;'} ${cobre ? 'varying vec2 vCobre;' : ''}\n${COMUM}\n${s.fragmentShader}`;
     if (recorta) f = f.replace('#include <clipping_planes_fragment>', `
         { vec3 pv = (viewMatrix * vec4(vPosM, 1.)).xyz; float prof = dot(pv, uDir);
-          if (prof > 0. && prof < uDist - .7) { float some = 1. - smoothstep(.8, 1.8, length(pv - uDir * prof));
-            if (some * .97 > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))))) discard; } }`);
+          if (prof > 0. && prof < uDist - .7) { // some o que tampa o heroi e tambem galho e folha colados na camera
+            float some = max(.97 - .97 * smoothstep(.8, 1.8, length(pv - uDir * prof)), 1.01 - 1.01 * smoothstep(uDist * .4, uDist * .68, length(pv)));
+            if (some > fract(52.9829189 * fract(dot(floor(gl_FragCoord.xy), vec2(.06711056, .00583715))))) discard; } }`);
     if (!luz) {
       f = f.replace('#include <color_fragment>', `#include <color_fragment>
         vec3 relevoV = vec3(0.); float brilhoNeve = 0.;
