@@ -16,6 +16,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
 - Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas` e `mundo`). A cor vem do nome do material.
+- `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## Jogo
 - `npm run dev` abre, `npm test` testa regras e simulação, `npm run build` confere se compila.
