@@ -1,6 +1,7 @@
 // Personagem modular: junta corpo, rosto, cabelo, roupas e arma, e anima tudo por codigo.
 import * as THREE from 'three';
 import { APARENCIA, ARMAS, PALETA, RARIDADES } from './dados.js';
+import { aplicarGolpe } from './golpes.js';
 import { geometrias, matFosco, matLuz, temPeca } from './modelos.js';
 
 const escurecer = (hex, f) => `#${new THREE.Color(hex).multiplyScalar(f).getHexString()}`;
@@ -71,7 +72,7 @@ export class Boneco {
     this.limpar();
     const E = ESPECIES[especie], proprio = PROPRIO.has(especie);
     if (E) { ap = { ...aparenciaPadrao(), ...E.ap, cores: { ...aparenciaPadrao().cores, ...E.ap.cores } }; visual = { ...E.v, ...visual }; }
-    this.arma = visual.arma;
+    this.arma = visual.arma; this.duas = !!ARMAS[visual.arma]?.duas && !ARMAS[visual.arma].projetil; this.ponta = ARMAS[visual.arma]?.ponta || 0; this.malhaArma = null;
     if (proprio) {
       ap = {};
       for (const parte of ['tronco', 'cabeca']) this._por(parte, [{ peca: `${especie}_${parte}`, cores: coresEspecie }]);
@@ -108,7 +109,9 @@ export class Boneco {
       const cores = v.armaRaridade ? { ouro: r.cor, brilho: r.cor, ...(v.armaRaridade === 4 ? { metal: '#ffe6b0' } : {}) } : {};
       const antes = this.malhas.length;
       this._por(mao, P(`arma_${v.arma}`, cores));
-      for (const m of this.malhas.slice(antes)) m.rotation.x = ['cajado', 'foice'].includes(v.arma) ? 0.28 : v.arma === 'arco' ? Math.PI / 2 : 1.35;
+      if (v.arma === 'garras') this._por('maoE', P('arma_garras', cores), true);
+      for (const m of this.malhas.slice(antes)) { m.rotation.x = v.arma === 'cajado' ? 0.28 : v.arma === 'arco' ? Math.PI / 2 : v.arma === 'garras' ? Math.PI : 1.35; if (v.arma === 'garras') m.scale.multiplyScalar(1.3); if (ARMAS[v.arma]?.alcance > 3 && v.arma !== 'montante') m.position.set(0, 0.02, 0.06); }
+      this.malhaArma = this.ponta ? this.malhas[antes] : null;
     }
     if (v.mao2) {
       const antes = this.malhas.length;
@@ -140,11 +143,12 @@ export class Boneco {
     j.canelaD.rotation.x = max(0, cos(f)) * 1.1 * m; j.canelaE.rotation.x = max(0, -cos(f)) * 1.1 * m;
     j.bracoD.rotation.set(sw * 0.75 - 0.06, 0, -0.14 - respira * 0.015); j.bracoE.rotation.set(-sw * 0.75 - 0.06, 0, 0.14 + respira * 0.015);
     j.antebracoD.rotation.x = -0.35 - 0.55 * m; j.antebracoE.rotation.x = -0.35 - 0.55 * m;
-    this.corpo.rotation.set(0, 0, 0); this.corpo.position.y = 0;
+    this.corpo.rotation.set(0, 0, 0); this.corpo.position.set(0, 0, 0);
 
+    if (this.duas && !s.acao) { j.maoD.rotation.x = -0.75; j.antebracoD.rotation.x = -0.55; j.bracoD.rotation.z = -0.24; }
     if (s.noAr) { j.coxaD.rotation.x = -0.75; j.canelaD.rotation.x = 1.0; j.coxaE.rotation.x = 0.25; j.canelaE.rotation.x = 0.6; j.bracoD.rotation.z = -0.9; j.bracoE.rotation.z = 0.9; }
     if (s.emote && m < 0.1) this._emote(s.emote);
-    if (s.acao) this._atacar(s.acao.anim, min(1, s.acao.t));
+    if (s.acao) aplicarGolpe(this, s.acao.anim, min(1, s.acao.t), this.duas);
     if (s.rola) { this.corpo.position.y = 0.5 * sin(s.rola * PI); this.corpo.rotation.x = s.rola * PI * 2; j.coxaD.rotation.x = j.coxaE.rotation.x = -1.7; j.canelaD.rotation.x = j.canelaE.rotation.x = 1.9; j.tronco.rotation.x = 0.7; }
     if (s.morto) { this.queda = min(1, (this.queda || 0) + dt * 2.6); this.corpo.rotation.x = -PI / 2 * this.queda ** 2; this.corpo.position.y = 0.14 * this.queda; } else this.queda = 0;
   }
@@ -155,17 +159,11 @@ export class Boneco {
     if (e === 'sentar') { this.corpo.position.y = -0.4; j.coxaD.rotation.set(-1.5, 0.25, 0); j.coxaE.rotation.set(-1.5, -0.25, 0); j.canelaD.rotation.x = j.canelaE.rotation.x = 0.5; }
     if (e === 'comemorar') { const s = abs(sin(t * 7)); this.corpo.position.y = s * 0.28; j.bracoD.rotation.set(-2.9, 0, -0.35); j.bracoE.rotation.set(-2.9, 0, 0.35); }
   }
-  _atacar(anim, t) {
-    const j = this.j, { sin, PI } = Math;
-    const armar = Math.min(1, t / 0.32), soltar = Math.max(0, Math.min(1, (t - 0.32) / 0.26)), volta = Math.max(0, (t - 0.62) / 0.38);
-    const mix = (a, b, c) => (a * armar * (1 - soltar) + b * soltar) * (1 - volta) + c * volta;
-    if (anim === 'corte') { j.bracoD.rotation.set(mix(-2.7, -0.35, 0), 0, mix(-0.5, 0.35, -0.14)); j.antebracoD.rotation.x = mix(-1.1, -0.15, -0.35); j.tronco.rotation.y = mix(-0.6, 0.65, 0); }
-    else if (anim === 'corte2') { const x = mix(-2.9, -0.45, 0); j.bracoD.rotation.set(x, 0, 0.3); j.bracoE.rotation.set(x, 0, -0.45); j.antebracoD.rotation.x = j.antebracoE.rotation.x = mix(-0.9, -0.2, -0.35); j.tronco.rotation.x = mix(-0.25, 0.5, 0); j.tronco.rotation.y = mix(-0.35, 0.35, 0); }
-    else if (anim === 'estoque') { j.bracoD.rotation.x = mix(0.7, -1.5, 0); j.antebracoD.rotation.x = mix(-1.7, 0, -0.35); j.tronco.rotation.y = mix(-0.45, 0.5, 0); }
-    else if (anim === 'arco') { j.bracoE.rotation.set(-1.5 * (1 - volta), 0, 0); j.antebracoE.rotation.x = 0; j.bracoD.rotation.set(-1.35 * (1 - volta), 0, -0.25); j.antebracoD.rotation.x = -1.9 * armar * (1 - soltar) - 0.35; j.tronco.rotation.y = 0.35 * (1 - volta); }
-    else if (anim === 'magia') { j.bracoD.rotation.x = mix(-2.3, -1.45, 0); j.antebracoD.rotation.x = mix(-0.5, 0, -0.35); j.bracoE.rotation.x = mix(-0.6, -1.2, 0); j.tronco.rotation.x = mix(-0.15, 0.2, 0); }
-    else if (anim === 'giro') { this.corpo.rotation.y = t * PI * 2; j.bracoD.rotation.set(-0.3, 0, -1.45); j.bracoE.rotation.set(-0.3, 0, 1.45); j.antebracoD.rotation.x = j.antebracoE.rotation.x = 0; }
-    else if (anim === 'grito') { const a = sin(t * PI); j.bracoD.rotation.set(-0.4 * a, 0, -2.3 * a); j.bracoE.rotation.set(-0.4 * a, 0, 2.3 * a); j.cabeca.rotation.x = -0.4 * a; j.tronco.rotation.x = -0.2 * a; }
-    else if (anim === 'pisao') { const a = sin(Math.min(1, t * 1.2) * PI); j.bracoD.rotation.x = j.bracoE.rotation.x = mix(-2.9, -0.4, 0); j.tronco.rotation.x = mix(-0.3, 0.6, 0); this.corpo.position.y = a * 0.25; }
+  /** Base e ponta da lamina em coordenadas do mundo, para o rastro. */
+  lamina(a, b) {
+    if (!this.malhaArma) return false;
+    this.malhaArma.updateWorldMatrix(true, false);
+    a.set(0, this.ponta * 0.3, 0).applyMatrix4(this.malhaArma.matrixWorld); b.set(0, this.ponta, 0).applyMatrix4(this.malhaArma.matrixWorld);
+    return true;
   }
 }

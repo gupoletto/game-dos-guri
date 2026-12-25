@@ -1,0 +1,115 @@
+// Tela do jogo: barras, botoes, minimapa, avisos e os numeros que saltam. Os paineis ficam em paineis.js.
+import * as THREE from 'three';
+import { som } from './audio.js';
+import { toque } from './controles.js';
+import { ARENA, CLASSES, EMOTES, HABILIDADES, JORNADA, LUGARES, NIVEL_ESPACO, NIVEL_MAX, RARIDADES } from './dados.js';
+import { icone } from './icones.js';
+import { desenharMapa } from './mundo.js';
+import { PAINEIS, TITULOS } from './paineis.js';
+import { visualDe } from './personagem.js';
+import { classeDe, xpPara } from './regras.js';
+import { retrato } from './retrato.js';
+import { config } from './save.js';
+import { CASAS, dentroDeCasa } from './terreno.js';
+
+export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const num = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} mi` : n >= 1e4 ? `${(n / 1e3).toFixed(1)} mil` : Math.round(n).toLocaleString('pt-BR'));
+const $ = (s, r = document) => r.querySelector(s), _v = new THREE.Vector3();
+const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
+const ACOES = [['mochila', 'Backpack', 'Mochila', 'I'], ['habilidades', 'BookOpen', 'Habilidades', 'K'], ['missoes', 'ScrollText', 'Missões', 'J'], ['mapa', 'Mapa', 'Mapa', 'M'], ['grupo', 'Users', 'Grupo', 'G'], ['config', 'Settings', 'Ajustes', 'Esc']];
+const FONTE = '"Baloo 2 Variable", system-ui, sans-serif', ESTILO = { dano: ['#ffffff', 19], critico: ['#ffd24a', 29], sofrido: ['#ff6a5a', 22], cura: ['#8fe08a', 20], xp: ['#c9b3ff', 16], ouro: ['#ffd76a', 16] };
+
+export class UI {
+  constructor(raiz, jogo) {
+    this.raiz = raiz; this.jogo = jogo; jogo.ui = this; this.aberto = null; this.nums = []; this.sujo = true; this.toque = toque; document.body.classList.toggle('toque', toque);
+    raiz.append(el(`<div id="hud" hidden>
+      <canvas id="sobre"></canvas><div id="chefe" hidden><b></b><div class="barra"><i></i></div></div>
+      <button id="ficha" data-abrir="mochila" aria-label="Abrir ficha do personagem"><span class="foto"><img alt=""><em></em></span><span class="dados"><b class="nome"></b>
+        <span class="barra vida"><s></s><i></i><u></u></span><span class="barra mana"><i></i><u></u></span><span class="barra xp"><i></i></span></span></button><div id="ativos"></div>
+      <div id="canto"><div id="minimapa"><canvas width="264" height="264"></canvas><b></b></div><div id="menu">${ACOES.map(([p, i, n, t]) => `<button data-abrir="${p}" aria-label="${n}" title="${n} (${t})">${icone(i)}<i class="ponto" hidden></i></button>`).join('')}</div><div id="tarefas"></div></div>
+      <div id="chat"><div class="linhas" role="log" aria-live="polite"></div><form hidden><input maxlength="160" placeholder="Falar com o grupo" aria-label="Mensagem para o grupo"><button aria-label="Enviar">${icone('Send')}</button></form></div>
+      <button id="falar" aria-label="Conversar">${icone('MessageCircle')}</button><button id="gestos" aria-label="Gestos">${icone('Laugh')}</button><div id="emotes" hidden>${Object.entries(EMOTES).map(([k, n]) => `<button data-emote="${k}">${n}</button>`).join('')}</div>
+      <div id="acoes"><div class="pocoes">${[0, 1, 2].map((i) => `<button class="slot pocao" data-pocao="${i}" aria-label="Poção ${i + 1}"><span></span><u></u><kbd>${'QRT'[i]}</kbd></button>`).join('')}</div><div class="habs">${[0, 1, 2, 3].map((i) => `<button class="slot hab" data-hab="${i}" aria-label="Habilidade ${i + 1}"><span></span><u></u><kbd>${i + 1}</kbd></button>`).join('')}<button class="slot forte" data-forte aria-label="Golpe especial da arma"><span></span><u></u><kbd>C</kbd></button></div></div>
+      <button id="atacar" aria-label="Atacar">${icone('Swords')}</button><button id="esquivar" aria-label="Esquivar">${icone('Wind')}<i></i></button><div id="alavanca" aria-hidden="true"><i></i></div>
+      <button id="dica" hidden><kbd>F</kbd><span></span></button><div id="ganhos"></div><div id="lugar"><b></b><span></span></div></div>`), el('<div id="avisos" role="status"></div>'), el('<div id="banner" role="status" hidden><b></b><span></span></div>'), el('<div id="queda" hidden><h2>Você caiu</h2><p></p><button class="bt forte" data-voltar>Voltar para casa</button></div>'), el(`<section id="painel" hidden aria-modal="true" role="dialog"><header><h2></h2><button class="fecha" aria-label="Fechar">${icone('X')}</button></header><div class="corpo"></div></section>`));
+    this.hud = $('#hud'); this.painel = $('#painel'); this.corpo = $('.corpo', this.painel); this.sobre = $('#sobre'); this.g = this.sobre.getContext('2d'); this.mini = $('#minimapa canvas').getContext('2d');
+    raiz.addEventListener('click', (e) => this._clique(e)); this.painel.addEventListener('input', (e) => this._entrada(e)); this.painel.addEventListener('change', (e) => this._entrada(e, true)); $('.fecha', this.painel).addEventListener('click', () => this.fechar());
+    $('#chat form').addEventListener('submit', (e) => { e.preventDefault(); const i = e.target[0]; jogo.chat(i.value); i.value = ''; i.blur(); e.target.hidden = true; }); $('#chat input').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.blur(); $('#chat form').hidden = true; } e.stopPropagation(); });
+    const c = jogo.ctl; c.botao($('#atacar'), () => { c.ataque = true; }, () => { c.ataque = false; }); c.botao($('#esquivar'), () => jogo.esquivar()); c.alavanca($('#alavanca'), $('#alavanca i'));
+    for (const b of raiz.querySelectorAll('.slot')) c.botao(b, () => (b.dataset.hab ? jogo.usarHab(+b.dataset.hab) : b.dataset.pocao ? jogo.beber(+b.dataset.pocao) : jogo.usarForte()));
+    addEventListener('resize', () => this._tamanho()); this._tamanho();
+  }
+  _tamanho() { const r = Math.min(2, devicePixelRatio || 1); this.esc = r; this.sobre.width = innerWidth * r; this.sobre.height = innerHeight * r; document.body.classList.toggle('deitado', innerWidth > innerHeight && innerHeight < 520); }
+  entrar() { this.hud.hidden = false; this.mapa ||= desenharMapa(); this.marcar(); $('#queda').hidden = true; }
+  sair() { this.fechar(); this.hud.hidden = true; $('#queda').hidden = true; $('#chat .linhas').textContent = ''; this.nums = []; }
+  marcar() { this.sujo = true; if (this.aberto) this.refaz = true; }
+
+  // ---------------------------------------------------------------- paineis
+  abrir(nome, extra = {}) {
+    if (!PAINEIS[nome]) return; if (this.aberto === nome && !extra.fica) return this.fechar(); this.est = { ...extra }; this.aberto = nome; this.painel.hidden = false; document.body.classList.add('com-painel'); this.painel.className = `p-${nome}`; $('h2', this.painel).textContent = TITULOS[nome] || ''; this.jogo.ctl.ataque = false; this.corpo.scrollTop = 0; som('clique'); this.jogo.vitrine = nome === 'visual' ? 'corpo' : null; this._recuo(nome === 'visual'); this.redesenhar(); $('.fecha', this.painel).focus({ preventScroll: true });
+  }
+  redesenhar() { if (!this.aberto) return; this.refaz = false; const p = PAINEIS[this.aberto], y = this.corpo.scrollTop, rol = [...this.corpo.querySelectorAll('[data-rola]')].map((x) => x.scrollTop); this.corpo.innerHTML = p.html(this, this.jogo, this.est); this.corpo.scrollTop = y; this.corpo.querySelectorAll('[data-rola]').forEach((x, i) => { x.scrollTop = rol[i] || 0; }); p.depois?.(this, this.jogo, this.est, this.corpo); }
+  fechar() { if (!this.aberto) return; PAINEIS[this.aberto].fim?.(this, this.jogo, this.est); this.aberto = null; this.painel.hidden = true; document.body.classList.remove('com-painel'); this.jogo.vitrine = null; this._recuo(false); this.jogo.salvar(); document.activeElement?.blur?.(); }
+  _recuo(v) { const c = this.jogo.camera, w = innerWidth, h = innerHeight; if (!v) c.clearViewOffset(); else if (w > h) c.setViewOffset(w, h, w * 0.19, 0, w, h); else c.setViewOffset(w, h, 0, h * 0.24, w, h); }
+  _clique(e) {
+    const b = e.target.closest('button, [data-a]'); if (!b) return; const d = b.dataset;
+    if (d.abrir) return this.abrir(d.abrir); if (d.emote) { this.jogo.emote(d.emote); $('#emotes').hidden = true; return; } if (b.id === 'gestos') { $('#emotes').hidden = !$('#emotes').hidden; return; } if (b.id === 'falar') return this.escrever(); if (b.id === 'dica') return this.jogo.interagir(); if (d.voltar !== undefined) return this.jogo.voltarParaVila();
+    if (d.a && this.aberto && this.painel.contains(b)) { const f = PAINEIS[this.aberto].acoes?.[d.a]; if (f && !b.disabled && b.tagName !== 'INPUT' && b.tagName !== 'SELECT') { const r = f(this, this.jogo, this.est, d.v, b); if (r !== false) this.redesenhar(); } }
+  }
+  _entrada(e, fim) { const d = e.target.dataset; if (!d.a || !this.aberto) return; const f = PAINEIS[this.aberto].acoes?.[d.a]; if (!f) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value, r = f(this, this.jogo, this.est, d.v, e.target, v); if (r !== false && fim && e.type === 'change') this.redesenhar(); }
+  escrever() { if (!this.jogo.ligado) return; const f = $('#chat form'); f.hidden = false; f[0].focus(); }
+
+  // ---------------------------------------------------------------- avisos
+  aviso(t, tipo = '') { const l = $('#avisos'); if ([...l.children].some((x) => x.textContent === t && !x.classList.contains('sai'))) return; const a = el(`<div class="aviso ${tipo}">${esc(t)}</div>`); l.append(a); while (l.children.length > 3) l.firstChild.remove(); setTimeout(() => { a.classList.add('sai'); setTimeout(() => a.remove(), 300); }, 3200); }
+  banner(t, s = '') { const b = $('#banner'); $('b', b).textContent = t; $('span', b).textContent = s; b.hidden = false; b.style.animation = 'none'; void b.offsetWidth; b.style.animation = ''; clearTimeout(this._ban); this._ban = setTimeout(() => { b.hidden = true; }, 3600); }
+  lugar(n, nivel) { const l = $('#lugar'); $('b', l).textContent = n; $('span', l).textContent = nivel ? `Nível ${nivel}` : ''; l.classList.remove('vai'); void l.offsetWidth; l.classList.add('vai'); }
+  mensagem(nome, t) { const l = $('#chat .linhas'), m = el(`<p>${nome ? `<b>${esc(nome)}</b> ` : ''}${esc(t)}</p>`); if (!nome) m.className = 'sis'; l.append(m); while (l.children.length > 40) l.firstChild.remove(); l.scrollTop = 1e6; l.classList.add('viva'); clearTimeout(this._cht); this._cht = setTimeout(() => l.classList.remove('viva'), 9000); }
+  ganho(t, cor) { const g = $('#ganhos'), a = el(`<div><i style="background:${esc(cor)}"></i>${esc(t)}</div>`); g.append(a); while (g.children.length > 5) g.firstChild.remove(); setTimeout(() => a.remove(), 2600); }
+  itemNovo(i) { const r = RARIDADES[i.raridade]; this.ganho(i.nome, r.cor); if (i.raridade >= 3) this.banner(i.nome, `Item ${r.nome.toLowerCase()}!`); this.novidade = true; this.marcar(); }
+  falaHab(n) { if (!n) return; const e = this.jogo.eu; this.numero(e.x, e.y + 2.1, e.z, n, 'xp', '#ffe7b0'); }
+  dica(t) { const d = $('#dica'); if (d.dataset.t === (t || '')) return; d.dataset.t = t || ''; d.hidden = !t; $('span', d).textContent = t || ''; }
+  caiu(v) { const q = $('#queda'); q.hidden = !v; if (v) $('p', q).textContent = this.jogo.outros.size ? 'Um amigo pode te levantar chegando perto de você.' : 'Descanse um pouco e tente de novo. Subir de nível e trocar de equipamento ajuda.'; }
+  numero(x, y, z, t, tipo, cor) { if (this.nums.length > 60) this.nums.shift(); this.nums.push({ x, y, z, t: String(t), tipo, cor, k: 0, dx: (Math.random() - 0.5) * 34 }); }
+
+  // ---------------------------------------------------------------- cada quadro
+  quadro(dt) {
+    const j = this.jogo, e = j.eu, f = j.ficha, h = j.heroi; this.q = (this.q || 0) + 1; if (this.sujo) { this.sujo = false; this._hud(); } if (this.refaz && this.q % 12 === 0 && !this.corpo.contains(document.activeElement?.closest('input, select, textarea'))) this.redesenhar();
+    if (this.q % 2 === 0) {
+      const S = (s, p) => { const x = $(s); if (x.style.width !== p) x.style.width = p; }; S('#ficha .vida i', `${(e.vida / f.vidaMax) * 100}%`); S('#ficha .vida s', `${Math.min(100, (e.escudo / f.vidaMax) * 100)}%`); S('#ficha .mana i', `${(e.mana / f.manaMax) * 100}%`); $('#ficha .vida u').textContent = `${Math.ceil(e.vida)} / ${f.vidaMax}`; $('#ficha .mana u').textContent = `${Math.floor(e.mana)} / ${f.manaMax}`;
+      this.hud.querySelectorAll('.slot.hab').forEach((b, i) => { const id = h.barra[i], d = HABILIDADES[id], r = d ? (e.recargas[id] || 0) - j.t : 0, tot = d ? d.recarga * (1 - 0.04 * ((h.habilidades[id] || 1) - 1)) : 1; this._rel(b, r, tot); b.classList.toggle('semmana', !!d && e.mana < d.mana); }); this._rel($('#acoes .forte'), (e.recargas.forte || 0) - j.t, 5); $('#esquivar i').style.setProperty('--k', e.esquivas / 2);
+    }
+    if (this.q % 5 === 0) { this._mapinha(); this._ativos(); const c = j.chefe, x = $('#chefe'); x.hidden = !c; if (c) { $('b', x).textContent = `${c.d.nome} · nível ${c.nivel}`; $('i', x).style.width = `${(c.vida / c.vidaMax) * 100}%`; x.classList.toggle('furia', !!c.furia); } }
+    this._sobre(dt);
+  }
+  _rel(b, r, tot) { const k = r > 0 ? r / tot : 0; if (b._k === k) return; b._k = k; b.style.setProperty('--cd', k); $('u', b).textContent = r > 0 ? (r > 1 ? Math.ceil(r) : r.toFixed(1)) : ''; }
+  _hud() {
+    const h = this.jogo.heroi, f = this.jogo.ficha; if (!h) return; $('#ficha .nome').textContent = h.nome; $('#ficha em').textContent = h.nivel; $('#ficha .xp i').style.width = h.nivel >= NIVEL_MAX ? '100%' : `${(h.xp / xpPara(h.nivel)) * 100}%`;
+    const v = visualDe(h), k = JSON.stringify([h.aparencia, v]); if (k !== this._kf) { this._kf = k; setTimeout(() => { $('#ficha img').src = retrato(h.aparencia, { ...v, arma: null, mao2: null }); }, 30); }
+    this.hud.querySelectorAll('.slot.hab').forEach((b, i) => { const d = HABILIDADES[h.barra[i]], livre = h.nivel >= NIVEL_ESPACO[i], sabe = h.habilidades[h.barra[i]]; $('span', b).innerHTML = icone(!livre ? 'Lock' : d?.icone || 'Plus'); b.classList.toggle('trancado', !livre || !sabe); b.title = d ? `${d.nome}${livre ? '' : ` (nível ${NIVEL_ESPACO[i]})`}` : 'Vazio'; b.style.setProperty('--cor', d?.cor || '#ffd9a0'); });
+    const fo = $('#acoes .forte'), ar = f.arma.forte; $('span', fo).innerHTML = icone('Star'); fo.title = ar?.nome || ''; this.hud.querySelectorAll('.slot.pocao').forEach((b, i) => { const p = h.pocoes[h.cinto[i]]; $('span', b).innerHTML = p ? icone('FlaskConical') : ''; $('u', b).textContent = p ? p.qtd : ''; b.style.setProperty('--cor', p?.cor || '#6b6258'); b.classList.toggle('vazio', !p); b.title = p?.nome || 'Vazio: escolha na mochila'; });
+    const j = JORNADA[h.jornada.passo], t = []; if (j) t.push(`<div><b>${esc(j.texto)}</b>${j.n > 1 ? `<span>${Math.min(j.n, h.jornada.feito)}/${j.n}</span>` : ''}</div>`); for (const m of h.missoes) t.push(`<div class="${m.feito >= m.n ? 'pronta' : ''}">${esc(m.texto)}<span>${m.feito >= m.n ? 'volte à guilda' : `${m.feito}/${m.n}`}</span></div>`); $('#tarefas').innerHTML = t.join('');
+    const P = (n, v2) => { $(`#menu [data-abrir=${n}] .ponto`).hidden = !v2; }; P('habilidades', h.pontosAtributo > 0 || h.pontosHabilidade > 0); P('mochila', this.novidade); P('grupo', this.jogo.rede.online);
+  }
+  _ativos() { const j = this.jogo, l = j.eu.ativos.map((a) => `<span style="--cor:${esc(a.cor || '#ffd24a')}" title="${esc(a.nome)}">${icone(a.icone || 'Sparkles')}<u>${Math.ceil(a.ate - j.t)}</u></span>`), s = j.eu.status; for (const [k, i, c] of [['fogo', 'Flame', '#ff8a3c'], ['veneno', 'Droplets', '#8ad14f'], ['gelo', 'Snowflake', '#9be0ff']]) if (s[k]) l.push(`<span class="ruim" style="--cor:${c}">${icone(i)}</span>`); const t = l.join(''); if (t !== this._at) { this._at = t; $('#ativos').innerHTML = t; } }
+  _alvoMissao() { const j = JORNADA[this.jogo.heroi.jornada.passo]; if (!j) return null; if (j.tipo === 'falar') return { x: 4, z: -20 }; if (j.tipo === 'chefe') return LUGARES.find((l) => l.chefe === j.alvo); if (j.tipo === 'horda') return { x: -7.5, z: -22 }; if (j.tipo === 'pocao') return this.jogo.npcs.find((n) => n.id === 'alquimista'); return null; }
+  _mapinha() {
+    const j = this.jogo, e = j.eu, g = this.mini, T = 264, Z = 2.6, casa = dentroDeCasa(e.x), o = casa ? CASAS[Math.round((e.x - 1100) / 60)] || CASAS[0] : e; g.save(); g.clearRect(0, 0, T, T); g.beginPath(); g.arc(T / 2, T / 2, T / 2 - 3, 0, 7); g.clip(); g.fillStyle = '#26364a'; g.fillRect(0, 0, T, T); if (this.mapa) { g.imageSmoothingEnabled = true; const w = T / Z; g.drawImage(this.mapa, o.x / 2 + 210 - w / 2, o.z / 2 + 210 - w / 2, w, w, 0, 0, T, T); }
+    const P = (x, z) => [T / 2 + ((x - o.x) / 2) * Z, T / 2 + ((z - o.z) / 2) * Z], bola = (x, z, r, c, b, borda) => { let [a, d] = P(x, z); if (borda) { const m = Math.hypot(a - T / 2, d - T / 2), L = T / 2 - 14; if (m > L) { a = T / 2 + ((a - T / 2) / m) * L; d = T / 2 + ((d - T / 2) / m) * L; } } g.beginPath(); g.arc(a, d, r, 0, 7); g.fillStyle = c; g.fill(); if (b) { g.lineWidth = 2.5; g.strokeStyle = b; g.stroke(); } };
+    for (const l of LUGARES) { bola(l.portal.x, l.portal.z, 6, j.heroi.portais.includes(l.id) ? '#6fd8ff' : '#7a8794', '#10202c'); if (l.chefe) bola(l.x, l.z, 7, '#e0485c', '#2a0d12'); } bola(ARENA.x, ARENA.z, 7, '#c98a3a', '#2a1a0d'); const c = CASAS[e.lote]; bola(c.x, c.z, 6, '#8fe08a', '#12300f'); if (!casa) for (const i of j.inimigos.values()) if (!i.morto) bola(i.x, i.z, i.d.chefe ? 8 : 4, i.bravo ? '#ff5a4a' : '#d9a08a'); for (const p of j.outros.values()) bola(p.x, p.z, 7, '#ffe08a', '#5a3b12', true); const m = this._alvoMissao(); if (m) bola(m.x, m.z, 8, '#ffd24a', '#ffffff', true);
+    g.translate(T / 2, T / 2); g.rotate(Math.PI - (casa ? 0 : e.r)); g.beginPath(); g.moveTo(0, -12); g.lineTo(8, 9); g.lineTo(0, 4); g.lineTo(-8, 9); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 2.5; g.strokeStyle = '#1b1613'; g.stroke(); g.restore(); const hr = j.mundo.hora() * 24, t = `${String(Math.floor(hr)).padStart(2, '0')}:${String(Math.floor((hr % 1) * 6) * 10).padStart(2, '0')}`; if ($('#minimapa b').textContent !== t) $('#minimapa b').textContent = t;
+  }
+  _sobre(dt) {
+    const j = this.jogo, g = this.g, W = innerWidth, H = innerHeight, cam = j.camera, e = j.eu, nivel = j.heroi.nivel; g.setTransform(this.esc, 0, 0, this.esc, 0, 0); g.clearRect(0, 0, W, H); if (this.aberto === 'visual') return; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round';
+    const P = (x, y, z) => { _v.set(x, y, z).applyMatrix4(cam.matrixWorldInverse); const d = -_v.z; if (d < 0.5) return null; _v.applyMatrix4(cam.projectionMatrix); return [(_v.x * 0.5 + 0.5) * W, (0.5 - _v.y * 0.5) * H, d]; }, T = (t, x, y, tam, cor, peso = 700, borda = 3.5) => { g.font = `${peso} ${tam}px ${FONTE}`; g.lineWidth = borda; g.strokeStyle = 'rgba(20,14,10,.85)'; g.strokeText(t, x, y); g.fillStyle = cor; g.fillText(t, x, y); };
+    const barra = (x, y, w, h, k, c, fundo = 'rgba(20,14,10,.75)') => { g.fillStyle = fundo; g.beginPath(); g.roundRect(x - w / 2 - 1.5, y - 1.5, w + 3, h + 3, h); g.fill(); if (k > 0) { g.fillStyle = c; g.beginPath(); g.roundRect(x - w / 2, y, Math.max(h, w * Math.min(1, k)), h, h / 2); g.fill(); } };
+    for (const i of j.inimigos.values()) {
+      if (i.morto || i.nasce < 0.6 || !(i === j.alvo || i.barraAte > j.t || i.elite || i.bravo) || i.d.chefe) continue; const p = P(i.x, i.y + i.topo + 0.35, i.z); if (!p || p[2] > 34) continue; const w = i.elite ? 74 : 56, df = i.nivel - nivel; barra(p[0], p[1], w, 6, i.vida / i.vidaMax, i.elite ? '#b06bff' : '#e2503f'); T(`${i.elite ? '★ ' : ''}${i === j.alvo || i.elite ? `${i.d.nome} ` : ''}Nv ${i.nivel}`, p[0], p[1] - 9, 13, df >= 4 ? '#ff7a6a' : df >= 2 ? '#ffc06a' : df <= -5 ? '#b8b2a6' : '#fff', 700, 3);
+    }
+    for (const o of j.outros.values()) { if (dentroDeCasa(o.x) !== dentroDeCasa(e.x)) continue; const p = P(o.x, o.y + 1.95, o.z); if (!p || p[2] > 70) continue; T(o.info?.nome || '', p[0], p[1] - 10, 15, '#ffe7a8'); barra(p[0], p[1], 56, 5, o.vida / o.vidaMax, o.vivo ? '#7fcf6a' : '#777'); if (!o.vivo) T('Precisa de ajuda!', p[0], p[1] - 28, 14, '#ff8a7a'); if (o.fala?.ate > j.t) this._balao(o.fala.t, p[0], p[1] - 34); }
+    if (!dentroDeCasa(e.x)) for (const n of j.npcs) { const d = Math.hypot(n.x - e.x, n.z - e.z); if (d > 16) continue; const p = P(n.b.grupo.position.x, n.b.grupo.position.y + 1.95, n.b.grupo.position.z); if (p) { T(n.nome, p[0], p[1], 15, '#ffd98a'); if (n.id === 'mestra' && (j.heroi.jornada.passo === 0 || j.heroi.missoes.some((m) => m.feito >= m.n))) T('!', p[0], p[1] - 24 + Math.sin(j.t * 4) * 3, 32, '#ffd24a', 800, 6); } }
+    if (e.fala?.ate > j.t) { const p = P(e.x, e.y + 2, e.z); if (p) this._balao(e.fala.t, p[0], p[1]); }
+    this.nums = this.nums.filter((n) => { n.k += dt; if (n.k > 0.95) return false; const p = P(n.x, n.y, n.z); if (!p) return true; const [c, t] = ESTILO[n.tipo] || ESTILO.dano, s = n.k < 0.12 ? 0.6 + (n.k / 0.12) * 0.7 : n.k < 0.22 ? 1.3 - ((n.k - 0.12) / 0.1) * 0.3 : 1; g.globalAlpha = Math.min(1, (0.95 - n.k) * 3.4); T(n.t, p[0] + n.dx * n.k, p[1] - 60 * n.k + 38 * n.k * n.k, t * s, n.cor && n.tipo !== 'critico' ? n.cor : c, 800, 4.5); g.globalAlpha = 1; return true; });
+  }
+  _balao(t, x, y) { const g = this.g; g.font = `600 14px "Nunito Variable", sans-serif`; const ls = []; let l = ''; for (const p of t.split(' ')) { if (g.measureText(`${l} ${p}`).width > 190 && l) { ls.push(l); l = p; } else l = l ? `${l} ${p}` : p; } ls.push(l); const w = Math.max(...ls.map((q) => g.measureText(q).width)) + 20, h = ls.length * 18 + 10; g.fillStyle = 'rgba(255,250,238,.95)'; g.beginPath(); g.roundRect(x - w / 2, y - h, w, h, 10); g.moveTo(x - 6, y); g.lineTo(x, y + 7); g.lineTo(x + 6, y); g.fill(); g.fillStyle = '#2a1f18'; ls.forEach((q, i) => g.fillText(q, x, y - h + 14 + i * 18)); }
+}
+export const nomeClasse = (h) => classeDe(h)?.nome || CLASSES[h.classe]?.nome || '';

@@ -168,6 +168,8 @@ export class Mundo {
     this.fontes = CONSTRUCOES.filter((c) => ['lampiao', 'fogueira', 'loja_ferreiro'].includes(c.peca)).map((c) => ({ x: c.x, z: c.z, y: altura(c.x, c.z) + (c.peca === 'fogueira' ? 1 : 2.3), c: '#ffb65c' }))
       .concat(LUGARES.map((l) => ({ x: l.portal.x, z: l.portal.z, y: altura(l.portal.x, l.portal.z) + 1.6, c: '#6fd8ff' })), [[0, 0], [9, 5], [-11, 8], [4, -13], [-6, -10], [15, 12]].map(([x, z]) => { const l = LUGARES.find((q) => q.id === 'brasa'); return { x: l.x + x * 2, z: l.z + z * 2, y: altura(l.x + x * 2, l.z + z * 2) + 1.2, c: '#ff6a24', sempre: true }; }));
   }
+  /** So na tela inicial e jogando sozinho. Na sala o relogio e o mesmo para todos. */
+  irParaHora(h) { this.ajusteHora = h == null ? 0 : (h - ((Date.now() / DIA_MS) % 1) + 1) % 1; }
   hora() { return ((Date.now() / DIA_MS) + (this.ajusteHora || 0)) % 1; }
 
   atualizar(dt, p, camera, alturaTela) {

@@ -1,75 +1,50 @@
-// Cena base: carrega os modelos de public/modelos. O jogo comeca daqui.
+// Ponto de partida: carrega tudo, liga as partes e roda o laco do jogo.
+import '@fontsource-variable/baloo-2'; import '@fontsource-variable/nunito'; import './estilo.css';
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { aplicarVolume, clima, ligarSom, volumes } from './audio.js';
+import { Controles, toque } from './controles.js';
+import { Efeitos } from './efeitos.js';
+import { Imagem } from './imagem.js';
+import { Inicio } from './inicio.js';
+import { Jogo } from './jogo.js';
+import { carregarModelos, recorte } from './modelos.js';
+import { Mundo } from './mundo.js';
+import { Boneco } from './personagem.js';
+import { ligarRetratos } from './retrato.js';
+import { config } from './save.js';
+import { altura } from './terreno.js';
+import { UI } from './ui.js';
 
-const MODELOS = [
-  { arquivo: 'guri.glb', x: -0.7, z: 0.3 },
-  { arquivo: 'bau.glb', x: 0.8, z: 0 },
-];
-
-const aviso = document.getElementById('aviso');
-const renderer = new THREE.WebGLRenderer({ antialias: true });
-renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
-renderer.shadowMap.enabled = true;
-document.body.append(renderer.domElement);
-
-const cena = new THREE.Scene();
-cena.background = new THREE.Color('#9fc9e8');
-cena.fog = new THREE.Fog('#9fc9e8', 12, 30);
-
-const camera = new THREE.PerspectiveCamera(45, 1, 0.1, 100);
-camera.position.set(0, 1.9, 4.6);
-const controles = new OrbitControls(camera, renderer.domElement);
-controles.target.set(0, 0.6, 0);
-controles.maxPolarAngle = Math.PI / 2 - 0.05;
-controles.minDistance = 2;
-controles.maxDistance = 10;
-controles.enableDamping = true;
-
-cena.add(new THREE.HemisphereLight('#ffffff', '#6f8f55', 2));
-const sol = new THREE.DirectionalLight('#fff3d6', 2.5);
-sol.position.set(3, 6, 4);
-sol.castShadow = true;
-sol.shadow.mapSize.set(2048, 2048);
-sol.shadow.normalBias = 0.02;
-cena.add(sol);
-
-const chao = new THREE.Mesh(
-  new THREE.CircleGeometry(30, 48).rotateX(-Math.PI / 2),
-  new THREE.MeshStandardMaterial({ color: '#7fae5a', roughness: 1 }),
-);
-chao.receiveShadow = true;
-cena.add(chao);
-
-function ajustarTela() {
-  camera.aspect = innerWidth / innerHeight;
-  camera.fov = camera.aspect < 1 ? 65 : 45;
-  camera.updateProjectionMatrix();
-  renderer.setSize(innerWidth, innerHeight);
+const raiz = document.getElementById('app'), carga = document.getElementById('carga'), barra = carga.querySelector('i'), texto = carga.querySelector('span');
+const passo = (k, t) => { barra.style.transform = `scaleX(${k})`; if (t) texto.textContent = t; }, respira = () => new Promise((r) => setTimeout(r, 0));
+async function comecar() {
+  const tela = document.getElementById('tela'); let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: !toque, powerPreference: 'high-performance' }); } catch { texto.textContent = 'Este navegador não conseguiu abrir gráficos 3D (WebGL 2). Tente atualizar ou usar outro.'; return; }
+  renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
+  passo(0.05, 'Buscando os modelos'); await carregarModelos((k) => passo(0.05 + k * 0.5), toque ? 256 : 512); passo(0.55, 'Plantando a floresta'); await respira();
+  const mundo = new Mundo(cena, renderer), imagem = new Imagem(renderer), ef = new Efeitos(cena);
+  let nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; const ajustar = () => { mundo.definirQualidade(nivel); imagem.definir(mundo.q.imagem); medir(); }, medir = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mundo.q.pixel)); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 60 : 50; camera.updateProjectionMatrix(); imagem.tamanho(); };
+  ajustar(); for (const k of mundo.montar()) { passo(0.55 + k * 0.4); await respira(); }
+  const ctl = new Controles(tela, (n, solta) => acao(n, solta)), jogo = new Jogo({ cena, camera, renderer, mundo, ef, imagem, ctl }), ui = new UI(raiz, jogo); ligarRetratos(renderer); ef.opcaoSangue(config.sangue); volumes.efeitos = config.efeitos; volumes.musica = config.musica;
+  ctl.livre = () => jogo.ligado && !ui.aberto; const doce = { b: new Boneco(), x: 1.6, z: 9.5, alvo: 'corpo' }; doce.b.grupo.position.set(doce.x, altura(doce.x, doce.z), doce.z); doce.b.grupo.rotation.y = 0.15; doce.b.grupo.visible = false; cena.add(doce.b.grupo);
+  function acao(n, solta) {
+    if (solta || !jogo.ligado) return; if (n === 'tela') { ligarSom(); return; } if (n === 'fechar') return ui.aberto ? ui.fechar() : ui.abrir('config'); if (['mochila', 'habilidades', 'missoes', 'mapa', 'grupo'].includes(n)) return ui.abrir(n); if (n === 'chat') return ui.escrever(); if (n === 'emotes') return document.getElementById('gestos').click(); if (ui.aberto) return;
+    if (n === 'interagir') jogo.interagir(); if (n === 'esquivar') jogo.esquivar(); if (n === 'forte') jogo.usarForte(); if (n === 'alvo') jogo.trocarAlvo(); if (n.startsWith('hab') && n.length === 4) jogo.usarHab(+n[3]); if (n.startsWith('pocao')) jogo.beber(+n[5]);
+  }
+  const inicio = new Inicio(raiz, { mostrar: (ap, v, a) => { doce.b.montar(ap, v); doce.alvo = a || 'corpo'; doce.b.grupo.visible = true; }, ajustes: () => ui.abrir('config'), jogar: async (h, codigo) => { ligarSom(); await jogo.iniciar(h, { codigo }); doce.b.grupo.visible = false; camera.clearViewOffset(); if (codigo) ui.abrir('grupo'); } });
+  jogo.aoSair = async () => { await jogo.parar(); ui.sair(); mundo.irParaHora(0.31); inicio.abrir(); clima('vila'); imagem.efeito.dor.value = imagem.efeito.fogo.value = imagem.efeito.gelo.value = 0; }; jogo.aoMudarQualidade = () => { nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; ajustar(); lento = rapido = 0; };
+  addEventListener('resize', () => { medir(); if (!ui.aberto) camera.clearViewOffset(); }); addEventListener('pointerdown', ligarSom); addEventListener('keydown', ligarSom); addEventListener('beforeunload', () => jogo.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) jogo.salvar(); });
+  const olho = new THREE.Vector3(1, 2, 16), mira = new THREE.Vector3(), foco = { x: doce.x, y: 0, z: doce.z };
+  function titulo(dt) {
+    const perto = doce.alvo === 'rosto', d = perto ? 2.3 : 4.6, h = altura(doce.x, doce.z) + (perto ? 1.2 : 0.95), w = innerWidth, a = innerHeight; doce.b.animar(dt, { vel: 0 }); olho.lerp(mira.set(doce.x + 0.35 * d * 0.4, h + 0.25, doce.z + d), 1 - Math.exp(-dt * 5)); camera.position.copy(olho); camera.lookAt(doce.x, h, doce.z); if (w > a) camera.setViewOffset(w, a, -w * 0.2, 0, w, a); else camera.setViewOffset(w, a, 0, a * 0.27, w, a); camera.updateMatrixWorld(); recorte.dist.value = 0; foco.y = h; mundo.atualizar(dt, foco, camera, renderer.domElement.height); ef.escala = renderer.domElement.height * 0.9; ef.atualizar(dt);
+  }
+  mundo.irParaHora(0.31); passo(1, 'Pronto'); const sala = new URLSearchParams(location.search).get('sala'); inicio.abrir(); if (sala && inicio.tela === 'lista') inicio.desenhar();
+  let antes = performance.now(), lento = 0, rapido = 0, n = 0, soma = 0;
+  function quadro(agora) {
+    requestAnimationFrame(quadro); if (guri.parado) return; const dt = Math.min(0.25, Math.max(0.001, (agora - antes) / 1000)); antes = agora; if (jogo.ligado) jogo.quadro(dt); else titulo(Math.min(dt, 0.05)); imagem.desenhar(cena, camera, mundo);
+    // Qualidade automatica: mede a cada 2 segundos e troca se ficar pesado ou sobrar folga.
+    if (config.qualidade === 'auto' && !document.hidden && dt < 0.24) { soma += dt; if (++n && soma > 2) { const fps = n / soma; n = soma = 0; lento = fps < 34 ? lento + 1 : 0; rapido = fps > 57 && !toque ? rapido + 1 : 0; if (lento >= 2 && nivel !== 'baixa') { nivel = nivel === 'alta' ? 'media' : 'baixa'; ajustar(); lento = 0; rapido = -999; } else if (rapido >= 4 && nivel === 'media') { nivel = 'alta'; ajustar(); rapido = 0; } } }
+  }
+  // Para testes e curiosos: guri.parado = true congela; guri.avancar(2) roda 2 segundos de jogo sem desenhar e mostra o resultado.
+  window.guri = { jogo, ui, mundo, inicio, config, parado: false, avancar: (s, passo = 1 / 30) => { for (let t = 0; t < s; t += passo) jogo.quadro(passo); imagem.desenhar(cena, camera, mundo); }, ajustar: (q) => { config.qualidade = q; nivel = q; ajustar(); } }; requestAnimationFrame(quadro); setTimeout(() => { carga.classList.add('fim'); setTimeout(() => carga.remove(), 500); }, 60);
 }
-addEventListener('resize', ajustarTela);
-ajustarTela();
-
-const loader = new GLTFLoader();
-Promise.all(
-  MODELOS.map(async ({ arquivo, x, z }) => {
-    const { scene } = await loader.loadAsync(`${import.meta.env.BASE_URL}modelos/${arquivo}`);
-    scene.position.set(x, 0, z);
-    scene.traverse((o) => {
-      if (o.isMesh) o.castShadow = o.receiveShadow = true;
-    });
-    cena.add(scene);
-  }),
-).then(
-  () => (aviso.textContent = 'Arraste para girar a câmera'),
-  (erro) => {
-    console.error(erro);
-    aviso.textContent = 'Não consegui carregar os modelos.';
-  },
-);
-
-renderer.setAnimationLoop(() => {
-  controles.update();
-  renderer.render(cena, camera);
-});
+comecar().catch((e) => { console.error(e); texto.textContent = 'Algo deu errado ao carregar. Recarregue a página.'; });

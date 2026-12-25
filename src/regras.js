@@ -56,9 +56,10 @@ export function calcularFicha(heroi, ativos = []) {
   soma({ xp: 2 * (ng - 1), ouro: 2 * (ng - 1) });
   for (const e of ativos) soma(e.bonus);
 
+  if (b.gigante) soma({ dano: b.gigante, vida: b.gigante });
   const a = {};
   for (const k in heroi.atributos) a[k] = heroi.atributos[k] + (b[k] || 0);
-  const arma = ARMAS[tipoArma] || { attr: classe.attr, dano: 0.6, cad: 1.8, alcance: 2, arco: 100, anim: 'estoque' };
+  const arma = ARMAS[tipoArma] || { attr: classe.attr, dano: 0.6, cad: 1.8, alcance: 2, arco: 100, ponta: 0.2, combo: ['diag', 'diagb', 'chute'], forte: { nome: 'Voadora', tipo: 'investida', dist: 5, raio: 2, mult: 2, anim: 'chute' } };
   const n = heroi.nivel, pct = (k) => 1 + (b[k] || 0) / 100;
   const principal = a[arma.attr];
   return {
@@ -76,7 +77,7 @@ export function calcularFicha(heroi, ativos = []) {
     regenPct: b.regen || 0,
     regenMana: (1.6 + a.sabedoria * 0.09 + a.inteligencia * 0.05) * pct('regenMana'),
     roubo: b.roubo || 0, ouro: pct('ouro'), xp: pct('xp'), sorte: b.sorte || 0, pocao: pct('pocao'),
-    furtivo: !!b.furtivo, venenoArma: !!b.venenoArma,
+    furtivo: !!b.furtivo, venenoArma: !!b.venenoArma, resFogo: b.fogo || 0, resFrio: b.frio || 0, gigante: !!b.gigante, sangra: arma.sangra || 0,
   };
 }
 
@@ -143,6 +144,15 @@ export function criarItem({ nivel, raridade = 0, slot, base, rng = Math.random }
   item.nome = def.nome + (destaque ? ` ${AFIXOS[destaque].de}` : '');
   return item;
 }
+/** Item que veio de outro jogador: confere tudo antes de guardar. */
+export function itemValido(x) {
+  const def = x && (x.slot === 'arma' ? ARMAS[x.base] : PECAS[x.slot]?.[x.base]); if (!def) return null;
+  const n = (v, a, b) => limitar(Number(v) || 0, a, b), nivel = Math.round(n(x.nivel, 1, 50)), raridade = Math.round(n(x.raridade, 0, 4)), novo = criarItem({ nivel, raridade, slot: x.slot, base: x.base });
+  novo.bonus = {}; for (const [k, v] of Object.entries(x.bonus || {}).slice(0, 6)) if (AFIXOS[k]) novo.bonus[k] = n(v, 0, (AFIXOS[k].base + AFIXOS[k].porNivel * nivel) * 4);
+  if (novo.dano) novo.dano = n(x.dano, 1, novo.dano * 1.3); if (novo.defesa) novo.defesa = n(x.defesa, 0, novo.defesa * 1.3);
+  novo.mais = Math.round(n(x.mais, 0, 10)); novo.nome = String(x.nome || def.nome).slice(0, 40); novo.nomeProprio = !!x.nomeProprio; if (raridade === 4 && PODERES[x.poder]) novo.poder = x.poder; else delete novo.poder;
+  return novo;
+}
 export const precoVenda = (item) => Math.round((4 + item.nivel * 3) * (1 + item.raridade * 1.4) * (1 + 0.2 * (item.mais || 0)));
 export const precoCompra = (item) => precoVenda(item) * 5;
 export const custoMelhoria = (item) => ({ ouro: Math.round((15 + item.nivel * 6) * (1 + (item.mais || 0)) * (1 + item.raridade * 0.4)), minerio: 1 + Math.floor((item.mais || 0) * 0.8), essencia: (item.mais || 0) >= 5 ? (item.mais || 0) - 4 : 0 });
@@ -207,7 +217,7 @@ export function criarMissao(nivel, rng = Math.random) {
     m.n = 4 + Math.floor(rng() * 5);
     m.texto = `Colher ${m.n}x ${MATERIAIS[m.alvo].nome}`;
   } else if (tipo === 'chefe') {
-    m.alvo = nivel < 12 ? 'rei_goblin' : nivel < 21 ? 'ent_anciao' : nivel < 29 ? 'yeti_colossal' : 'dragao';
+    m.alvo = nivel < 11 ? 'rei_goblin' : nivel < 16 ? 'lorde_ossos' : nivel < 21 ? 'ent_anciao' : nivel < 27 ? 'yeti_colossal' : nivel < 31 ? 'colosso' : 'dragao';
     m.n = 1;
     m.texto = `Derrotar ${INIMIGOS[m.alvo].nome}`;
   } else if (tipo === 'horda') {

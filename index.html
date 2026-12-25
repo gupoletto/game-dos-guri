@@ -2,16 +2,25 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="theme-color" content="#241b16" />
+    <meta name="description" content="RPG de mundo aberto no navegador: floresta, neve, chefes, hordas, poções e os guris. Jogue sozinho ou com os amigos." />
+    <meta property="og:title" content="Game dos Guri" />
+    <meta property="og:description" content="RPG de mundo aberto no navegador. Jogue sozinho ou com os amigos." />
+    <link rel="icon" type="image/svg+xml" href="/icone.svg" />
     <title>Game dos Guri</title>
     <style>
-      html, body { margin: 0; height: 100%; overflow: hidden; background: #9fc9e8; }
-      canvas { display: block; touch-action: none; }
-      #aviso { position: fixed; inset: auto 0 16px; text-align: center; font: 15px system-ui, sans-serif; color: #16324a; }
+      html, body { margin: 0; height: 100%; overflow: hidden; background: #241b16; color: #f6ead6; }
+      #carga { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 14px; justify-items: center; background: #241b16; font: 600 16px system-ui, sans-serif; transition: opacity .45s; }
+      #carga.fim { opacity: 0; pointer-events: none; }
+      #carga b { font-size: 34px; }
+      #carga div { width: 240px; height: 10px; border-radius: 6px; background: #3d2f26; overflow: hidden; }
+      #carga i { display: block; height: 100%; background: #f2b33d; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
     </style>
   </head>
   <body>
-    <div id="aviso" role="status">Carregando…</div>
+    <div id="app"><canvas id="tela"></canvas></div>
+    <div id="carga" role="status"><b>Game dos Guri</b><div><i></i></div><span>Carregando…</span></div>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

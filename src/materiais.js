@@ -207,7 +207,7 @@ export function criarCeu(noite) {
       void main(){ vec3 d = normalize(v); float t = pow(clamp(d.y * 1.5, 0., 1.), .62), s = dot(d, uSolM); vec3 c = mix(uHoriz, uCeuCor, t);
         c += uSolCor * (pow(max(s, 0.), 8.) * .14 + pow(max(s, 0.), 90.) * .45) * (1. - noite * .7);
         c += mix(vec3(7., 5.6, 3.8) * uSolCor, vec3(1.7, 1.8, 2.), noite) * smoothstep(mix(.99925, .9988, noite), mix(.9996, .9991, noite), s);
-        vec3 q = floor(d * 150.); float e = azar(q.xy + q.z * 17.3); c += step(.9972, e) * noite * smoothstep(.02, .3, d.y) * (.6 + .9 * sin(uTempo * 2. + e * 900.) * .5 + .5);
+        vec3 g3 = d * 95., q = floor(g3), r3 = fract(g3) - .5; float e = azar(q.xy + q.z * 17.3); c += step(.991, e) * smoothstep(.34, .06, length(r3)) * 1.6 * noite * smoothstep(.02, .3, d.y) * (.6 + .9 * sin(uTempo * 2. + e * 900.) * .5 + .5);
         if (d.y > .015) { vec2 p = d.xz / (d.y + .16) * 1.15 + uTempo * vec2(.006, .003); float n = fbm(p), n2 = fbm(p + uSolM.xz * .16); float cob = smoothstep(.47, .72, n);
           vec3 cl = mix(vec3(.62, .68, .78), vec3(1.12, 1.08, 1.0), clamp((n - n2) * 5. + .62, 0., 1.)) * mix(vec3(1.), uSolCor * 1.1, .55); cl = mix(cl, uCeuCor * 1.3 + .03, noite * .85); cl += uSolCor * pow(max(s, 0.), 12.) * .4 * (1. - cob) * (1. - noite);
           c = mix(c, cl, cob * .88 * smoothstep(.015, .2, d.y)); }

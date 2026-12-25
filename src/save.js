@@ -1,0 +1,19 @@
+// Herois e opcoes ficam no proprio navegador. Da para exportar e importar como texto.
+import { novoHeroi } from './regras.js';
+const K = 'guri.herois', KC = 'guri.config';
+const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch { return padrao; } };
+const por = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
+/** Completa o que faltar num heroi de versao antiga ou importado. */
+function completar(h) {
+  if (!h || typeof h !== 'object' || !h.nome || !h.equip || !h.aparencia) return null;
+  const base = novoHeroi({ nome: h.nome, classe: h.classe === 'propria' && !h.classePropria ? 'guerreiro' : h.classe, classePropria: h.classePropria, aparencia: h.aparencia });
+  return { ...base, ...h, casa: { ...base.casa, ...h.casa }, guilda: { ...base.guilda, ...h.guilda }, jornada: { ...base.jornada, ...h.jornada }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
+}
+export const herois = () => ler(K, []).map((h) => { try { return completar(h); } catch { return null; } }).filter(Boolean);
+export function salvar(h) { const l = ler(K, []), i = l.findIndex((x) => x.id === h.id); h.salvo = Date.now(); i < 0 ? l.push(h) : (l[i] = h); return por(K, l); }
+export const apagar = (id) => por(K, ler(K, []).filter((h) => h.id !== id));
+const b64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t))), de64 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0)));
+export const exportar = (h) => `GURI1.${b64(JSON.stringify(h)).replace(/=+$/, '')}`;
+export function importar(txt) { try { const h = completar(JSON.parse(de64(txt.trim().replace(/^GURI1\./, '')))); if (!h) return null; h.id = Math.random().toString(36).slice(2, 10); return salvar(h) ? h : null; } catch { return null; } }
+export const config = { qualidade: 'auto', sangue: 'muito', efeitos: 0.7, musica: 0.35, sensibilidade: 1, tremor: true, dificuldade: 'normal', numeros: true, inverterY: false, ...ler(KC, {}) };
+export const salvarConfig = () => por(KC, config);
