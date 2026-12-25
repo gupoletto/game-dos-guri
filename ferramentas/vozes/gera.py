@@ -45,9 +45,12 @@ def ref(v):
 # (4 s) dao o mesmo som (diferenca medida: 0,4 dB no espectro) em metade do tempo. Com 25 ja muda (1,1 dB).
 QUADRO, CONTEXTO, tam_ref, _decode = 1920, 50, [], m.model.speech_tokenizer.decode
 def decode(lista, *r, **k):
-    """De 8 em 8, para nao encher a memoria."""
+    """Aos poucos (no maximo 700 quadros por vez, uns 56 s), para nao encher a memoria."""
     t = time.time(); corte = [max(0, n - CONTEXTO) for n in tam_ref]; c = [{"audio_codes": x["audio_codes"][n:]} for x, n in zip(lista, corte, strict=True)]; w = []
-    for i in range(0, len(c), 8): x, sr = _decode(c[i:i + 8], *r, **k); w += x
+    while len(w) < len(c):
+        i = len(w); q = 1
+        while i + q < len(c) and (q + 1) * max(len(x["audio_codes"]) for x in c[i:i + q + 1]) <= 700: q += 1
+        x, sr = _decode(c[i:i + q], *r, **k); w += x
     decode.t = time.time() - t
     return [np.concatenate([np.zeros(n * QUADRO, x.dtype), x]) for x, n in zip(w, corte)], sr
 m.model.speech_tokenizer.decode = decode
