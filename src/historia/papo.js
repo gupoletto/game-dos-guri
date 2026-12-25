@@ -25,6 +25,17 @@ export const PAPO = {
   grubnaldo: { 0: ['♪ Você partiu meu coração... e levou a pedra que eu ia comer ♪', 'Obrigado, obrigado. Autógrafo só depois do show.'] },
   neide: { 0: ['Olha o gelo! Fresquinho! Colhido hoje!', 'O problema da concorrência é que ela está por toda parte. E é de graça.'] },
   deitado: { 0: ['Zzz... não estou dormindo... estou vigiando o teto... que teto...', 'Levantar é uma questão de ponto de vista. O meu é daqui.'] },
+  // resgates: `socorro` e o grito de quem ainda precisa de ajuda; o resto vale depois
+  tadeu: { socorro: ['Ei! Você aí! Socorro!'], 0: ['A minha perna já sarou. Só dói quando o Jonas conta a história.'] },
+  jonas: { 0: ['Eu ainda sonho com aquele lobo. No sonho, ele devolve a minha bota.'] },
+  jacira: { socorro: ['Aqui! Alguém me ajuda aqui!'], 0: ['Carroça tombada também é balcão. É só inclinar a cabeça.'] },
+  beto: { 0: ['Quer ouvir uma piada? Os bandidos não riram, mas eles não entendem de arte.'] },
+  zefa: { socorro: ['Meu bem! Chega aqui, depressa!'], 0: ['Come um biscoito, coração. Sem teia, eu prometo.'] },
+  nando: { 0: ['Eu não tenho medo de aranha. Só das grandes. E das médias.'] },
+  irina: { socorro: ['Aqui! Eu preciso de ajuda!'], 0: ['Nó bom é o que você confere duas vezes.'] },
+  teo: { 0: ['Eu treinei a pontaria. Agora eu acerto quatro.'] },
+  ovidio: { socorro: ['Socorro! Tem alguém aí?'], 0: ['Agora eu te vejo muito bem! Você cresceu, hein? Ah, não. É uma árvore.'] },
+  pilar: { 0: ['O segredo do vidro é não ter pressa. O segredo da lava é ter muita.'] },
 };
 /** Uma frase que combina com o momento da historia. */
 export function papoDe(id, cap, sorteio = Math.random()) { const p = PAPO[id]; if (!p) return null; const k = Object.keys(p).map(Number).filter((c) => c <= cap).pop(); if (k === undefined) return null; const antes = cap === 8 ? [] : Object.keys(p).map(Number).filter((c) => c < k).slice(-1).flatMap((c) => p[c]), l = [...p[k], ...p[k], ...antes]; return l[Math.floor(sorteio * l.length)]; }

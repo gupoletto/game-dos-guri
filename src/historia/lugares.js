@@ -1,5 +1,7 @@
 // Marcos do mapa que a historia usa. Entram no relevo, na colisao e no mapa como qualquer construcao.
 // limpa: raio sem arvores nem pedras em volta. nome: aparece no mapa grande.
+import { LOCAIS } from './resgates.js';
+
 export const MESA = { x: -14.5, z: -30.5 };
 export const POCO = { x: 0, z: 0 };
 /** Fundo do poco: fica fora do mapa, como o interior das casas. */
@@ -29,6 +31,12 @@ export const MARCOS = [
   { id: 'cabana', peca: 'casa', x: -100, z: -186, r: -2.4, caixa: [2.95, 2.45], limpa: 8 },
   { id: 'formigueiro', nome: 'Formigueiro da Vela', peca: 'formigueiro', x: 40, z: 34, r: 2.6, circulo: 0.8, limpa: 4 },
   { id: 'panela', peca: 'panela', x: -95.6, z: 61.4, r: 0, circulo: 0.45, limpa: 5 },
+  // resgates
+  { id: 'pedra_lobos', peca: 'pedra_alta', ...LOCAIS.lobos.q, r: 0.4, circulo: 1.15, limpa: 11 },
+  { id: 'carga', nome: 'Banca da Jacira', peca: 'carroca_tombada', x: LOCAIS.carga.p.x + 2.2, z: LOCAIS.carga.p.z - 2.4, r: 0.5, circulo: 1.35, limpa: 7 }, { id: 'esconderijo', peca: 'barricada', x: LOCAIS.carga.q.x + 3.4, z: LOCAIS.carga.q.z - 2.6, r: -0.9, circulo: 0.9, limpa: 11 },
+  { id: 'teia', peca: 'teia_grande', x: LOCAIS.teia.q.x + 1.6, z: LOCAIS.teia.q.z + 2.2, r: 3.76, limpa: 10 },
+  { id: 'acampa', nome: 'Acampamento da Irina', peca: 'barraca_neve', x: LOCAIS.neve.p.x - 2.6, z: LOCAIS.neve.p.z - 1.6, r: 0.9, circulo: 1.3, limpa: 7 }, { id: 'pedra_yetis', peca: 'pedra_alta_neve', ...LOCAIS.neve.q, r: 1.2, circulo: 1.15, limpa: 12 },
+  { id: 'vidraria', nome: 'Forno do Mestre Ovídio', peca: 'forno_vidro', x: LOCAIS.brasa.p.x - 2.6, z: LOCAIS.brasa.p.z - 2, r: 0.8, circulo: 1.25, limpa: 7 }, { id: 'balde', peca: 'balde_lava', x: LOCAIS.brasa.q.x + 0.75, z: LOCAIS.brasa.q.z - 0.3, r: 0, limpa: 11 },
   { id: 'bigorna', peca: 'bigorna', x: 276, z: 141, r: 0.8, circulo: 0.8 },
   ...[[238, 34], [-214, 130], [150, 262], [-52, -128], [-262, -176], [170, -238]].map(([x, z], i) => ({ id: `totem${i}`, peca: 'totem_cobra', x, z, r: i * 1.3, circulo: 0.6, limpa: 5 })),
   ...roda(RODA_NEVE.x, RODA_NEVE.z, 7, 4.6, (x, z, a) => ({ peca: 'boneco_neve', x, z, r: a + Math.PI, circulo: 0.42, limpa: 4 })),

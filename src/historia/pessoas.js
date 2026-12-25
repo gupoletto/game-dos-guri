@@ -1,11 +1,23 @@
 // Quem existe na historia: aparencia, lugar, tom da voz e quando aparece.
 // quando(f, a): f = missoes feitas, a = missoes em andamento.
 import { marco } from './lugares.js';
+import { LOCAIS, fase } from './resgates.js';
 
 const ap = (pele, cabelo, corCabelo, x = {}) => ({ pele, cabelo, corCabelo, olhos: 'redondos', corOlhos: '#3b2a20', sobrancelha: 'normal', boca: 'neutra', nariz: 'botao', barba: 'nenhum', corBarba: null, corSobrancelha: null, rosto: 'nenhum', extras: [], estampa: 'nenhuma', corEstampa: ['#1f2027', '#c8452f'], altura: 1, largura: 1, cabeca: 1, ...x, cores: roupas(...(x.cores || ['#6b4428', '#a8743f', '#d8c49a'])) });
 const roupas = (a, b, c, calca = '#4b4f5a') => ({ peito: [a, b, c], cabeca: [a, b, c], costas: [b, a, c], pernas: [calca, calca, c], pes: ['#4a3323', c, c], mao2: [a, b, c] });
 const perto = (id, dx, dz) => { const m = marco(id); return { x: m.x + dx, z: m.z + dz }; };
 const olha = (x, z, ax, az) => Math.atan2(ax - x, az - z);
+
+/** Quem pede ajuda: espera na beira do caminho, vai na frente, fica na borda da luta e depois vai para `casa`. */
+const pede = (l, id, casa = null, { pose = 'ferido' } = {}) => {
+  const { p, q } = LOCAIS[l], d = Math.hypot(p.x - q.x, p.z - q.z), b = { x: q.x + ((p.x - q.x) / d) * 16, z: q.z + ((p.z - q.z) / d) * 16 }, r = olha(p.x, p.z, q.x, q.z);
+  return { ...p, r: r + Math.PI, resgate: id, socorro: id, muda: (f, a) => { const k = fase(f, a, id); return k === 99 ? { ...(casa || p), pose: null } : k === 2 ? { x: q.x - 1.5, z: q.z + 1.7, r: olha(q.x - 1.5, q.z + 1.7, q.x + 1.5, q.z + 1.5) } : k === 1 ? { ...b, r } : { pose }; } };
+};
+/** Quem precisa de ajuda: so aparece depois que alguem pediu, no meio dos bichos. */
+const preso = (l, id, casa, { pose = 'medo', y = 0 } = {}) => {
+  const { p, q } = LOCAIS[l], r = olha(q.x, q.z, p.x, p.z); return { ...q, r, resgate: id, quando: (f, a) => fase(f, a, id) >= 0, muda: (f, a) => { const k = fase(f, a, id); return k === 99 ? casa : k === 2 ? { x: q.x + 1.5, z: q.z + 1.5, r } : { pose, y }; } };
+};
+const lado = (l, dx, dz) => ({ x: LOCAIS[l].p.x + dx, z: LOCAIS[l].p.z + dz, r: 0.4 });
 
 export const PESSOAS = {
   // ---------------------------------------------------------------- a vila
@@ -48,6 +60,18 @@ export const PESSOAS = {
   grubnaldo: { nome: 'Grubnaldo', papel: 'Goblin sertanejo', ...perto('palco', 0.8, 3.4), r: 0.2, voz: 1.45, estranho: true, especie: 'goblin', v: { peito: 'festa', cabeca: 'bone' } },
   neide: { nome: 'Neide das Neves', papel: 'Vende gelo na neve', x: 63, z: -184, r: -1.2, voz: 1.2, estranho: true, ap: ap('#a86b45', 'cacheado', '#1c1613', { olhos: 'felizes', boca: 'sorriso', extras: ['argolas'], cores: ['#d76a9a', '#f0ece2', '#3d74c4'] }), v: { peito: 'moletom', pernas: 'bermuda', pes: 'tenis' } },
   deitado: { nome: 'Sir Deitado', papel: 'Cavaleiro horizontal', x: 104, z: -118, r: 0.5, voz: 0.6, estranho: true, deitado: 0.62, ap: ap('#f3c9a8', 'longo', '#c08a42', { olhos: 'sonolentos', barba: 'bigode_caido', corBarba: '#c08a42', altura: 1.05, cores: ['#9aa0aa', '#8c2f2b', '#c9a24a'] }), v: { peito: 'armadura', pernas: 'placas', pes: 'metal' }, muda: (f) => (f.e_deitado3 ? { deitado: 0, x: 106.4, z: -115.6, escala: 1.75 } : null) },
+
+  // ---------------------------------------------------------------- resgates: quem pede ajuda e quem precisa dela
+  tadeu: { nome: 'Tadeu', papel: 'Irmão do Jonas', ...pede('lobos', 'r_lobos', { x: -8.5, z: 15, r: 0.5 }), voz: 0.95, ap: ap('#c98a60', 'curto', '#3b2417', { olhos: 'redondos', boca: 'aberta', barba: 'cavanhaque', corBarba: '#3b2417', sobrancelha: 'grossa', extras: ['sardas'], cores: ['#4f7a52', '#6b4428', '#d8c49a'] }), v: { peito: 'camiseta', pernas: 'calca', pes: 'botas' } },
+  jonas: { nome: 'Jonas', papel: 'Irmão do Tadeu', ...preso('lobos', 'r_lobos', { x: -6.8, z: 16, r: 0.2 }, { pose: 'medo', y: 1.02 }), voz: 1.2, ap: ap('#c98a60', 'cacheado', '#3b2417', { olhos: 'grandes', boca: 'sorriso', altura: 0.94, extras: ['sardas'], cores: ['#e8743a', '#6b4428', '#f0ece2'] }), v: { peito: 'moletom', pernas: 'bermuda', pes: 'tenis' } },
+  jacira: { nome: 'Jacira', papel: 'Queijeira', ...pede('carga', 'r_carga', null, { pose: null }), voz: 0.9, ap: ap('#84502f', 'coque', '#1c1613', { olhos: 'serios', sobrancelha: 'grossa', boca: 'lado', largura: 1.12, cores: ['#ecc24a', '#8c2f2b', '#f0ece2'] }), v: { peito: 'polo', cabeca: 'bandana', pernas: 'calca', pes: 'botas' } },
+  beto: { nome: 'Beto', papel: 'Ajudante', ...preso('carga', 'r_carga', { ...lado('carga', 1.7, 0.9) }, { pose: 'sentar' }), voz: 1.3, ap: ap('#5f3822', 'curto', '#1c1613', { olhos: 'felizes', boca: 'sorriso', altura: 0.9, largura: 0.92, cores: ['#3d74c4', '#ecc24a', '#f0ece2'] }), v: { peito: 'regata', pernas: 'bermuda', pes: 'tenis', cabeca: 'bone' } },
+  zefa: { nome: 'Vó Zefa', papel: 'Costureira', ...pede('teia', 'r_teia', null, { pose: 'sentar' }), voz: 1.1, ap: ap('#a86b45', 'coque', '#ece9e2', { olhos: 'felizes', boca: 'sorriso', rosto: 'oculos_quadrado', altura: 0.88, corSobrancelha: '#ece9e2', cores: ['#5a3f9a', '#ecc24a', '#f0ece2'] }), v: { peito: 'tunica', costas: 'capa_curta', pernas: 'calca', pes: 'botas' } },
+  nando: { nome: 'Nando', papel: 'Neto da Zefa', ...preso('teia', 'r_teia', { ...lado('teia', 1.6, 0.6) }, { pose: 'embrulhado', y: 0.12 }), voz: 1.55, ap: ap('#a86b45', 'franja', '#1c1613', { olhos: 'grandes', boca: 'aberta', altura: 0.7, cabeca: 1.12, cores: ['#cf4a3c', '#3d74c4', '#f0ece2'] }), v: { peito: 'camiseta', pernas: 'bermuda', pes: 'tenis' } },
+  irina: { nome: 'Irina', papel: 'Alpinista', ...pede('neve', 'r_neve'), voz: 1.0, ap: ap('#f3c9a8', 'rabo', '#c08a42', { olhos: 'serios', corOlhos: '#3d74c4', boca: 'neutra', altura: 1.04, cores: ['#cf4a3c', '#1f2027', '#ecc24a'] }), v: { peito: 'casaco', costas: 'mochila', pernas: 'calca', pes: 'pelo' } },
+  teo: { nome: 'Teo', papel: 'Alpinista', ...preso('neve', 'r_neve', { ...lado('neve', 1.9, 0.4) }, { pose: 'acenar', y: 1.02 }), voz: 1.05, ap: ap('#e0a884', 'medio', '#a8482a', { olhos: 'felizes', boca: 'sorriso', barba: 'cheia', corBarba: '#a8482a', cores: ['#2f6b8a', '#ecc24a', '#f0ece2'] }), v: { peito: 'casaco', pernas: 'calca', pes: 'pelo' } },
+  ovidio: { nome: 'Mestre Ovídio', papel: 'Vidreiro', ...pede('brasa', 'r_brasa', null, { pose: null }), voz: 0.72, ap: ap('#e0a884', 'calvo', '#8d8d92', { olhos: 'puxados', barba: 'bigode', corBarba: '#8d8d92', nariz: 'batata', largura: 1.1, cores: ['#2f6b8a', '#6b4428', '#bfe9ff'] }), v: { peito: 'couro', pernas: 'calca', pes: 'botas' } },
+  pilar: { nome: 'Pilar', papel: 'Aprendiz', ...preso('brasa', 'r_brasa', { ...lado('brasa', 1.8, 0.8) }), voz: 1.32, ap: ap('#84502f', 'trancas', '#1c1613', { olhos: 'grandes', boca: 'sorriso', altura: 0.92, cores: ['#ff9a55', '#6b4428', '#f0ece2'] }), v: { peito: 'moletom', pernas: 'calca', pes: 'botas', cabeca: 'flores' } },
 };
 for (const [id, p] of Object.entries(PESSOAS)) p.id = id;
 export { olha };

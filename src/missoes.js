@@ -3,11 +3,12 @@ import { INIMIGOS, ehPlanta } from './dados.js';
 import { ESTRANHOS } from './historia/estranhos.js';
 import { HISTORIA } from './historia/principal.js';
 import { PESSOAS } from './historia/pessoas.js';
+import { RESGATES } from './historia/resgates.js';
 import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...ESTRANHOS, ...TESOUROS];
+export const LISTA = [...HISTORIA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 
@@ -29,7 +30,7 @@ export const podeComecar = (heroi, m) => liberada(heroi.hist, m) && heroi.nivel 
 export const disponiveis = (heroi) => LISTA.filter((m) => liberada(heroi.hist, m));
 export const ativas = (hist) => Object.keys(hist.ativas).map((id) => MISSOES.get(id));
 export const etapaDe = (hist, id) => { const a = hist.ativas[id]; return a ? MISSOES.get(id).etapas[a.etapa] : null; };
-const ORDEM = { principal: 0, ligada: 1, tesouro: 2, estranho: 3 };
+const ORDEM = { principal: 0, ligada: 1, resgate: 2, tesouro: 3, estranho: 4 };
 
 /** O que uma pessoa tem para dizer agora: entregas primeiro, depois missoes novas. */
 export function assuntos(heroi, quem) {
@@ -132,7 +133,7 @@ export function alvosDe(heroi, id, p) {
     case 'chefe': { const l = ACAMPAMENTOS.find((a) => a.chefe === e.alvo); return [{ x: l.x, z: l.z, r: 10 }]; }
     case 'luta': return e.fundo ? [] : [{ x: e.x, z: e.z, r: e.raio }];
     case 'mexer': return pontosDe(h, id).map((q) => (e.segredo ? { x: q.x + 9 * Math.sin(q.i * 5 + 1), z: q.z + 9 * Math.cos(q.i * 5 + 1), r: 24 } : { x: q.x, z: q.z }));
-    case 'seguir': return [{ ...e.ate, r: 5 }];
+    case 'seguir': case 'guiar': return [{ ...e.ate, r: 5 }];
     case 'ir': case 'emote': return [{ x: e.x, z: e.z, r: e.raio }];
     case 'pegar': return [{ x: e.x, z: e.z, r: e.raio }];
     case 'corrida': { const q = e.pontos[Math.min(e.pontos.length - 1, h.ativas[id].n)]; return [{ x: q[0], z: q[1] }]; }

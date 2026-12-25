@@ -7,6 +7,7 @@ import { FUNDO, MARCOS } from '../src/historia/lugares.js';
 import { PESSOAS } from '../src/historia/pessoas.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from '../src/historia/principal.js';
 import { ESTRANHOS } from '../src/historia/estranhos.js';
+import { LOCAIS, RESGATES } from '../src/historia/resgates.js';
 import { PAGINAS, TESOUROS } from '../src/historia/tesouros.js';
 import { LISTA, MISSOES, acontecer, alvosDe, andamento, assuntos, avancar, comecar, consertarHist, disponiveis, entendeu, etapaDe, faltaLevar, lerOnda, lugarDe, lutaDe, noiteGrande, nomeDe, nomeProprio, podeComecar, pontosDe, premioDe, tocarPonto, total, velasAcesas, visivel, xpDaMissao } from '../src/missoes.js';
 import { fichaInimigo, ganharXp, itemValido, novoHeroi, semente, xpInimigo, xpPara } from '../src/regras.js';
@@ -14,7 +15,7 @@ import { AGUA, altura, mover, nomeDoLugar } from '../src/terreno.js';
 import { Simulacao } from '../src/simulacao.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
-const TIPOS = new Set(['falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir']);
+const TIPOS = new Set(['falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar']);
 const textos = (m) => [['abre', m.abre], ...m.etapas.flatMap((e, i) => [[`${i}.d`, e.d], [`${i}.depois`, e.depois], [`${i}.achou`, e.achou], [`${i}.sobra`, e.sobra?.fala], ...(e.pontos || []).map((p, k) => [`${i}.p${k}`, p?.fala])])].filter(([, t]) => t);
 
 test('todo dialogo tem fala de gente que existe e termina, qualquer que seja a escolha', () => {
@@ -31,7 +32,7 @@ test('resposta errada volta para a pergunta; marca muda falas de depois', () => 
   n = c.proximo(); assert.equal(n.op.length, 1); c.escolher(n.op[0]); assert.equal(c.proximo().t, 'Isso.'); assert.equal(c.proximo().t, 'Lembrei.'); assert.equal(c.proximo(), null);
 });
 test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos', () => {
-  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + TESOUROS.length); assert.equal(CAPITULOS.length, 8);
+  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
   for (const m of LISTA) {
     assert.ok(m.nome && m.peso > 0 && m.nivel >= m.minimo && m.etapas.length, m.id); for (const r of m.requer || []) assert.ok(MISSOES.has(r), `${m.id} pede ${r}`);
     assert.ok(m.de ? PESSOAS[m.de] : m.auto || m.acha, `${m.id}: ninguem entrega`); if (m.de) assert.ok(m.abre, m.id);
@@ -40,7 +41,7 @@ test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos',
       if (e.t === 'falar') { assert.ok(PESSOAS[e.com] && e.d, q); for (const k in e.leva || {}) assert.ok(MATERIAIS[k], q); }
       if (e.t === 'matar') for (const a of [].concat(e.alvo || [])) assert.ok(INIMIGOS[a], `${q} ${a}`);
       if (e.t === 'chefe') assert.ok(INIMIGOS[e.alvo].chefe && e.chama && e.resposta, q);
-      if (e.t === 'emote') assert.ok(EMOTES[e.e], q);
+      if (e.t === 'emote') assert.ok(EMOTES[e.e], q); if (e.t === 'guiar') assert.ok(PESSOAS[e.quem] && e.para > 5 && e.o, q);
       const l = lutaDe(m.id, i); if (l) { assert.ok(l.ondas.length && l.nivel > 0 && l.raio > 5, q); l.ondas.forEach((o, k) => lerOnda(o).forEach((x, n) => { assert.ok(INIMIGOS[x.tipo], `${q} ${x.tipo}`); assert.equal(nomeProprio(`q:${m.id}:${i}:${k}:${n}`), x.nome); })); }
     });
     for (const p of [m.item, ...Object.values(m.itens || {})].filter(Boolean)) {

@@ -4,6 +4,7 @@ import { criarInimigo } from './criaturas.js';
 import { ELEMENTOS, INIMIGOS, TIPO_ARMA } from './dados.js';
 import { MARCOS } from './historia/lugares.js';
 import { ESTRANHOS } from './historia/estranhos.js';
+import { RESGATES } from './historia/resgates.js';
 import { CAPITULOS, HISTORIA, VELAS } from './historia/principal.js';
 import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { icone } from './icones.js';
@@ -14,7 +15,7 @@ import { fotoDe } from './retrato.js';
 import { nomeDoLugar } from './terreno.js';
 
 const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`), num = (n) => Math.round(n).toLocaleString('pt-BR');
-const ABAS = { historia: 'História', estranhos: 'Estranhos', tesouros: 'Tesouros', guilda: 'Guilda', caderno: 'Caderno', bestiario: 'Bestiário' };
+const ABAS = { historia: 'História', resgates: 'Resgates', estranhos: 'Estranhos', tesouros: 'Tesouros', guilda: 'Guilda', caderno: 'Caderno', bestiario: 'Bestiário' };
 /** O que falta para a historia andar, em uma frase. */
 export function proximoPasso(h) {
   const m = HISTORIA.find((x) => x.tipo === 'principal' && h.hist.ativas[x.id]) || null; if (m) return null; const l = HISTORIA.filter((x) => liberada(h.hist, x)).sort((a, b) => a.minimo - b.minimo || (a.tipo === 'principal' ? -1 : 1)), v = l.find((x) => h.nivel >= x.minimo);
@@ -33,6 +34,10 @@ const VER = {
     if (p?.cedo) t += `<p class="nota">${esc(p.texto)}. Estranhos, tesouros, hordas e as missões da guilda ajudam a chegar lá.</p>`;
     for (let k = c; k >= 0; k--) { const l = HISTORIA.filter((m) => m.cap === k), at = l.filter((m) => hi.ativas[m.id]), ab = l.filter((m) => liberada(hi, m)), fe = l.filter((m) => hi.feitas[m.id]); if (!at.length && !ab.length && !fe.length) continue; t += `<h4><small>${CAPITULOS[k].sub}</small>${esc(CAPITULOS[k].nome)}</h4>${at.map((m) => ativa(j, m)).join('')}${ab.map((m) => aberta(j, m)).join('')}${fe.reverse().map(feita).join('')}`; }
     return `${t}<p class="nota"><i class="pt" style="--c:${CORES.principal}"></i>história <i class="pt" style="--c:${CORES.ligada}"></i>ligada à história: também é preciso fazer</p>`;
+  },
+  resgates(j) {
+    const hi = j.heroi.hist, at = RESGATES.filter((m) => hi.ativas[m.id]), fe = RESGATES.filter((m) => hi.feitas[m.id]), ab = RESGATES.filter((m) => liberada(hi, m) && hi.achados.includes(`p_${m.de}`));
+    return `<p class="nota">Gente em perigo na beira do caminho. Se alguém gritar por socorro, pare para ouvir: eles mostram onde é, você resolve e a gratidão vem com ouro e equipamento.</p><p class="pontos">${fe.length} de ${RESGATES.length} pessoas salvas</p>${at.map((m) => ativa(j, m)).join('')}${ab.map((m) => aberta(j, m)).join('')}${fe.reverse().map(feita).join('') || (at.length || ab.length ? '' : '<p class="vazio">Ninguém pediu ajuda ainda. Ande pelas estradas e fique de ouvido.</p>')}`;
   },
   estranhos(j) {
     const hi = j.heroi.hist, at = ESTRANHOS.filter((m) => hi.ativas[m.id]), fe = ESTRANHOS.filter((m) => hi.feitas[m.id]), arcos = [...new Set(ESTRANHOS.map((m) => m.arco))], fechados = arcos.filter((a) => ESTRANHOS.filter((m) => m.arco === a).every((m) => hi.feitas[m.id])).length, ab = ESTRANHOS.filter((m) => liberada(hi, m) && hi.achados.includes(`p_${m.de}`));
@@ -54,7 +59,7 @@ const VER = {
   },
 };
 export const DIARIO = {
-  html(ui, j, e) { const n = (k) => ativas(j.heroi.hist).filter((m) => (k === 'historia' ? ['principal', 'ligada'].includes(m.tipo) : k === 'estranhos' ? m.tipo === 'estranho' : m.tipo === 'tesouro')).length, ab = (e.aba ||= 'historia'); return `<div class="abas seis">${Object.entries(ABAS).map(([k, t]) => `<button data-a="aba" data-v="${k}" aria-pressed="${k === ab}">${t}${['historia', 'estranhos', 'tesouros'].includes(k) && n(k) ? `<em>${n(k)}</em>` : ''}</button>`).join('')}</div>${VER[ab](j, e)}`; },
+  html(ui, j, e) { const n = (k) => ativas(j.heroi.hist).filter((m) => (k === 'historia' ? ['principal', 'ligada'].includes(m.tipo) : k === 'estranhos' ? m.tipo === 'estranho' : k === 'resgates' ? m.tipo === 'resgate' : m.tipo === 'tesouro')).length, ab = (e.aba ||= 'historia'); return `<div class="abas seis">${Object.entries(ABAS).map(([k, t]) => `<button data-a="aba" data-v="${k}" aria-pressed="${k === ab}">${t}${['historia', 'estranhos', 'tesouros'].includes(k) && n(k) ? `<em>${n(k)}</em>` : ''}</button>`).join('')}</div>${VER[ab](j, e)}`; },
   depois(ui, j, e, c) {
     for (const cv of c.querySelectorAll('[data-mapa]')) desenharTesouro(cv, ui.mapa, etapaDe(j.heroi.hist, cv.dataset.mapa));
     const l = [...c.querySelectorAll('[data-bicho]')], passo = () => { const i = l.shift(); if (!i?.isConnected) return; i.src = fotoDe(`bicho|${i.dataset.bicho}`, () => { const b = criarInimigo(i.dataset.bicho); for (let k = 0; k < 6; k++) b.animar(0.05, { vel: 0 }); return b.grupo; }, { lado: 128, giro: 0.55 }); setTimeout(passo, 0); }; passo();

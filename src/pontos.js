@@ -7,7 +7,7 @@ export const temporada = (t = Date.now()) => 1 + floor((t - INICIO) / SEMANA);
 export const fimDaTemporada = (s) => INICIO + s * SEMANA;
 
 // ------------------------------------------------------------------ quanto vale cada coisa
-const DIF = { tranquilo: 0.7, normal: 1, dificil: 1.35, pesadelo: 1.8 }, MISSAO = { principal: [80, 6], ligada: [60, 5], estranho: [40, 4], tesouro: [70, 5] };
+const DIF = { tranquilo: 0.7, normal: 1, dificil: 1.35, pesadelo: 1.8 }, MISSAO = { principal: [80, 6], ligada: [60, 5], estranho: [40, 4], tesouro: [70, 5], resgate: [55, 5] };
 export const PONTOS = {
   /** Inimigo bem mais fraco que voce quase nao pontua, para ninguem subir batendo em lesma. */
   inimigo: ({ nivel, heroi, elite, chefe, dificuldade }) => round((2 + nivel * 0.4) * (chefe ? 20 : elite ? 3 : 1) * max(0.1, 1 - 0.1 * max(0, heroi - 5 - nivel)) * (DIF[dificuldade] || 1)),

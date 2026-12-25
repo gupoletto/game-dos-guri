@@ -267,6 +267,7 @@ export class Boneco {
     j.quadril.position.y = QUADRIL - 0.17 * joelho * (1 - tomba); j.tronco.rotation.set(0.35 * joelho * (1 - tomba), 0.1 * tomba, 0); j.cabeca.rotation.set(0.3 * joelho * (1 - tomba) - 0.12 * tomba, 0.35 * tomba, 0); this.corpo.rotation.x = (-Math.PI / 2) * tomba * tomba; this.corpo.rotation.z = 0; this.corpo.position.y = 0.15 * tomba + quica;
   }
   _emote(e) {
+    const max0 = (x) => Math.max(0, x);
     const j = this.j, t = this.t, { sin, cos, abs } = Math;
     if (e === 'acenar') { const n = sin(t * 8.5), L = this.arma && this.arma !== 'arco' ? 'E' : 'D', q = L === 'D' ? 1 : -1; j[`braco${L}`].rotation.set(-0.15, 0, q * (-2.45 + n * 0.08)); j[`antebraco${L}`].rotation.set(0, 0, q * (n * 0.5 - 0.1)); if (j[`mao${L}`]) j[`mao${L}`].rotation.z = q * sin(t * 8.5 - 0.6) * 0.3; j.tronco.rotation.z += q * 0.07; j.cabeca.rotation.z -= q * 0.12; j.quadril.position.y -= 0.008 * (1 + n); }
     if (e === 'dancar') {
@@ -275,6 +276,10 @@ export class Boneco {
       j.bracoD.rotation.set(-1.5 + sin(k / 2) * 0.75, 0, -0.55); j.bracoE.rotation.set(-1.5 - sin(k / 2) * 0.75, 0, 0.55); j.antebracoD.rotation.x = -1.2 + cos(k / 2) * 0.4; j.antebracoE.rotation.x = -1.2 - cos(k / 2) * 0.4;
     }
     if (e === 'sentar') { this.corpo.position.y = -0.4; j.quadril.position.y = QUADRIL; j.coxaD.rotation.set(-1.5, 0.28, 0); j.coxaE.rotation.set(-1.5, -0.28, 0); j.canelaD.rotation.x = 0.5; j.canelaE.rotation.x = 0.62; j.peD.rotation.x = 0.35; j.peE.rotation.x = 0.3; j.tronco.rotation.x = -0.12 + sin(t * 1.9) * 0.015; j.bracoD.rotation.set(0.42, 0, -0.3); j.bracoE.rotation.set(0.42, 0, 0.3); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.12; }
+    // quem precisa de ajuda: sentado segurando a perna, encolhido de medo ou embrulhado sem mexer os bracos
+    if (e === 'ferido') { const n = sin(t * 2.2); this._emote('sentar'); j.coxaD.rotation.set(-1.75, 0.2, 0); j.canelaD.rotation.x = 1.35; j.tronco.rotation.set(0.24 + n * 0.02, 0.1, 0); j.bracoD.rotation.set(-1.0, 0, -0.1); j.antebracoD.rotation.x = -0.5; const pede = max0(sin(t * 0.9) - 0.2); j.bracoE.rotation.set(0.35 - pede * 2.7, 0, 0.3 + pede * 0.3); j.antebracoE.rotation.x = -0.3 - pede * 0.4 * (1 + sin(t * 9)); j.cabeca.rotation.x += -0.16; j.cabeca.rotation.z = n * 0.06; }
+    if (e === 'medo') { const n = sin(t * 26) * 0.018; j.quadril.position.y = QUADRIL - 0.13; this._dobrar('D', 0.07, SOLA, QUADRIL - 0.13, 0); this._dobrar('E', -0.07, SOLA, QUADRIL - 0.13, 0); j.tronco.rotation.set(0.38, n, n * 2); j.bracoD.rotation.set(-2.35 + n, 0, 0.35); j.bracoE.rotation.set(-2.35 - n, 0, -0.35); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -1.6; j.cabeca.rotation.set(0.1, sin(t * 1.7) * 0.5, n * 2); }
+    if (e === 'embrulhado') { const n = sin(t * 3.4), s = sin(t * 7) * max0(n) * 0.1; j.bracoD.rotation.set(0.1, 0, 0.12); j.bracoE.rotation.set(0.1, 0, -0.12); this.corpo.rotation.z += s; j.cabeca.rotation.set(-0.1, sin(t * 1.3) * 0.45, s * 1.4); }
     if (e === 'comemorar') { const s = abs(sin(t * 6)), a = 1 - s; this.corpo.position.y = s * 0.3; const h = QUADRIL - 0.09 * a * a; j.quadril.position.y = h; for (const l of ['D', 'E']) this._dobrar(l, l === 'D' ? 0.03 : -0.03, s > 0.25 ? h - 0.41 : SOLA, h, s > 0.25 ? 0.5 : 0); j.bracoD.rotation.set(-2.6 + s * 0.2, 0, -0.85); j.bracoE.rotation.set(-2.6 + s * 0.2, 0, 0.85); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.5 * a; j.cabeca.rotation.x = -0.18; }
   }
   /** Base e ponta da lamina em coordenadas do mundo, para o rastro. */

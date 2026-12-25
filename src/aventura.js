@@ -6,7 +6,7 @@ import { Serpente, criarAnimal } from './criaturas.js';
 import { EMOTES, INIMIGOS, LUGARES, MATERIAIS } from './dados.js';
 import { BONECOS, FAROIS_PICO, FUNDO, LAMPIOES, MARCOS, MESA, noFundo } from './historia/lugares.js';
 import { matCenario } from './materiais.js';
-import { papoDe } from './historia/papo.js';
+import { PAPO, papoDe } from './historia/papo.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from './historia/principal.js';
 import { PAGINAS } from './historia/tesouros.js';
@@ -20,8 +20,8 @@ import { altura, colidir, dentroDeCasa, mover, rampaDe } from './terreno.js';
 
 const { sin, cos, atan2, hypot, min, max, PI, random } = Math, dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const gira = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
-export const CORES = { principal: '#ffd24a', ligada: '#7cc0ff', estranho: '#cf95ff', tesouro: '#8fe0a0' };
-export const TIPOS = { principal: 'Missão da história', ligada: 'Missão ligada à história', estranho: 'Estranhos e doidos', tesouro: 'Caça ao tesouro' };
+export const CORES = { principal: '#ffd24a', ligada: '#7cc0ff', estranho: '#cf95ff', tesouro: '#8fe0a0', resgate: '#ff9d6b' };
+export const TIPOS = { principal: 'Missão da história', ligada: 'Missão ligada à história', estranho: 'Estranhos e doidos', tesouro: 'Caça ao tesouro', resgate: 'Pedido de socorro' };
 const CHEFE_DE = Object.fromEntries(HISTORIA.flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
 const geoFeixe = new THREE.CylinderGeometry(0.1, 0.34, 9, 10, 1, true).translate(0, 4.5, 0);
 const feixe = (cor) => new THREE.Mesh(geoFeixe, new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(1.5), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
@@ -64,6 +64,7 @@ export class Aventura {
     for (const m of ativas(h)) {
       const e = etapaDe(h, m.id), a = h.ativas[m.id], cor = CORES[m.tipo];
       if (e.t === 'mexer') for (const p of pontosDe(h, m.id)) poe(m.id, p.x, p.z, { r: p.r, peca: p.peca, cor: e.segredo || p.peca === 'cristal_gelo' ? null : cor, dica: p.dica, ponto: p.i, segredo: e.segredo });
+      if (e.t === 'luta' && a.n < 1 && e.sobra?.antes) poe(m.id, e.x, e.z, { peca: e.sobra.peca }); if (e.t === 'guiar' && m.etapas[a.etapa + 1]?.sobra?.antes) poe(m.id, e.ate.x, e.ate.z, { peca: m.etapas[a.etapa + 1].sobra.peca });
       if (e.t === 'luta' && a.n >= 1 && e.sobra) poe(m.id, e.x, e.z, { r: 2.6, peca: e.sobra.peca, cor, dica: e.sobra.dica, sobra: true });
       if (e.t === 'cavar' && a.n >= 1) { poe(m.id, e.x, e.z, { r: 2.4, peca: 'movel_bau', cor: a.n >= 2 || !e.guarda ? cor : null, dica: 'Abrir o baú enterrado', bau: true }); poe(m.id, e.x, e.z, { peca: 'cova', y: -0.05 }); }
       if (e.t === 'ir' || e.t === 'emote') poe(m.id, e.x, e.z, { cor });
@@ -71,7 +72,7 @@ export class Aventura {
       if (e.t === 'corrida') e.pontos.forEach(([x, z], i) => { if (i < a.n) return; const v = e.pontos[i + 1] || e.pontos[i - 1], g = atan2(v[0] - x, v[1] - z), o = poe(m.id, x, z, { peca: 'anel_corrida', giro: g, anel: i }); if (i === a.n) { o.luz = feixe('#ffd24a'); o.luz.position.set(x, altura(x, z), z); this.grupo.add(o.luz); } else o.o.scale.setScalar(i === a.n + 1 ? 0.8 : 0.55); });
     }
     const bi = ativas(h).find((m) => etapaDe(h, m.id).t === 'pegar'); if (bi && !this.bicho) { const e = etapaDe(h, bi.id), b = criarAnimal(e.bicho); this.grupo.add(b.grupo); this.bicho = { id: bi.id, e, b, x: e.x, z: e.z, r: 0, vel: 0, a: 0 }; } else if (!bi && this.bicho) { this.bicho.b.grupo.removeFromParent(); this.bicho = null; }
-    const se = ativas(h).find((m) => etapaDe(h, m.id).t === 'seguir'), quem = se && etapaDe(h, se.id).quem; this.companhia = se ? { id: se.id, e: etapaDe(h, se.id), n: this.gente.find((n) => n.id === quem) } : null;
+    const se = ativas(h).find((m) => ['seguir', 'guiar'].includes(etapaDe(h, m.id).t)), quem = se && etapaDe(h, se.id).quem; this.companhia = se ? { id: se.id, e: etapaDe(h, se.id), n: this.gente.find((n) => n.id === quem) } : null;
   }
   marcar() { this.sujo = true; }
 
@@ -84,23 +85,32 @@ export class Aventura {
   _gente(ja = false) {
     const e = this.j.eu, h = this.h; for (const n of this.gente) {
       const l = lugarDe(h, n.p), ve = visivel(h, n.p), perto = dist(n, e) < 75, seg = this.companhia?.n === n; n.casa = l; n.deitado = l.deitado ?? n.p.deitado ?? 0; n.escala = l.escala || 1; n.nome = nomeDe(h, n.id);
-      if (!seg && dist(n, l) > 0.3 && (ja || !perto || !n.b || dist(n, l) > 60)) { n.x = l.x; n.z = l.z; n.r = l.r || 0; } if (!ve || dist(n, e) > 85) { if (n.b) this._some(n); n.aqui = false; continue; } n.aqui = true; if (!n.b && perto) this._monta(n);
+      n.fica = !!n.p.resgate && !ja && !!n.b && dist(n, l) > 60 && dist(n, e) < 45; // depois do resgate, so vai embora quando voce se afasta
+      if (!seg && !n.fica && dist(n, l) > 0.3 && (ja || !perto || !n.b || dist(n, l) > 60)) { n.x = l.x; n.z = l.z; n.r = l.r || 0; } if (!ve || dist(n, e) > 85) { if (n.b) this._some(n); n.aqui = false; continue; } n.aqui = true; if (!n.b && perto) this._monta(n);
     }
   }
   _moverGente(dt) {
     const j = this.j, e = j.eu; for (const n of this.gente) {
       if (!n.b) continue; const d = dist(n, e); if (d > 60) { n.b.grupo.visible = d < 75; continue; } n.b.grupo.visible = true; let vel = 0, alvo = n.casa?.r ?? n.r; const seg = this.companhia?.n === n && this.companhia;
-      if (seg) { const df = dist(n, e); if (df > 2.6 && df < 26) { vel = min(6.6, df * 1.7); alvo = atan2(e.x - n.x, e.z - n.z); mover(n, n.x + sin(alvo) * vel * dt, n.z + cos(alvo) * vel * dt, 0.3); } else alvo = atan2(e.x - n.x, e.z - n.z); }
-      else if (n.casa && dist(n, n.casa) > 0.25) { vel = 3.2; alvo = atan2(n.casa.x - n.x, n.casa.z - n.z); n.x += sin(alvo) * vel * dt; n.z += cos(alvo) * vel * dt; colidir(n, 0.3); if (dist(n, n.casa) < 0.6) { n.x = n.casa.x; n.z = n.casa.z; } }
+      if (seg && seg.e.t === 'guiar') [vel, alvo] = this._guia(n, seg.e, dt);
+      else if (seg) { const df = dist(n, e); if (df > 2.6 && df < 26) { vel = min(6.6, df * 1.7); alvo = atan2(e.x - n.x, e.z - n.z); mover(n, n.x + sin(alvo) * vel * dt, n.z + cos(alvo) * vel * dt, 0.3); } else alvo = atan2(e.x - n.x, e.z - n.z); }
+      else if (n.casa && !n.fica && dist(n, n.casa) > 0.25) { vel = n.p.resgate ? min(6.4, 3 + dist(n, n.casa) * 0.5) : 3.2; alvo = atan2(n.casa.x - n.x, n.casa.z - n.z); n.x += sin(alvo) * vel * dt; n.z += cos(alvo) * vel * dt; colidir(n, 0.3); if (dist(n, n.casa) < 0.6) { n.x = n.casa.x; n.z = n.casa.z; } }
       else if (d < 7 && !n.deitado) alvo = atan2(e.x - n.x, e.z - n.z);
-      n.r = gira(n.r, alvo, dt * 5); n.y = noFundo(n.x) ? 0 : altura(n.x, n.z); const g = n.b.grupo; g.position.set(n.x, n.y + (n.deitado || 0) + (n.p.fantasma ? 0.12 + sin(j.t * 1.6) * 0.06 : 0), n.z); g.rotation.set(n.deitado ? -PI / 2 : 0, n.r, 0, 'YXZ'); g.scale.setScalar(n.escala || 1);
-      const vira = atan2(e.x - n.x, e.z - n.z) - n.r, fala = j.palco.falaDe(n.id) || (n.fala && n.fala.ate > j.t && !j.palco.ativa); if (n.fala?.v && !n.fala.v.fim) { if (d > 15 || j.palco.ativa) n.fala.v.parar(); else n.fala.v.volume(min(1, 1.25 - d / 12)); } n.b.animar(dt, { vel, falando: fala && !n.fala?.v?.fim, fala: j.palco.volume(n.id) || (n.fala?.som ? n.fala.som() : 0), olha: d < 9 && !n.deitado && Math.abs(atan2(sin(vira), cos(vira))) < 1.8 ? [atan2(sin(vira), cos(vira)), (n.p.animal ? 0 : -(e.y - n.y) / Math.max(1, d))] : null, rampa: n.deitado || noFundo(n.x) ? null : rampaDe(n.x, n.z, n.r), emote: vel ? null : n.festa > j.t ? n.gesto || 'acenar' : n.id === 'grubnaldo' && d < 14 ? 'dancar' : null }); if (n.p.fantasma && j._q % 6 === 0) j.ef.jato({ x: n.x, y: n.y + 0.5, z: n.z, n: 1, cor: n.p.fantasma, vel: 0.4, vida: 1.1, tam: 0.12, grav: -0.7, espalha: 0.4 });
-      if (d < 7 && !n.perto) { n.perto = true; if (!this.h.achados.includes(`p_${n.id}`)) { this.h.achados.push(`p_${n.id}`); j.ui.marcar(); } if (n.falou < j.t - 45 && !j.palco.ativa && !dentroDeCasa(e.x)) { n.festa = j.t + 2; n.gesto = 'acenar'; this._papo(n); } } else if (d > 11) n.perto = false;
+      n.r = gira(n.r, alvo, dt * 5); n.y = noFundo(n.x) ? 0 : altura(n.x, n.z) + (n.casa?.y || 0); const g = n.b.grupo; g.position.set(n.x, n.y + (n.deitado || 0) + (n.p.fantasma ? 0.12 + sin(j.t * 1.6) * 0.06 : 0), n.z); g.rotation.set(n.deitado ? -PI / 2 : 0, n.r, 0, 'YXZ'); g.scale.setScalar(n.escala || 1);
+      const vira = atan2(e.x - n.x, e.z - n.z) - n.r, fala = j.palco.falaDe(n.id) || (n.fala && n.fala.ate > j.t && !j.palco.ativa); if (n.fala?.v && !n.fala.v.fim) { if (d > 15 || j.palco.ativa) n.fala.v.parar(); else n.fala.v.volume(min(1, 1.25 - d / 12)); } n.b.animar(dt, { vel, falando: fala && !n.fala?.v?.fim, fala: j.palco.volume(n.id) || (n.fala?.som ? n.fala.som() : 0), olha: d < 9 && !n.deitado && Math.abs(atan2(sin(vira), cos(vira))) < 1.8 ? [atan2(sin(vira), cos(vira)), (n.p.animal ? 0 : -(e.y - n.y) / Math.max(1, d))] : null, rampa: n.deitado || noFundo(n.x) ? null : rampaDe(n.x, n.z, n.r), emote: vel ? null : n.casa?.pose && !seg && !j.palco.falaDe(n.id) ? n.casa.pose : n.festa > j.t ? n.gesto || 'acenar' : n.id === 'grubnaldo' && d < 14 ? 'dancar' : null }); if (n.p.fantasma && j._q % 6 === 0) j.ef.jato({ x: n.x, y: n.y + 0.5, z: n.z, n: 1, cor: n.p.fantasma, vel: 0.4, vida: 1.1, tam: 0.12, grav: -0.7, espalha: 0.4 });
+      const longe = n.p.socorro && !this.h.feitas[n.p.socorro] && !this.h.ativas[n.p.socorro] ? 19 : 7;
+      if (d < longe && !n.perto) { n.perto = true; if (!this.h.achados.includes(`p_${n.id}`)) { this.h.achados.push(`p_${n.id}`); j.ui.marcar(); } if (n.falou < j.t - 45 && !j.palco.ativa && !dentroDeCasa(e.x)) { n.festa = j.t + 2; n.gesto = 'acenar'; this._papo(n); } } else if (d > longe + 5) n.perto = false;
     }
   }
   /** Pessoa mais perto, para o heroi virar a cabeca. */
   maisPerto(p, raio) { let m = null, r = raio; for (const n of this.gente) if (n.b && n.aqui) { const d = dist(n, p); if (d < r) { r = d; m = n; } } return m; }
-  _papo(n) { const t = papoDe(n.id, capitulo(this.h)); n.falou = this.j.t; if (!t) return; const v = this.j.palco.ativa ? null : dizer(n.id, t, null, { rua: true }); n.fala = { t: noIdioma(n.id, t), v, ate: this.j.t + Math.max(3.5 + t.length * 0.05, v ? v.dur + 0.6 : 0), som: v ? v.nivel : null }; }
+  /** Vai na frente mostrando o caminho, contorna o que atrapalha e espera quem ficou para tras. */
+  _guia(n, et, dt) {
+    const j = this.j, e = j.eu, g = (n.guia ||= { t: 0, x: n.x, z: n.z, desvio: 0, ate: 0, vezes: 0 }), falta = dist(n, et.ate), d = dist(n, e); if (d > 11 || falta < et.para) { if (d > 11 && !(this.esperaT > j.t) && !j.palco.ativa) { this.esperaT = j.t + 8; n.festa = j.t + 2; n.gesto = 'acenar'; n.fala = { t: 'Por aqui!', ate: j.t + 2.6 }; } g.t = 0; g.x = n.x; g.z = n.z; return [0, atan2(e.x - n.x, e.z - n.z)]; }
+    g.t += dt; if (g.t > 0.6) { if (hypot(n.x - g.x, n.z - g.z) < 0.9) { g.desvio = (++g.vezes % 2 ? 1 : -1) * 1.25; g.ate = j.t + 0.9; } g.t = 0; g.x = n.x; g.z = n.z; }
+    const alvo = atan2(et.ate.x - n.x, et.ate.z - n.z) + (g.ate > j.t ? g.desvio : 0), vel = min(5.4, 3.4 + max(0, 7 - d) * 0.45), x = n.x + sin(alvo) * vel * dt, z = n.z + cos(alvo) * vel * dt; if (g.vezes > 8) { n.x = x; n.z = z; if (g.vezes++ > 60) g.vezes = 0; } else mover(n, x, z, 0.3); return [vel, alvo];
+  }
+  _papo(n) { const t = n.p.socorro && !this.h.feitas[n.p.socorro] ? (this.h.ativas[n.p.socorro] ? null : PAPO[n.id].socorro[0]) : n.p.resgate && !this.h.feitas[n.p.resgate] ? null : papoDe(n.id, capitulo(this.h)); n.falou = this.j.t; if (!t) return; const v = this.j.palco.ativa ? null : dizer(n.id, t, null, { rua: true }); n.fala = { t: noIdioma(n.id, t), v, ate: this.j.t + Math.max(3.5 + t.length * 0.05, v ? v.dur + 0.6 : 0), som: v ? v.nivel : null }; }
   /** Simbolo em cima da cabeca: exclamacao para missao nova, interrogacao para entrega. */
   sinal(n) {
     const l = assuntos(this.j.heroi, n.id); if (!l.length) return null; const e = l.find((a) => a.tipo === 'entrega' && !a.falta.length); if (e) return { s: '?', cor: CORES[e.m.tipo] }; const v = l.find((a) => a.tipo === 'nova' && !a.cedo); if (v) return { s: '!', cor: CORES[v.m.tipo] };
@@ -163,7 +173,7 @@ export class Aventura {
   // ================================================================ o que da para fazer aqui
   perto(por) {
     const j = this.j, e = j.eu, h = this.h; if (this.fimT) return;
-    for (const n of this.gente) if (n.aqui && n.b && this.companhia?.n !== n) por(n, n.deitado ? 3.2 : 2.9, `Falar com ${n.nome}`, () => this.falar(n), this.sinal(n) ? 1.8 : 0.9);
+    for (const n of this.gente) if (n.aqui && n.b && this.companhia?.n !== n && !(n.p.resgate && h.ativas[n.p.resgate] && !this.sinal(n))) por(n, n.deitado ? 3.2 : 2.9, `Falar com ${n.nome}`, () => this.falar(n), this.sinal(n) ? 1.8 : 0.9);
     for (const o of this.objs) { if (!o.dica) continue; if (o.bau && etapaDe(h, o.id).guarda && h.ativas[o.id].n < 2) continue; por(o, o.r, o.dica, () => (o.bau ? this._abrirBau(o) : o.sobra ? this._sobra(o) : this._mexer(o)), 1.6); }
     for (const f of this.fixos) { if (f.pagina !== undefined) por(f, 2, 'Pegar a folha do caderno', () => this._pagina(f)); if (f.acha) por(f, 2.4, f.acha.acha.dica, () => { if (j.heroi.nivel < f.acha.minimo) return j.ui.aviso(`Volte aqui a partir do nível ${f.acha.minimo}`, 'ruim'); som('papel'); this._comecar(f.acha); }); }
     for (const m of ativas(h)) { const et = etapaDe(h, m.id); if (et.t === 'cavar' && h.ativas[m.id].n < 1 && dist(et, e) < 11) por({ x: e.x, z: e.z + 1.2 }, 9, 'Cavar aqui', () => this._cavar(m.id, et), -3); }
@@ -212,10 +222,11 @@ export class Aventura {
     if (this.autoT < j.t || j._q % 90 === 0) { this.autoT = 1e12; this._autos(); } if (j._q % 12 === 0) this._velas(); if (!e.vivo || j.palco.ativa) { if (this.corrida && !e.vivo) this._perdeu(); return; }
     for (const m of ativas(h)) {
       const et = etapaDe(h, m.id), a = h.ativas[m.id], s = (this.soltos[m.id] ||= {}); if (s.fim) continue; const l = lutaDe(m.id, a.etapa);
-      if (l && a.n < (et.t === 'cavar' ? 2 : 1) && !(et.t === 'cavar' && a.n < 1)) { const ali = et.t === 'seguir' ? this.companhia?.n && dist(this.companhia.n, l) < 11 : dist(e, l) < l.raio + (l.fundo ? 0 : 6); if (ali && !(s.chamei > j.t) && this.viva?.k !== `${m.id}:${a.etapa}`) { s.chamei = j.t + 2; if (j.mando) j.sim.convocar(e.id, m.id, a.etapa); else j.rede.enviar('cv', [m.id, a.etapa], j.rede.anfitriao); } }
+      if (l && a.n < (et.t === 'cavar' ? 2 : 1) && !(et.t === 'cavar' && a.n < 1)) { const ali = et.t === 'seguir' ? this.companhia?.n && dist(this.companhia.n, l) < 11 : dist(e, l) < l.raio + (l.fundo ? 0 : l.cerco ? 13 : 6); if (ali && !(s.chamei > j.t) && this.viva?.k !== `${m.id}:${a.etapa}`) { s.chamei = j.t + 2; if (j.mando) j.sim.convocar(e.id, m.id, a.etapa); else j.rede.enviar('cv', [m.id, a.etapa], j.rede.anfitriao); } }
       if (et.t === 'ir' && dist(et, e) < et.raio) this.terminarEtapa(m.id);
       if (et.t === 'emote') { if (e.emote === et.e && dist(et, e) < et.raio) { s.t = (s.t || 0) + dt; if (s.t > (et.dura || 1.3)) { e.emote = null; this.terminarEtapa(m.id); } else if (et.dura && Math.floor(s.t) !== Math.floor(s.t - dt)) j.ui.aviso(`${Math.ceil(et.dura - s.t)}...`); } else s.t = 0; }
       if (et.t === 'corrida') this._corrida(m, et, a, dt); if (et.t === 'seguir') this._seguir(m, et, a);
+      if (et.t === 'guiar') { const n = this.companhia?.n; if (n && dist(n, et.ate) < et.para + 1.2 && dist(n, e) < 15) this.terminarEtapa(m.id, n); }
     }
     if (this.bicho) this._bicho(dt); if (this.viva && j._q % 60 === 0 && !j.sim?.lutas.has(this.viva.k) && j.mando) this.viva = null;
   }

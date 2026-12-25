@@ -125,7 +125,8 @@ export class Simulacao {
       const extra = lista.filter((x) => !x.elite && !INIMIGOS[x.tipo].chefe).slice(0, (js - 1) * 2);
       [...lista, ...extra].forEach((x, i) => {
         const chefe = INIMIGOS[x.tipo].chefe, a = this.rng() * 6.28, r = chefe ? 0 : def.raio * (0.45 + 0.4 * this.rng()), p = { x: def.x, z: def.z }; if (!chefe) mover(p, def.x + Math.cos(a) * r, def.z + Math.sin(a) * r, 0.6);
-        const e = this.criar(`q:${l.k}:${l.onda}:${i}`, x.tipo, def.nivel, p.x, p.z, { luta: l.k, elite: x.elite, casaX: def.x, casaZ: def.z }); if (gente[0]) e.odio.set(gente[i % gente.length].id, 0.5);
+        const cerco = def.cerco && l.onda === 0; if (cerco) { const c = (i / (lista.length + extra.length)) * 6.28 + a * 0.08; p.x = def.x + Math.cos(c) * 4.4; p.z = def.z + Math.sin(c) * 4.4; mover(p, p.x, p.z, 0.6); } // ja estao em volta de quem precisa de ajuda
+        const e = this.criar(`q:${l.k}:${l.onda}:${i}`, x.tipo, def.nivel, p.x, p.z, { luta: l.k, elite: x.elite, casaX: def.x, casaZ: def.z }); if (gente[0] && !cerco) e.odio.set(gente[i % gente.length].id, 0.5);
       });
       this.emitir('luta', { k: l.k, fase: 'onda', onda: l.onda + 1, de: def.ondas.length });
     }

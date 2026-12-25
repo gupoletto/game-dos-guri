@@ -231,6 +231,8 @@ class Peca:
                 bm.faces.new((a[i], a[j], b[j], b[i]))
         if arco:
             bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=0.015)
+        elif perfil[0] == perfil[-1]:  # perfil fechado: e um aro, sem tampa no meio
+            bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
         else:
             for anel in (aneis[0], aneis[-1]):
                 if (anel[0].co - anel[seg // 2].co).length > 1e-3:
