@@ -1,4 +1,5 @@
 // Herois e opcoes ficam no proprio navegador. Da para exportar e importar como texto.
+import { casasValidas } from './casas.js';
 import { consertarHist } from './missoes.js';
 import { novoHeroi } from './regras.js';
 const K = 'guri.herois', KC = 'guri.config';
@@ -8,7 +9,7 @@ const por = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return
 function completar(h) {
   if (!h || typeof h !== 'object' || !h.nome || !h.equip || !h.aparencia) return null;
   const base = novoHeroi({ nome: h.nome, classe: h.classe === 'propria' && !h.classePropria ? 'guerreiro' : h.classe, classePropria: h.classePropria, aparencia: h.aparencia });
-  return { ...base, ...h, casa: { ...base.casa, ...h.casa }, guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
+  return { ...base, ...h, casa: { ...base.casa, ...h.casa }, casas: casasValidas(h.casas), guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
 }
 export const herois = () => ler(K, []).map((h) => { try { return completar(h); } catch { return null; } }).filter(Boolean);
 export function salvar(h) { const l = ler(K, []), i = l.findIndex((x) => x.id === h.id); h.salvo = Date.now(); i < 0 ? l.push(h) : (l[i] = h); return por(K, l); }

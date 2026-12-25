@@ -10,6 +10,7 @@ import { GOLPES } from './golpes.js';
 import { noFundo } from './historia/lugares.js';
 import { capitulo, noiteGrande } from './missoes.js';
 import { criarObjeto, figura, recorte } from './modelos.js';
+import { IMOVEIS, casaValida, casasValidas, imovelDoLote, loteDoImovel, portaDe, temCasa } from './casas.js';
 import { interiorX, loteDe } from './mundo.js';
 import { Boneco, aparenciaAleatoria, modoVisual, visualDe } from './personagem.js';
 import { Podio, coroar } from './podio.js';
@@ -25,7 +26,7 @@ import { AGUA, CASAS, altura, cinzaEm, colidir, dentroDeCasa, lavaEm, mover, nev
 const { sin, cos, atan2, hypot, min, max, abs, PI, random } = Math;
 const dist = (a, b) => hypot(a.x - b.x, a.z - b.z), difAng = (a, b) => abs(((a - b + PI * 3) % (PI * 2)) - PI), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 const giraPara = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
-const FRENTE_CASA = (c) => ({ x: c.x + sin(c.r) * 3.3, z: c.z + cos(c.r) * 3.3 });
+const FRENTE_CASA = (c) => portaDe(c);
 export const MOCHILA_MAX = 48;
 const ehBaixo = (t) => t.startsWith('erva') || t === 'cogumelo';
 const CONTATO = { fogo: '#ff8a3c', veneno: '#8ad14f', gelo: '#9be0ff' };
@@ -84,7 +85,7 @@ export class Jogo {
   async entrarNoRanking() { const ok = await this.ranking.entrar(this.fichaRanking()); if (ok) { await this.ranking.buscar(true); this.mudou(); this.rede.anunciar(); } return ok; }
   _placar() { if (!this.ligado || !this.ranking.dentro) return; this.ranking.publicar(this.fichaRanking()); if (Date.now() - this.ranking.quando > 6e5) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); }); }
   get topo() { const s = temporada(); if (!this._topo || this._topo.s !== s) { let l = this.ranking.lista(); if (l.length < 2) { const a = ordenar([...this.ranking.gente.values()], s - 1); if (a.length > l.length) l = a; } this._topo = { s, l: l.slice(0, 3) }; } return this._topo.l; }
-  _ficha() { const h = this.heroi; return { pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { parede: h.casa.parede, telhado: h.casa.telhado, moveis: h.casa.moveis }, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
+  _ficha() { const h = this.heroi; return { pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { parede: h.casa.parede, telhado: h.casa.telhado, moveis: h.casa.moveis }, casas: h.casas, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
 
   // ================================================================ rede
   _rede(t, d, de) {
@@ -92,7 +93,7 @@ export class Jogo {
     const o = this.outros.get(de);
     if (t === 'entrou' || t === 'mudou') {
       let n = o; if (!n) { n = { id: de, x: 0, z: 12, r: 0, vel: 0, y: 0, tx: 0, tz: 12, tr: 0, vida: 1, vidaMax: 1, vivo: true, b: new Boneco() }; this.outros.set(de, n); this.cena.add(n.b.grupo); this.ui.mensagem(null, `${d.nome} entrou na sala`); som('missao'); }
-      n.info = d; n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
+      n.info = d; d.casa = casaValida(d.casa); d.casas = casasValidas(d.casas); n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
       if (d.lote === this.eu.lote && d.entrei < this.rede.entrei) { const uso = new Set([...this.outros.values()].map((x) => x.info?.lote)); this.eu.lote = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !uso.has(i)) ?? 0; this.rede.anunciar(); }
       this._casas(); this.ui.marcar(); return;
     }
@@ -117,8 +118,15 @@ export class Jogo {
     else if (t === 'presente') { const it = d?.item && itemValido(d.item); if (it) { this.heroi.mochila.push(it); this.ui.aviso(`${o.info?.nome} te deu ${it.nome}`, 'bom'); som('item'); this.ui.marcar(); } else if (d?.ouro > 0) { const q = min(1e6, Math.floor(+d.ouro) || 0); this.heroi.ouro += q; this.ui.aviso(`${o.info?.nome} te deu ${q} de ouro`, 'bom'); som('moeda'); this.ui.marcar(); } }
   }
   _tirarOutro(o) { o.b.limpar(); o.b.grupo.removeFromParent(); this.ef.esquecer(o.b); }
-  _casas() { const donos = new Map([[this.eu.lote, this.heroi.casa]]); for (const o of this.outros.values()) if (o.info && !donos.has(o.info.lote)) donos.set(o.info.lote, o.info.casa); for (let i = 0; i < CASAS.length; i++) { const d = donos.get(i) || null, k = d ? d.parede + d.telhado : ''; if (this.mundo.casas[i].k !== k) { this.mundo.casas[i].k = k; this.mundo.pintarCasa(i, d); } } }
-  donoDe(lote) { if (lote === this.eu.lote) return { nome: this.heroi.nome, casa: this.heroi.casa, minha: true }; for (const o of this.outros.values()) if (o.info?.lote === lote) return { nome: o.info.nome, casa: o.info.casa }; return null; }
+  _casas() { const donos = new Map([[this.eu.lote, this.heroi.casa]]); for (const o of this.outros.values()) if (o.info && !donos.has(o.info.lote)) donos.set(o.info.lote, o.info.casa); for (let i = 0; i < CASAS.length; i++) { const d = donos.get(i) || null, k = d ? d.parede + d.telhado : ''; if (this.mundo.casas[i].k !== k) { this.mundo.casas[i].k = k; this.mundo.pintarCasa(i, d); } }
+    for (const m of IMOVEIS) { const d = this.donoDe(loteDoImovel(m.id))?.casa, k = d ? d.parede + d.telhado : 'venda'; if ((this.pintadas ||= {})[m.id] !== k) { this.pintadas[m.id] = k; this.mundo.pintarImovel(m, d); } } }
+  donoDe(lote) {
+    const m = imovelDoLote(lote); if (m) { if (temCasa(this.heroi, m.id)) return { nome: this.heroi.nome, casa: this.heroi.casas[m.id], minha: true, imovel: m }; for (const o of this.outros.values()) if (o.info?.casas?.[m.id]) return { nome: o.info.nome, casa: o.info.casas[m.id], imovel: m }; return null; }
+    if (lote === this.eu.lote) return { nome: this.heroi.nome, casa: this.heroi.casa, minha: true }; for (const o of this.outros.values()) if (o.info?.lote === lote) return { nome: o.info.nome, casa: o.info.casa }; return null;
+  }
+  /** Lugar do mapa onde fica a casa em que a pessoa entrou. */
+  foraDaCasa(x = this.eu.x) { const l = loteDe(x); return imovelDoLote(l) || CASAS[l] || CASAS[this.eu.lote]; }
+  entrarEm(lote) { const dono = this.donoDe(lote); if (!dono) return; som('porta'); this.mundo.abrirInterior(lote, dono.casa); this.irPara(interiorX(lote), 2.6); this.eu.r = PI; this.cam.yaw = 0; }
   _estadoSim() { const e = this.eu; return { x: e.x, z: e.z, vivo: e.vivo, nivel: this.heroi.nivel, furtivo: this.ficha.furtivo, cena: this.emCena }; }
   _golpear(g) { if (this.mando) this.sim.golpe(this.eu.id, g); else this.rede.enviar('golpe', g, this.rede.anfitriao); }
 
@@ -403,13 +411,14 @@ export class Jogo {
     for (const o of this.outros.values()) if (!o.vivo) por(o, 2.4, `Levantar ${o.info?.nome}`, () => { this._agir('colher', 0.9, () => {}); this.apos(0.7, () => { this.rede.enviar('reviver', 1, o.id); }); }, 2);
     if (dentroDeCasa(e.x)) {
       const lote = loteDe(e.x), dono = this.donoDe(lote), cx = interiorX(lote);
-      por({ x: cx, z: 3.7 }, 1.8, 'Sair', () => { const p = FRENTE_CASA(CASAS[lote]); som('porta'); this.irPara(p.x, p.z); e.r = this.cam.yaw = CASAS[lote].r; });
+      por({ x: cx, z: 3.7 }, 1.8, 'Sair', () => { const c = this.foraDaCasa(), p = portaDe(c, c.id ? 4.3 : 3.3); som('porta'); this.irPara(p.x, p.z); e.r = this.cam.yaw = c.r; });
       if (dono) for (const m of dono.casa.moveis) { const def = MOVEIS[m.t]; if (def.uso && (dono.minha || def.uso === 'descansar')) por({ x: cx + m.x, z: m.z }, 1.7, { descansar: 'Descansar', bau: 'Abrir o baú', alquimia: 'Preparar poções', visual: 'Trocar de visual' }[def.uso], () => (def.uso === 'descansar' ? this._descansar() : this.ui.abrir(def.uso === 'bau' ? 'bau' : def.uso))); }
       if (dono?.minha) por({ x: cx, z: 1.4 }, 1.5, 'Decorar a casa', () => this.ui.abrir('casa'), -1);
     } else {
       this.aventura.perto(por);
       for (const p of LUGARES) por(p.portal, 2.3, this.heroi.portais.includes(p.id) ? 'Viajar pelo portal' : 'Ativar portal', () => { if (!this.heroi.portais.includes(p.id)) { this.heroi.portais.push(p.id); som('portal'); this.ef.pilar(p.portal.x, p.portal.z, 1.2, '#6fd8ff', 1.2); this.ui.banner(p.nome, 'Portal ativado'); this.salvar(); } else this.ui.abrir('viagem'); });
-      CASAS.forEach((c, i) => { const dono = this.donoDe(i); if (dono) por(FRENTE_CASA(c), 1.9, dono.minha ? 'Entrar em casa' : `Visitar a casa de ${dono.nome}`, () => { som('porta'); this.mundo.abrirInterior(i, dono.casa); this.irPara(interiorX(i), 2.6); e.r = PI; this.cam.yaw = 0; }); });
+      CASAS.forEach((c, i) => { const dono = this.donoDe(i); if (dono) por(FRENTE_CASA(c), 1.9, dono.minha ? 'Entrar em casa' : `Visitar a casa de ${dono.nome}`, () => this.entrarEm(i)); });
+      for (const m of IMOVEIS) { const l = loteDoImovel(m.id), dono = this.donoDe(l); por(portaDe(m, 3.9), 2.3, dono?.minha ? `Entrar: ${m.nome}` : dono ? `Visitar a casa de ${dono.nome}` : `Ver ${m.nome}`, () => (dono ? this.entrarEm(l) : this.ui.abrir('imovel', { id: m.id }))); if (dono && !dono.minha) por(portaDe(m, 5.2), 1.5, `Comprar ${m.nome}`, () => this.ui.abrir('imovel', { id: m.id }), -1); }
       for (const c of this.mundo.colheitaPerto || []) por(c, 2, `${COLETA[c.tipo].verbo} ${MATERIAIS[c.tipo].nome}`, () => this._colher(c));
       this.mundo.objBaus.forEach((o, i) => { if ((this.mundo.bausAbertos.get(i) || 0) > Date.now()) return; por({ x: o.position.x, z: o.position.z }, 2, 'Abrir baú do tesouro', () => this._bau(i, o)); });
       por({ x: -7.5, z: -22 }, 2.6, this.horda ? 'A horda já começou' : 'Tocar o sino da horda', () => { if (this.horda) return; som('sino'); this.ui.abrir('horda'); }); por(PODIO, 3, 'Ver o ranking', () => this.ui.abrir('ranking')); por({ x: 6.8, z: -22.2 }, 2.4, 'Ver o mural de missões', () => this.ui.abrir('guilda')); por({ x: 0, z: 0 }, 2.4, 'Beber água do poço', () => { som('pocao'); this.curar(this.ficha.vidaMax); this.eu.mana = this.ficha.manaMax; this.ef.curar(e.x, e.y, e.z, '#8fd0ff'); });
@@ -498,7 +507,7 @@ export class Jogo {
     if (e.dash) { const d = e.dash, k0 = d.t / d.dur; d.t += dt; const k = min(1, d.t / d.dur), p = (k - k0) * d.passo; mover(e, e.x + sin(d.r) * p, e.z + cos(d.r) * p, 0.35); d.durante(); e.pulo = d.salto ? sin(k * PI) * 2.4 : 0; if (k >= 1) { e.dash = null; e.pulo = 0; d.fim(); } }
     else if (e.rola) { e.rola += dt / 0.46; const v = 11.5 * (1 - e.rola * 0.55); mover(e, e.x + sin(e.rolaR) * v * dt, e.z + cos(e.rolaR) * v * dt, 0.35); if (e.rola >= 1) e.rola = null; }
     else if (hypot(e.ex, e.ez) > 0.05 && e.vivo) { mover(e, e.x + e.ex * dt, e.z + e.ez * dt, 0.35); if (!e.acao && vel > 0.05) e.r = giraPara(e.r, atan2(vx, vz), dt * 12); }
-    if (dentroDeCasa(e.x)) { const l = interiorX(loteDe(e.x)); e.x = limitar(e.x, l - 4.55, l + 4.55); e.z = limitar(e.z, -3.5, 3.9); const dn = this.donoDe(loteDe(e.x)); for (const m of dn?.casa.moveis || []) { const r = MOVEIS[m.t].raio; if (!r) continue; const dx = e.x - l - m.x, dz = e.z - m.z, d = hypot(dx, dz); if (d < r + 0.25 && d > 0.01) { e.x += (dx / d) * (r + 0.25 - d); e.z += (dz / d) * (r + 0.25 - d); } } }
+    if (dentroDeCasa(e.x)) { const l = interiorX(loteDe(e.x)); e.x = limitar(e.x, l - 4.55, l + 4.55); e.z = limitar(e.z, -3.5, 3.9); const dn = this.donoDe(loteDe(e.x)); for (const m of [...(dn?.casa.moveis || []), ...(dn?.imovel?.solido ? [dn.imovel.solido] : [])]) { const r = m.raio ?? MOVEIS[m.t].raio; if (!r) continue; const dx = e.x - l - m.x, dz = e.z - m.z, d = hypot(dx, dz); if (d < r + 0.25 && d > 0.01) { e.x += (dx / d) * (r + 0.25 - d); e.z += (dz / d) * (r + 0.25 - d); } } }
     for (const i of this.inimigos.values()) if (!i.morto && !e.rola && !e.dash) { const dx = e.x - i.x, dz = e.z - i.z, d = hypot(dx, dz), m = i.raio + 0.3; if (d < m && d > 0.01) mover(e, e.x + (dx / d) * (m - d) * 0.5, e.z + (dz / d) * (m - d) * 0.5, 0.35); }
     if (e.acao) { const a = e.acao, t0 = a.t; a.t += da / a.dur; if (a.avanca && a.t < a.g.bate[0] + 0.05) mover(e, e.x + (sin(e.r) * a.avanca * da) / (a.dur * a.g.bate[0]), e.z + (cos(e.r) * a.avanca * da) / (a.dur * a.g.bate[0]), 0.35); while (e.acao === a && a.n < a.g.bate.length && a.t >= a.g.bate[a.n]) { a.n++; a.bater(a.n); } if (e.acao === a) { this.ef.rastro(b, !a.g.ferr && a.t > a.g.bate[0] - 0.16 && a.t < a.g.bate[a.g.bate.length - 1] + 0.18, a.cor); if (a.t >= 1) { e.acao = null; e.fimAtaque = this.t; this.ef.rastro(b, false); } } } else this.ef.rastro(b, false);
     e.vel = hypot(e.x - x0, e.z - z0) / dt; if (e.vel > 20) e.vel = 0; const chao = dentroDeCasa(e.x) ? 0 : max(altura(e.x, e.z), AGUA - 0.75); e.y += (chao - e.y) * min(1, dt * 16); if (abs(chao - e.y) > 3) e.y = chao;

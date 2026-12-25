@@ -125,3 +125,12 @@ body:has(#painel.p-visual:not([hidden])) #hud { visibility: hidden; }
 #travar { display: flex; align-items: center; gap: 7px; height: 34px; padding: 0 10px; border-radius: 11px; background: var(--fundo); border: 2px solid var(--borda); font-weight: 700; font-size: 14px; } #travar:hover { background: var(--fundo3); } #travar .ic { width: 18px; height: 18px; } #travar kbd { background: #f0dcb8; color: #2a1f18; border-radius: 6px; min-width: 20px; padding: 0 4px; line-height: 20px; font-size: 13px; text-align: center; } #travar[aria-pressed=true] { background: #5a4420; border-color: var(--ouro); color: #ffe7b4; }
 #mirinha { display: none; position: fixed; left: 50%; top: 50%; width: 8px; height: 8px; margin: -4px 0 0 -4px; border-radius: 50%; background: #fff; border: 2px solid #1b1613; opacity: .8; pointer-events: none; } .mouse-preso #mirinha { display: block; } .com-painel #mirinha, .em-cena #mirinha { display: none; }
 .modo { display: flex; gap: 4px; margin-top: 8px; padding: 4px; border-radius: 12px; background: #1c1512; } .modo button { flex: 1; display: inline-flex; align-items: center; justify-content: center; gap: 5px; min-height: 38px; padding: 3px 4px; border-radius: 9px; font: 700 14px/1.05 "Baloo 2 Variable"; color: var(--fraco); } .modo .ic { width: 17px; height: 17px; } .modo button[aria-pressed=true] { background: var(--ouro); color: #2a1a08; }
+
+/* casas a venda */
+.imovel { display: flex; gap: 14px; align-items: center; padding: 12px; margin-bottom: 10px; border-radius: 14px; background: var(--fundo2); text-align: left; }
+.imovel img { width: 132px; height: 132px; flex: none; border-radius: 12px; background: linear-gradient(#8fc3dc, #7fae62); object-fit: cover; }
+.imovel > div { flex: 1; min-width: 0; display: grid; gap: 4px; justify-items: start; } .imovel b { font-size: 18px; line-height: 1.1; } .imovel small, .imovel p { margin: 0; color: var(--fraco); }
+.imovel .vagas { display: flex; align-items: center; gap: 6px; color: #bfe6a4; font-weight: 700; } .imovel .vagas svg { width: 17px; height: 17px; } .imovel .preco { display: flex; flex-wrap: wrap; gap: 6px 12px; font-weight: 700; }
+.imovel .sua { padding: 3px 12px; border-radius: 9px; background: #2c4a26; color: #c8f0a8; font-weight: 700; }
+.imovel.grande { flex-direction: column; text-align: center; } .imovel.grande img { width: min(100%, 320px); height: 230px; } .imovel.grande > div { justify-items: center; }
+@media (max-width: 460px) { .imovel img { width: 96px; height: 112px; } }

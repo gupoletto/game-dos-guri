@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { noFundo } from './historia/lugares.js';
 import { AGUAS, BREJO, IDS, REGIOES, SOLOS, regiaoEm } from './regioes.js';
+import { imovelDoLote } from './casas.js';
 import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, ENFEITES, NATUREZA, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, ruido } from './terreno.js';
 import { ARENA, COLETA, LAGO, LUGARES, VILA, ehPlanta } from './dados.js';
 import { ajustarTom } from './imagem.js';
@@ -149,10 +150,15 @@ export class Mundo {
     const g = this.casas[i].g; g.clear(); this.casas[i].dono = dono;
     g.add(criarObjeto('casa', dono ? { parede: dono.parede, telhado: dono.telhado } : { parede: '#b9ad95', telhado: '#7a7468' }));
   }
+  /** Casa a venda: com as cores de quem comprou, ou sem cor e com a placa na frente. */
+  pintarImovel(m, casa) {
+    const g = this.porId.get(`casa_${m.id}`); if (!g) return; g.clear(); const o = criarObjeto(`casa_${m.id}`, casa ? { parede: casa.parede, telhado: casa.telhado } : { parede: m.padrao.parede, telhado: m.padrao.telhado }); g.add(...o.children.slice()); if (casa) return;
+    const p = criarObjeto('placa_venda'), l = m.id === 'arvore' ? 1.7 : 2.2, f = m.id === 'lago' ? 4.6 : 3.9; p.position.set(-l, altura(m.x + Math.sin(m.r) * f - Math.cos(m.r) * l, m.z + Math.cos(m.r) * f + Math.sin(m.r) * l) - altura(m.x, m.z), f); p.rotation.y = 0.25; g.add(p);
+  }
   abrirInterior(lote, casa) {
     this.fecharInterior();
     const g = (this.interior = new THREE.Group()); g.position.set(interiorX(lote), 0, 0);
-    g.add(criarObjeto('sala', { parede: casa.parede }));
+    const im = imovelDoLote(lote); g.add(criarObjeto('sala', { parede: casa.parede, ...im?.sala })); if (im) g.add(criarObjeto(`decor_${im.id}`));
     for (const m of casa.moveis) { const o = criarObjeto(`movel_${m.t}`); o.position.set(m.x, m.t === 'tapete' ? 0.01 : 0, m.z); o.rotation.y = m.r; g.add(o); }
     this.cena.add(g);
   }

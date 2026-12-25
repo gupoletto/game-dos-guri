@@ -274,7 +274,7 @@ export const COLHEITA = [];
     if (!perto(x, z)) COLHEITA.push({ id: COLHEITA.length, tipo, x, z, y: altura(x, z) });
   }
 }
-const PERTO_DE_GENTE = (x, z) => Object.values(PESSOAS).some((q) => q.x !== undefined && !q.fantasma && Math.hypot(x - q.x, z - q.z) < 24);
+const PERTO_DE_GENTE = (x, z) => MARCOS.some((m) => m.casa && Math.hypot(x - m.x, z - m.z) < 26) || Object.values(PESSOAS).some((q) => q.x !== undefined && !q.fantasma && Math.hypot(x - q.x, z - q.z) < 24);
 export const ACAMPAMENTOS = [];
 {
   const rng = semente(4242);

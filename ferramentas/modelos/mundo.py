@@ -14,7 +14,7 @@ k = Kit({
     "azul": "#4d7fd6", "roxo": "#8f56c9", "amarelo": "#f2cb4a", "rosa": "#e88bb0", "preto": "#26242b",
     "brilho": "#86efff", "fogo": "#ff9a3c", "verde": "#69d17c", "palha": "#d8b45c",
 }, 1.4)
-R = math.radians
+R, S_, C_, PI2 = math.radians, math.sin, math.cos, math.pi * 2
 
 # ---------------------------------------------------------------- natureza
 def pinheiro(nome, neve):
@@ -576,6 +576,185 @@ with k.peca("lapide") as p:
     p.caixa("pedra2", (0, -0.1, 0.72), (0.28, 0.04, 0.07), bisel=0)
 
 # ---------------------------------------------------------------- interior e moveis
+# ---------------------------------------------------------------- casas a venda (frente em -Y)
+with k.peca("casa_lago") as p:  # cabana de troncos sobre estacas, com varanda e canoa
+    for x in (-2.3, 0, 2.3):
+        for y in (-3.0, -1.4, 0.3, 1.9):
+            p.cone("madeira2", (x, y, 0.0), 0.15, 0.13, 1.3, seg=8)
+    p.caixa("madeira", (0, -0.55, 0.55), (5.5, 5.4, 0.16), bisel=0.03)
+    for i in range(9):
+        p.caixa("madeira2", (0, -3.2 + i * 0.27, 0.64), (5.5, 0.02, 0.02), bisel=0)
+    p.caixa("parede", (0, 0.35, 1.75), (4.5, 3.4, 2.3), bisel=0)
+    for i in range(7):  # troncos deitados
+        z = 0.8 + i * 0.33
+        for y in (-1.38, 2.08):
+            p.capsula("madeira", (-2.5, y, z), (2.5, y, z), 0.16, seg=8)
+        for x in (-2.28, 2.28):
+            p.capsula("madeira", (x, -1.6, z + 0.12), (x, 2.3, z + 0.12), 0.15, seg=8)
+    p.caixa("madeira2", (0, -1.52, 1.6), (1.3, 0.12, 2.1), bisel=0.03)
+    p.caixa("madeira", (0, -1.6, 1.58), (1.0, 0.1, 1.9), bisel=0.03)
+    p.esfera("ouro", (0.34, -1.68, 1.55), 0.055, seg=8)
+    for x in (-1.5, 1.5):
+        janela(p, x, -1.56, 1.85, 0, 0.75, 0.75)
+    janela(p, 2.42, 0.4, 1.9, 90, 0.9, 0.8); janela(p, -2.42, 0.4, 1.9, -90, 0.9, 0.8)
+    telhado(p, 5.0, 4.0, 2.95, 1.7, beiral=0.45)
+    for x in (-2.55, 2.55):  # varanda
+        p.capsula("madeira2", (x, -3.1, 0.6), (x, -3.1, 1.55), 0.07, seg=6)
+        p.capsula("madeira2", (x, -3.1, 1.5), (x, -1.6, 1.5), 0.05, seg=6)
+    for s_ in (-1, 1):
+        p.capsula("madeira2", (s_ * 2.55, -3.1, 1.5), (s_ * 0.8, -3.1, 1.5), 0.05, seg=6)
+        p.capsula("madeira2", (s_ * 0.8, -3.1, 0.6), (s_ * 0.8, -3.1, 1.55), 0.07, seg=6)
+    for i in range(2):
+        p.caixa("madeira", (0, -3.42 - i * 0.3, 0.38 - i * 0.2), (1.5, 0.34, 0.1), bisel=0.02)
+    p.casco("vermelho", [(3.35, -1.6, 0.36), (3.35, 1.7, 0.36), (2.98, -0.9, 0.2), (3.72, -0.9, 0.2), (2.98, 1.0, 0.2), (3.72, 1.0, 0.2), (3.35, -0.7, 0.62), (3.35, 0.9, 0.62)], bisel=0.04)  # canoa emborcada
+    p.capsula("madeira", (2.7, -1.9, 0.7), (2.95, -2.2, 2.3), 0.035, seg=5)
+    p.caixa("madeira", (2.97, -2.22, 2.4), (0.2, 0.04, 0.5), rot=(10, 8, 0), bisel=0.02)
+with k.peca("casa_arvore") as p:  # um tronco enorme com a casinha la em cima
+    p.angulo = 0.6
+    p.torno("tronco", [(1.75, 0), (1.35, 0.35), (1.12, 1.0), (1.0, 2.2), (0.92, 3.6), (0.85, 5.2)], seg=14)
+    for i in range(7):  # raizes
+        a = i * 0.9 + 0.35
+        p.capsula("tronco", (math.cos(a) * 1.1, math.sin(a) * 1.1, 0.55), (math.cos(a) * 2.15, math.sin(a) * 2.15, -0.1), 0.34, 0.12, seg=7)
+    p.cone("madeira", (0, 0, 3.25), 2.75, 2.75, 0.16, seg=20)
+    p.cone("madeira2", (0, 0, 3.12), 2.6, 2.6, 0.12, seg=20)
+    for i in range(8):
+        a = i * PI2 / 8 + 0.2
+        p.capsula("madeira2", (math.cos(a) * 0.95, math.sin(a) * 0.95, 2.0), (math.cos(a) * 2.3, math.sin(a) * 2.3, 3.1), 0.09, seg=6)
+    p.caixa("parede", (0, 0.45, 4.35), (3.2, 2.7, 2.1), bisel=0.02)
+    for x in (-1.6, 1.6):
+        for y in (-0.9, 1.8):
+            p.caixa("madeira2", (x, y, 4.35), (0.2, 0.2, 2.1), bisel=0.03)
+    p.torno("telhado", [(2.55, 5.25), (1.7, 5.85), (0.95, 6.75), (0.3, 7.6), (0.0, 7.75)], seg=9, pos=(0, 0.45, 0))
+    p.torno("telhado", [(2.62, 5.16), (2.62, 5.3), (2.3, 5.42)], seg=9, pos=(0, 0.45, 0))
+    p.caixa("madeira", (0, -0.94, 4.2), (0.95, 0.12, 1.75), bisel=0.03)
+    p.torno("madeira2", [(0.16, -0.03), (0.23, -0.03), (0.23, 0.03), (0.16, 0.03), (0.16, -0.03)], seg=12, pos=(0, -1.02, 4.6), rot=(90, 0, 0))
+    p.esfera("vidro", (0, -0.99, 4.6), (0.16, 0.03, 0.16), seg=10)
+    for x in (-1.08, 1.08):
+        janela(p, x, -0.93, 4.45, 0, 0.6, 0.65)
+    janela(p, 1.62, 0.5, 4.45, 90, 0.8, 0.7); janela(p, -1.62, 0.5, 4.45, -90, 0.8, 0.7)
+    for i in range(14):  # guarda-corpo
+        a = -math.pi / 2 + (i + 1.2) * (PI2 - 0.75) / 15 + 0.2
+        b = -math.pi / 2 + (i + 2.2) * (PI2 - 0.75) / 15 + 0.2
+        p.capsula("madeira2", (math.cos(a) * 2.6, math.sin(a) * 2.6, 3.3), (math.cos(a) * 2.6, math.sin(a) * 2.6, 4.05), 0.05, seg=5)
+        if i < 13:
+            p.capsula("tecido2", (math.cos(a) * 2.6, math.sin(a) * 2.6, 3.98), (math.cos(b) * 2.6, math.sin(b) * 2.6, 3.98), 0.035, seg=5)
+    for x in (-0.36, 0.36):  # escada
+        p.capsula("madeira2", (x, -3.15, 0), (x, -2.55, 3.5), 0.06, seg=6)
+    for i in range(9):
+        p.capsula("madeira", (-0.4, -3.1 + i * 0.062, 0.3 + i * 0.36), (0.4, -3.1 + i * 0.062, 0.3 + i * 0.36), 0.045, seg=6)
+    for x, y, z, r in ((-1.9, 1.5, 6.6, 1.25), (1.8, 1.7, 6.9, 1.35), (0.0, 2.6, 7.4, 1.4), (-1.2, 1.9, 8.2, 1.1), (1.0, 1.9, 8.4, 1.15), (-2.5, 0.3, 5.9, 0.75), (2.5, 0.6, 6.0, 0.7)):
+        p.pedra("folha" if r > 1.12 else "folha2", (x, y, z), (r, r, r * 0.8), div=2, ruido=0.09)
+    p.capsula("tronco", (0.4, 1.4, 4.8), (1.7, 1.8, 6.6), 0.3, 0.14, seg=7); p.capsula("tronco", (-0.4, 1.4, 4.8), (-1.6, 1.7, 6.4), 0.28, 0.13, seg=7)
+    for x, z in ((-2.0, 2.65), (2.0, 2.6)):  # lampioes pendurados
+        p.capsula("tecido2", (x, -1.55, 3.1), (x, -1.55, z + 0.1), 0.02, seg=4)
+        p.cone("vidro", (x, -1.55, z - 0.08), 0.12, 0.1, 0.26, seg=8)
+        p.cone("madeira2", (x, -1.55, z + 0.09), 0.15, 0.04, 0.1, seg=8)
+with k.peca("casa_chale") as p:  # chale em A, com neve ate o chao
+    p.caixa("pedra", (0, 0, 0.05), (5.4, 4.9, 0.55), bisel=0.06)
+    p.placa("parede", [(-2.55, 0.3), (2.55, 0.3), (0, 5.0)], 4.2, pos=(0, 0.1, 0))
+    for s_ in (1, -1):
+        inc = math.degrees(math.atan2(5.2, 3.0))
+        p.caixa("telhado", (s_ * 1.55, 0.05, 2.75), (6.05, 5.2, 0.2), rot=(0, s_ * inc, 0), bisel=0.03)
+        for y in (-2.52, 2.62):
+            p.caixa("madeira2", (s_ * 1.55, y, 2.75), (6.15, 0.16, 0.34), rot=(0, s_ * inc, 0), bisel=0.03)
+        p.pedra("neve", (s_ * 0.98, 0.0, 4.02), (1.5, 2.45, 0.2), rot=(0, s_ * inc, 0), div=2, ruido=0.07)
+        p.pedra("neve", (s_ * 2.55, 0.4, 1.12), (0.75, 1.7, 0.16), rot=(0, s_ * inc, 0), div=2, ruido=0.08)
+        p.pedra("neve", (s_ * 3.15, 0.2, 0.1), (0.75, 2.3, 0.4), div=2, ruido=0.08)
+    p.capsula("neve", (0, -2.55, 5.38), (0, 2.65, 5.38), 0.2, seg=8)
+    p.placa("vidro", [(-0.78, 2.75), (0.78, 2.75), (0, 4.2)], 0.1, pos=(0, -2.02, 0))
+    p.caixa("madeira2", (0, -2.1, 2.72), (3.0, 0.16, 0.18), bisel=0.03); p.caixa("madeira2", (0, -2.1, 3.45), (0.09, 0.12, 1.4), bisel=0.02)
+    p.caixa("madeira", (0, -2.09, 1.3), (1.1, 0.14, 2.05), bisel=0.03)
+    for i in range(1, 4):
+        p.caixa("madeira2", (-0.55 + 1.1 * i / 4, -2.18, 1.3), (0.03, 0.03, 1.9), bisel=0)
+    p.esfera("ouro", (0.36, -2.2, 1.25), 0.055, seg=8)
+    for x in (-1.25, 1.25):
+        janela(p, x, -2.06, 1.35, 0, 0.65, 0.75)
+    p.caixa("madeira", (0, -2.95, 0.22), (3.6, 1.2, 0.16), bisel=0.03)
+    for x in (-1.75, 1.75):
+        p.capsula("madeira2", (x, -3.45, 0.2), (x, -3.45, 1.1), 0.07, seg=6)
+        p.pedra("neve", (x, -3.45, 1.14), (0.13, 0.13, 0.08), div=1)
+    p.caixa("pedra2", (1.35, 1.2, 4.3), (0.75, 0.75, 2.6), bisel=0.05); p.pedra("neve", (1.35, 1.2, 5.65), (0.5, 0.5, 0.14), div=2, ruido=0.05)
+    for x, g in ((-2.05, -8), (-1.85, 7)):  # esquis cruzados
+        p.caixa("vermelho", (x, -2.62, 1.2), (0.13, 0.04, 2.0), rot=(8, g, 0), bisel=0.02)
+    for i in range(9):  # pingentes de gelo
+        x = -2.2 + i * 0.55; z = 0.32 + (2.75 - abs(x)) * 1.72
+        p.cone("gelo", (x, -2.62, z - 0.2 - (i % 3) * 0.05), 0.0, 0.055, 0.36 + (i % 3) * 0.12, seg=6)
+with k.peca("casa_torre") as p:  # torre redonda de pedra escura
+    p.angulo = 0.4
+    p.torno("pedra2", [(2.75, 0), (2.6, 0.5), (2.3, 1.2), (2.12, 3.0), (2.05, 5.6), (2.35, 6.1), (2.45, 6.2), (2.45, 6.5), (0, 6.5)], seg=18)
+    for z in (1.5, 3.2, 4.9):
+        for i in range(9):
+            a = i * PI2 / 9 + z
+            p.caixa("parede", (math.cos(a) * 2.13, math.sin(a) * 2.13, z + (i % 3) * 0.22), (0.16, 0.62, 0.3), rot=(0, 0, math.degrees(a)), bisel=0.04)
+    for i in range(10):
+        a = i * PI2 / 10
+        p.caixa("pedra2", (math.cos(a) * 2.25, math.sin(a) * 2.25, 6.8), (0.42, 0.72, 0.65), rot=(0, 0, math.degrees(a)), bisel=0.05)
+    p.cone("telhado", (0.35, 0.45, 8.2), 1.45, 0.0, 2.4, seg=10); p.cone("pedra2", (0.35, 0.45, 6.9), 1.15, 1.15, 0.9, seg=10)
+    janela(p, 0.35, -0.72, 6.95, 0, 0.5, 0.45)
+    p.caixa("pedra", (0, -2.42, 1.15), (1.75, 0.6, 2.5), bisel=0.06)
+    p.caixa("madeira", (0, -2.72, 1.05), (1.15, 0.12, 2.0), bisel=0.03)
+    for z in (0.5, 1.5):
+        p.caixa("metal", (0, -2.8, z), (1.15, 0.05, 0.12), bisel=0.01)
+    p.esfera("ouro", (0.38, -2.83, 1.05), 0.06, seg=8)
+    for z, a in ((3.4, -90), (3.4, 0), (3.4, 180), (5.0, -50), (5.0, -130)):
+        c, s_ = math.cos(R(a)), math.sin(R(a))
+        p.caixa("fogo", (c * 2.1, s_ * 2.1, z), (0.12, 0.42, 0.85), rot=(0, 0, a), bisel=0.02)
+        p.caixa("pedra", (c * 2.12, s_ * 2.12, z + 0.5), (0.24, 0.72, 0.16), rot=(0, 0, a), bisel=0.03)
+        p.caixa("pedra", (c * 2.12, s_ * 2.12, z - 0.5), (0.24, 0.72, 0.16), rot=(0, 0, a), bisel=0.03)
+    for x in (-1.15, 1.15):  # braseiros na porta
+        p.cone("metal", (x, -3.05, 0.5), 0.12, 0.24, 1.0, seg=8); p.cone("preto", (x, -3.05, 1.05), 0.26, 0.32, 0.16, seg=10)
+        p.pedra("fogo", (x, -3.05, 1.22), (0.2, 0.2, 0.24), div=2, ruido=0.18)
+    p.placa("vermelho", [(-0.38, 0), (0.38, 0), (0.38, -1.7), (0, -2.05), (-0.38, -1.7)], 0.05, pos=(0, -2.28, 5.9))
+    p.capsula("ouro", (-0.5, -2.3, 5.9), (0.5, -2.3, 5.9), 0.045, seg=6)
+    for i in range(7):  # rocha rachada no pe
+        a = i * 0.9 + 0.2
+        if abs(a - 4.71) > 0.5:
+            p.pedra("preto", (math.cos(a) * 2.75, math.sin(a) * 2.75, 0.1), (0.55, 0.45, 0.4), div=1, ruido=0.12)
+with k.peca("placa_venda") as p:
+    p.capsula("madeira2", (0, 0, 0), (0, 0, 1.7), 0.07, seg=6)
+    p.capsula("madeira2", (0, 0, 1.6), (0.95, 0, 1.6), 0.05, seg=6)
+    p.caixa("madeira", (0.52, 0, 1.12), (0.86, 0.07, 0.62), bisel=0.03)
+    for x in (0.24, 0.8):
+        p.capsula("metal", (x, 0, 1.42), (x, 0, 1.58), 0.02, seg=5)
+    p.casco("amarelo", [(0.3, -0.05, 1.1), (0.74, -0.05, 1.1), (0.52, -0.05, 1.33), (0.3, -0.07, 1.1), (0.74, -0.07, 1.1), (0.52, -0.07, 1.33)]); p.caixa("tecido2", (0.52, -0.055, 1.0), (0.34, 0.04, 0.22), bisel=0.01); p.caixa("vermelho", (0.52, -0.08, 0.97), (0.1, 0.03, 0.15), bisel=0)
+# enfeites que so existem dentro de cada casa comprada: ficam na parede do fundo (y = 3.9) e nos cantos
+with k.peca("decor_lago") as p:
+    for g in (-38, 38):  # remos cruzados
+        a = R(g)
+        p.capsula("madeira", (-S_(a) * 1.0, 3.84, 2.2 - C_(a) * 0.8), (S_(a) * 1.0, 3.84, 2.2 + C_(a) * 0.8), 0.035, seg=6)
+        p.caixa("azul", (S_(a) * 1.15, 3.82, 2.2 + C_(a) * 0.95), (0.2, 0.05, 0.5), rot=(0, g, 0), bisel=0.02)
+    p.pedra("metal", (0, 3.76, 2.2), (0.34, 0.1, 0.17), div=2, ruido=0.0); p.casco("metal", [(-0.3, 3.76, 2.2), (-0.55, 3.76, 2.36), (-0.55, 3.76, 2.04), (-0.3, 3.7, 2.2), (-0.55, 3.72, 2.2)]); p.esfera("preto", (0.2, 3.67, 2.24), 0.03, seg=6)
+    for i in range(6):  # rede no canto
+        p.capsula("tecido2", (4.85, 3.7 - i * 0.42, 2.9), (4.85, 3.5 - i * 0.42, 1.5), 0.012, seg=4); p.capsula("tecido2", (4.85, 3.8, 2.85 - i * 0.26), (4.85, 1.4, 2.75 - i * 0.26), 0.012, seg=4)
+    for y in (3.4, 2.3):
+        p.esfera("vermelho", (4.78, y, 2.88), 0.1, seg=8)
+with k.peca("decor_arvore") as p:
+    p.angulo = 0.6
+    p.torno("tronco", [(0.75, 0), (0.58, 0.4), (0.5, 1.4), (0.48, 3.3)], seg=12, pos=(-2.0, 3.45, 0))
+    p.capsula("tronco", (-1.8, 3.4, 2.0), (-0.4, 3.6, 2.9), 0.16, 0.08, seg=7); p.capsula("tronco", (-2.2, 3.4, 2.2), (-3.6, 3.6, 3.0), 0.15, 0.07, seg=7)
+    for x, z, r in ((-0.2, 3.0, 0.42), (-0.7, 2.85, 0.32), (-3.8, 3.05, 0.42), (-3.2, 2.9, 0.3), (-2.0, 3.2, 0.5)):
+        p.pedra("folha" if r > 0.4 else "folha2", (x, 3.6, z), (r, r * 0.6, r * 0.8), div=2, ruido=0.1)
+    for i, x in enumerate((-4.2, -3.0, -1.0, 0.2, 1.6, 3.0, 4.4)):  # varal de luzes
+        z = 2.75 - 0.16 * math.sin(i * 1.9) ** 2
+        p.esfera("vidro", (x, 3.5, z), 0.07, seg=8)
+with k.peca("decor_chale") as p:
+    for g in (-20, 20):
+        a = R(g)
+        p.capsula("vermelho", (-S_(a) * 0.85, 3.84, 2.1 - C_(a) * 0.85), (S_(a) * 0.85, 3.84, 2.1 + C_(a) * 0.85), 0.055, seg=6)
+    for s_ in (-1, 1):  # raquetes de neve
+        p.torno("madeira", [(0.24, -0.03), (0.3, -0.03), (0.3, 0.03), (0.24, 0.03), (0.24, -0.03)], seg=14, esc=(1, 1.5), pos=(s_ * 1.35, 3.84, 2.1), rot=(90, 0, 0))
+        for d in (-0.1, 0.1):
+            p.capsula("tecido2", (s_ * 1.35 + d, 3.84, 1.72), (s_ * 1.35 + d, 3.84, 2.48), 0.012, seg=4)
+        p.capsula("tecido2", (s_ * 1.35 - 0.26, 3.84, 2.1), (s_ * 1.35 + 0.26, 3.84, 2.1), 0.012, seg=4)
+    for y, z, r in ((3.2, 0.13, 0.13), (2.92, 0.13, 0.13), (2.64, 0.13, 0.13), (3.06, 0.36, 0.13), (2.78, 0.36, 0.13), (2.92, 0.59, 0.13)):  # lenha
+        p.capsula("tronco", (4.2, y, z), (4.8, y, z), r, seg=8)
+with k.peca("decor_torre") as p:
+    for a, b in (((-1.2, 3.0), (-0.7, 2.3)), ((-0.7, 2.3), (-0.9, 1.7)), ((-0.9, 1.7), (-0.2, 1.0)), ((-0.7, 2.3), (0.1, 2.0)), ((0.1, 2.0), (0.5, 1.4))):  # rachadura com lava
+        p.capsula("fogo", (a[0], 3.93, a[1]), (b[0], 3.93, b[1]), 0.05, seg=5)
+    for x in (-4.5, 4.5):
+        p.capsula("metal", (x, 3.5, 3.2), (x, 3.5, 2.5), 0.03, seg=5); p.cone("preto", (x, 3.5, 2.42), 0.2, 0.26, 0.14, seg=10); p.pedra("fogo", (x, 3.5, 2.56), (0.16, 0.16, 0.18), div=2, ruido=0.18)
+    for x, y, h, g in ((4.5, 2.4, 0.9, 8), (4.2, 2.7, 0.6, -14), (4.65, 2.0, 0.55, 16)):
+        p.cone("roxo", (x, y, h / 2), 0.16, 0.02, h, rot=(g, g * 0.6, 0), seg=6)
 with k.peca("sala") as p:
     for i in range(10):
         p.caixa("madeira", (-4.5 + i, 0, -0.06), (0.98, 8, 0.12), bisel=0.02)
