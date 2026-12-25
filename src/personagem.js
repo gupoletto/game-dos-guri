@@ -38,6 +38,8 @@ const ESPECIES = {
   bandido: { ap: { pele: '#c98a60', olhos: 'serios', cabelo: 'curto', barba: 'rala', rosto: 'cicatriz', sobrancelha: 'brava', boca: 'neutra', cores: { peito: ['#2f2a3a', '#7d2430', '#8a7a5a'], cabeca: ['#2f2a3a', '#2f2a3a', '#2f2a3a'], pernas: ['#3a3440', '#3a3440', '#3a3440'] } }, v: { peito: 'couro', pernas: 'calca', pes: 'botas', cabeca: 'capuz' } },
   esqueleto: { ap: { pele: '#e8e0c8', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#ff5a4a' }, v: {}, extra: ['cabeca_caveira'], tronco: 'tronco_ossos', fino: 0.62 },
   necromante: { ap: { pele: '#d8d2bd', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#a06bff', cores: { peito: ['#2b2238', '#6b3fa0', '#6b3fa0'], cabeca: ['#2b2238', '#2b2238', '#2b2238'] } }, v: { peito: 'manto', cabeca: 'capuz' }, extra: ['cabeca_caveira'] },
+  // Gente que a cobra esvaziou: roupa de alguem, e no lugar do rosto, nada.
+  sem_nome: { ap: { pele: '#3a3148', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, nariz: 'nenhum', cores: { peito: ['#2a2536', '#4a3f63', '#1c1826'], cabeca: ['#2a2536', '#4a3f63', '#1c1826'], pernas: ['#1f1b29', '#1f1b29', '#1f1b29'], pes: ['#1c1826', '#1c1826', '#1c1826'] } }, v: { peito: 'manto', cabeca: 'capuz', pernas: 'calca', pes: 'botas' } },
 };
 const ESTAMPA_EM = new Set(['camiseta', 'moletom', 'polo', 'regata']);
 const PROPRIO = new Set(['ent', 'yeti', 'golem']);   // corpo feito de pecas so deles

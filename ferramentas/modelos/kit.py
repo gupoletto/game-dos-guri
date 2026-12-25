@@ -32,7 +32,7 @@ class Kit:
     def exportar(self, caminho, chao=False):
         """Grava a sombra de contato na cor dos vertices e salva tudo num GLB."""
         for o in bpy.data.objects:
-            oclusao(o, chao and not o.name.startswith("sala"))
+            oclusao(o, chao and not o.name.startswith(("sala", "galinha", "serpente")))
         bpy.ops.export_scene.gltf(filepath=str(caminho), export_format="GLB", export_yup=True, export_texcoords=False,
                                   export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
         tris = sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons)

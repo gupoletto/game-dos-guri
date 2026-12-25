@@ -1,0 +1,39 @@
+// Marcos do mapa que a historia usa. Entram no relevo, na colisao e no mapa como qualquer construcao.
+// limpa: raio sem arvores nem pedras em volta. nome: aparece no mapa grande.
+export const MESA = { x: -14.5, z: -30.5 };
+export const POCO = { x: 0, z: 0 };
+/** Fundo do poco: fica fora do mapa, como o interior das casas. */
+export const FUNDO = { x: 2000, z: 0, raio: 25 };
+export const noFundo = (x) => x > 1800;
+
+const roda = (cx, cz, n, r, f) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return f(cx + Math.sin(a) * r, cz + Math.cos(a) * r, a, i); });
+export const RODA_NEVE = { x: -206, z: -196 };
+export const FAROIS_PICO = [[30, -298], [112, -296], [118, -354], [24, -362]].map(([x, z]) => ({ x, z }));
+export const LAMPIOES = [[-4, 56], [-47, 20], [54, -13], [24, -64]].map(([x, z]) => ({ x, z }));
+
+export const MARCOS = [
+  { id: 'mesa', peca: 'mesa_sete', x: MESA.x, z: MESA.z, r: 0, circulo: 1.5 },
+  ...LAMPIOES.map((l, i) => ({ id: `lampiao${i}`, peca: 'lampiao', ...l, r: Math.atan2(-l.x, -l.z), circulo: 0.2, limpa: 3 })),
+  { id: 'carroca', peca: 'carroca', x: -76, z: 21, r: 0.7, circulo: 1.4, limpa: 6 },
+  { id: 'moinho', nome: 'Moinho Parado', peca: 'moinho', x: -62, z: 116, r: 0.6, circulo: 2.3, limpa: 9 },
+  { id: 'espantalho', nome: 'Roça do Nonô', peca: 'espantalho', x: -28, z: 90, r: 0.3, circulo: 0.3, limpa: 9 },
+  { id: 'barco', nome: 'Barco do Pescador', peca: 'barco', x: 60, z: 122, r: 1.1, circulo: 1.0, limpa: 6 },
+  { id: 'farol', nome: 'Farol do Lago', peca: 'farol', x: 176, z: 122, r: -1.57, circulo: 2.8, limpa: 9 },
+  { id: 'estatua', nome: 'Estátua dos Guris', peca: 'estatua_guris', x: 166, z: -44, r: 0.35, caixa: [4.4, 1.1], limpa: 9 },
+  { id: 'oca', nome: 'Árvore Oca', peca: 'arvore_oca', x: -8, z: 214, r: 1.2, circulo: 1.7, limpa: 8 },
+  { id: 'palco', nome: 'Palco do Grubnaldo', peca: 'palco', x: -152, z: 112, r: 2.6, caixa: [2.7, 1.7], limpa: 10 },
+  { id: 'navio', nome: 'Navio Sem Mar', peca: 'navio', x: -286, z: -52, r: 0.9, caixa: [2.6, 6.2], limpa: 13 },
+  { id: 'arco', nome: 'Arco do Vento', peca: 'arco_pedra', x: 232, z: -156, r: 0.4, limpa: 8 },
+  { id: 'vidente', nome: 'Tenda da Zulmira', peca: 'tenda_vidente', x: -84, z: -62, r: 0.95, circulo: 1.7, limpa: 7 },
+  { id: 'cama', peca: 'movel_cama', x: 104, z: -118, r: 0.5, circulo: 1.0, limpa: 6 },
+  { id: 'cabana', peca: 'casa', x: -100, z: -186, r: -2.4, caixa: [2.95, 2.45], limpa: 8 },
+  { id: 'formigueiro', nome: 'Formigueiro da Vela', peca: 'formigueiro', x: 40, z: 34, r: 2.6, circulo: 0.8, limpa: 4 },
+  { id: 'panela', peca: 'panela', x: -95.6, z: 61.4, r: 0, circulo: 0.45, limpa: 5 },
+  { id: 'bigorna', peca: 'bigorna', x: 276, z: 141, r: 0.8, circulo: 0.8 },
+  ...[[238, 34], [-214, 130], [150, 262], [-52, -128], [-262, -176], [170, -238]].map(([x, z], i) => ({ id: `totem${i}`, peca: 'totem_cobra', x, z, r: i * 1.3, circulo: 0.6, limpa: 5 })),
+  ...roda(RODA_NEVE.x, RODA_NEVE.z, 7, 4.6, (x, z, a) => ({ peca: 'boneco_neve', x, z, r: a + Math.PI, circulo: 0.42, limpa: 4 })),
+  ...FAROIS_PICO.map((p, i) => ({ id: `farol${i}`, peca: 'fogueira', ...p, r: 0, circulo: 0.8, limpa: 5 })),
+];
+export const marco = (id) => MARCOS.find((m) => m.id === id);
+/** Bonecos de neve com rosto e cachecol: todos menos um. */
+export const BONECOS = roda(RODA_NEVE.x, RODA_NEVE.z, 7, 4.6, (x, z, a, i) => ({ x, z, r: a + Math.PI, rosto: i !== 3 }));

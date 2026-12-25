@@ -1,6 +1,8 @@
 // O mundo em numeros: relevo, biomas, estradas, arvores, acampamentos e colisao.
 // Nao usa three.js e e deterministico: cada jogador gera exatamente o mesmo mapa.
 import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
+import { FUNDO, MARCOS, noFundo } from './historia/lugares.js';
+import { PESSOAS } from './historia/pessoas.js';
 import { faunaDe, nivelDoLugar, semente } from './regras.js';
 
 export const TAM = 420;            // o mapa vai de -420 a 420 metros
@@ -76,10 +78,10 @@ const alturas = new Float32Array((N + 1) * (N + 1));
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) alturas[j * (N + 1) + i] = calcular(i * CEL - LIM, j * CEL - LIM);
 export const malha = { CEL, N, LIM, alturas };
 
-export const dentroDeCasa = (x) => x > 1000;
+export const dentroDeCasa = (x) => x > 1000 && !noFundo(x);
 /** Altura exata do triangulo desenhado, para ninguem flutuar nem afundar. */
 export function altura(x, z) {
-  if (dentroDeCasa(x)) return 0;
+  if (x > 1000) return 0;
   const fx = Math.max(0, Math.min(N - 0.001, (x + LIM) / CEL)), fz = Math.max(0, Math.min(N - 0.001, (z + LIM) / CEL));
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * (N + 1) + i;
   const a = alturas[k], b = alturas[k + 1], c = alturas[k + N + 1], d = alturas[k + N + 2];
@@ -109,6 +111,7 @@ export const CONSTRUCOES = [
   ...Array.from({ length: 12 }, (_, i) => ({ peca: 'lapide', x: 199 + (i % 4) * 4, z: -25 + Math.floor(i / 4) * 5.5, r: ((i * 7) % 5) * 0.08 - 0.15, circulo: 0.45 })),
   ...Array.from({ length: 10 }, (_, i) => ({ peca: 'cristal_gelo', x: -158 + 25 * Math.cos(i * 0.628), z: -242 + 25 * Math.sin(i * 0.628), r: i, circulo: 0.7, esc: 1.3 + (i % 3) * 0.5 })),
   ...Array.from({ length: 12 }, (_, i) => ({ peca: 'cristal_gelo', x: 72 + 30 * Math.cos(i * 0.52 + 0.2), z: -334 + 30 * Math.sin(i * 0.52 + 0.2), r: i, circulo: 0.9, esc: 1.8 + (i % 4) * 0.5 })).filter((c) => distEstrada(c.x, c.z) > 5),
+  ...MARCOS,
   ...Array.from({ length: 16 }, (_, i) => ({ peca: 'cerca', x: ARENA.x + (ARENA.raio + 1) * Math.cos(i * 0.3927), z: ARENA.z + (ARENA.raio + 1) * Math.sin(i * 0.3927), r: -i * 0.3927 + Math.PI / 2, esc: 1.5 })).filter((c) => distEstrada(c.x, c.z) > 4),
 ];
 export const NPCS = [
@@ -118,6 +121,8 @@ export const NPCS = [
   { id: 'mercador', nome: 'Zé do Saco', papel: 'Mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), painel: 'loja', recuo: 0.1 },
   { id: 'treinador', nome: 'Capitão Tonho', papel: 'Treinador', x: 8, z: -8, r: -0.6, painel: 'treinador' },
 ];
+// Quem trabalha na vila tambem conta historia: o lugar de cada um vale para as missoes.
+for (const n of NPCS) Object.assign(PESSOAS[n.id], n);
 
 // ------------------------------------------------------------------ colisao
 const CB = 6, grade = new Map();
@@ -130,6 +135,7 @@ function registrar(c) {
 }
 /** Empurra o ponto para fora de tudo que e solido. Altera e devolve `p`. */
 export function colidir(p, raio) {
+  if (noFundo(p.x)) { const dx = p.x - FUNDO.x, dz = p.z - FUNDO.z, d = Math.hypot(dx, dz), m = FUNDO.raio - raio; if (d > m) { p.x = FUNDO.x + (dx / d) * m; p.z = FUNDO.z + (dz / d) * m; } return p; }
   if (dentroDeCasa(p.x)) return p;
   for (let volta = 0; volta < 2; volta++) {
     for (const c of grade.get(Math.floor(p.x / CB) * 10007 + Math.floor(p.z / CB)) || []) {
@@ -168,6 +174,10 @@ for (const x of [-5.9, 5.9]) registrar({ x, z: -27.4, raio: 1.3 });
 const livre = (x, z, folga) => Math.hypot(x, z) > VILA.raio - 2 + folga && Math.hypot(x - ARENA.x, z - ARENA.z) > ARENA.raio + 2 + folga
   && LUGARES.every((l) => !l.raio || Math.hypot(x - l.x, z - l.z) > l.raio + folga) && LUGARES.every((l) => Math.hypot(x - l.portal.x, z - l.portal.z) > 5);
 
+/** Clareiras: lugares da historia que ficam sem mato, e gente que nao quer lobo na conversa. */
+const CLAREIRAS = [...MARCOS.filter((m) => m.limpa).map((m) => ({ x: m.x, z: m.z, r: m.limpa })), ...Object.values(PESSOAS).filter((q) => q.x !== undefined).map((q) => ({ x: q.x, z: q.z, r: 4 }))];
+const naClareira = (x, z, folga = 0) => CLAREIRAS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + folga);
+
 export const NATUREZA = [];
 {
   const rng = semente(20261225);
@@ -175,7 +185,7 @@ export const NATUREZA = [];
     const x = gx + rng() * 6, z = gz + rng() * 6, q = rng(), e = rng(), rot = rng() * 6.283, tipo = rng();
     const mata = fbm(x * 0.02 + 70, z * 0.02), neve = neveEm(x, z), y = altura(x, z);
     const escuro = 1 - suave(60, 120, Math.hypot(x - 48, z - 236));
-    if (y < AGUA + 0.5 || !livre(x, z, 0) || distEstrada(x, z) < 3.4) continue;
+    if (y < AGUA + 0.5 || !livre(x, z, 0) || distEstrada(x, z) < 3.4 || naClareira(x, z)) continue;
     const dens = neve > 0.5 ? 0.12 + mata * 0.34 : 0.1 + mata * 0.62 + escuro * 0.25;
     const cinza = cinzaEm(x, z);
     if (cinza > 0.35) { if (q < 0.17 && lavaEm(x, z) < 0.05) NATUREZA.push({ peca: tipo < 0.5 ? 'arvore_seca' : 'rocha_vulcao', x, z, y: y - 0.12, rot, esc: 0.8 + e * 0.8, raio: tipo < 0.5 ? 0.25 : 0.7 }); continue; }
@@ -201,6 +211,7 @@ export const COLHEITA = [];
     COLHEITA.push({ id: COLHEITA.length, tipo, x: p.x, z: p.z, y: altura(p.x, p.z) });
   }
 }
+const PERTO_DE_GENTE = (x, z) => Object.values(PESSOAS).some((q) => q.x !== undefined && !q.fantasma && Math.hypot(x - q.x, z - q.z) < 24);
 export const ACAMPAMENTOS = [];
 {
   const rng = semente(4242);
@@ -209,7 +220,7 @@ export const ACAMPAMENTOS = [];
     ACAMPAMENTOS.push({ x, z, raio: 7, n: 3, nivel, tipos });
   for (let gz = -380; gz < 380; gz += 40) for (let gx = -380; gx < 380; gx += 40) {
     const x = gx + 6 + rng() * 28, z = gz + 6 + rng() * 28, q = rng(), n = 2 + Math.floor(rng() * 3);
-    if (q > 0.8 || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio + 34 || !livre(x, z, 14) || Math.max(Math.abs(x), Math.abs(z)) > 372) continue;
+    if (q > 0.8 || PERTO_DE_GENTE(x, z) || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio + 34 || !livre(x, z, 14) || Math.max(Math.abs(x), Math.abs(z)) > 372) continue;
     const neve = neveEm(x, z), nivel = nivelDoLugar(x, z, neve), tipos = faunaDe(cinzaEm(x, z) > 0.4 ? 'brasa' : neve > 0.5 ? 'neve' : 'floresta', nivel);
     ACAMPAMENTOS.push({ x, z, raio: 9, n, nivel, tipos });
   }
@@ -223,12 +234,13 @@ export const BAUS = [];
   for (const l of LUGARES) if (l.raio) for (let i = 0; i < 2; i++) BAUS.push({ x: l.x + (rng() - 0.5) * l.raio, z: l.z + (rng() - 0.5) * l.raio, nivel: l.nivel + 1 });
   for (let i = 0; BAUS.length < 34 && i < 900; i++) {
     const x = (rng() - 0.5) * 740, z = (rng() - 0.5) * 740;
-    if (altura(x, z) < AGUA + 0.4 || !livre(x, z, 12) || distEstrada(x, z) < 9 || BAUS.some((b) => Math.hypot(b.x - x, b.z - z) < 65)) continue;
+    if (altura(x, z) < AGUA + 0.4 || !livre(x, z, 12) || distEstrada(x, z) < 9 || naClareira(x, z, 6) || BAUS.some((b) => Math.hypot(b.x - x, b.z - z) < 65)) continue;
     BAUS.push({ x, z, nivel: nivelDoLugar(x, z, neveEm(x, z)) });
   }
   BAUS.forEach((b, i) => { Object.assign(b, colidir({ x: b.x, z: b.z }, 0.8)); b.id = i; b.r = i * 1.7; });
 }
 export function nomeDoLugar(x, z) {
+  if (noFundo(x)) return 'O Fundo do Poço';
   if (dentroDeCasa(x)) return 'Casa';
   if (Math.hypot(x, z) < VILA.raio) return 'Vila dos Guri';
   for (const l of LUGARES) if (l.raio && Math.hypot(x - l.x, z - l.z) < l.raio + 14) return l.nome;

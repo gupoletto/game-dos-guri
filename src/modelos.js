@@ -10,7 +10,7 @@ const pecas = new Map();   // nome -> [{ geo, material, cor }]
 export const temPeca = (nome) => pecas.has(nome);
 
 export async function carregarModelos(aoAvancar, ladoTextura = 512) {
-  const arquivos = ['personagens', 'criaturas', 'mundo'];
+  const arquivos = ['personagens', 'criaturas', 'mundo', 'historia'];
   let prontos = 0;
   const passo = () => aoAvancar?.(++prontos / (arquivos.length + 1));
   await Promise.all([carregarTexturas(ladoTextura).then(passo), ...arquivos.map(async (a) => {

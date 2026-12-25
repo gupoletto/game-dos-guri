@@ -109,11 +109,12 @@ export class Efeitos {
   curar(x, y, z, cor = '#8fe08a') { for (let i = 0; i < 14; i++) { const a = rnd(0, 6.283); _c.set(cor); this.luz.por({ x: x + Math.cos(a) * 0.6, y: y + rnd(0, 0.5), z: z + Math.sin(a) * 0.6, vx: 0, vy: rnd(1, 2.2), vz: 0, r: _c.r, g: _c.g, b: _c.b, vida: rnd(0.6, 1.1), tam: 0.16, grav: 0, freio: 0.3, cresce: -0.5 }); } }
 
   /** Marca no chao onde o golpe do chefe vai cair, enchendo ate a hora. */
-  aviso({ f, x, z, t, a = 0, r = 3, ab = 1, w = 2, cor = '#ff5a3c' }) {
-    const pos = [], uv = [], idx = [], A = f === 'linha' ? 14 : f === 'cone' ? 18 : 40, B = f === 'linha' ? 4 : 6, y0 = altura(x, z);
+  aviso({ f, x, z, t, a = 0, r = 3, r0 = 0, ab = 1, w = 2, cor = '#ff5a3c' }) {
+    const pos = [], uv = [], idx = [], A = f === 'linha' ? 14 : f === 'cone' ? 18 : 40, B = f === 'linha' ? 4 : f === 'anel' ? 3 : 6, y0 = altura(x, z);
     for (let j = 0; j <= B; j++) for (let i = 0; i <= A; i++) {
       let px, pz, d, l;
       if (f === 'linha') { d = i / A; l = Math.abs(j / B - 0.5) * 2; const c = d * r, s = (j / B - 0.5) * w; px = Math.sin(a) * c + Math.cos(a) * s; pz = Math.cos(a) * c - Math.sin(a) * s; }
+      else if (f === 'anel') { const g = (i / A) * 6.2832; l = j / B; d = (r0 + (r - r0) * l) / r; px = Math.sin(g) * d * r; pz = Math.cos(g) * d * r; l = Math.max(l, 1 - l); }
       else { d = j / B; const g = f === 'cone' ? a + (i / A - 0.5) * ab : (i / A) * 6.2832; l = f === 'cone' ? Math.max(d, Math.abs(i / A - 0.5) * 2) : d; px = Math.sin(g) * d * r; pz = Math.cos(g) * d * r; }
       pos.push(px, (dentroDeCasa(x) ? 0 : altura(x + px, z + pz)) - y0 + 0.09, pz); uv.push(d, l);
       if (i < A && j < B) { const k = j * (A + 1) + i; idx.push(k, k + 1, k + A + 1, k + 1, k + A + 2, k + A + 1); }

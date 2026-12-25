@@ -20,9 +20,9 @@ function foto(lado) {
   x.putImageData(im, 0, 0); return cv.toDataURL('image/png');
 }
 /** Retrato de busto. */
-export function retrato(ap, visual, { lado = 176, corpo = false } = {}) {
-  const k = JSON.stringify([ap, visual, lado, corpo]); if (cache.has(k)) return cache.get(k); if (!R) return '';
-  const b = new Boneco(); b.t = 1; try { b.montar(ap, visual); } catch { return ''; } b.animar(0.001, { vel: 0 }); b.grupo.rotation.y = 0.24; cena.add(b.grupo); const h = corpo ? 0.78 : 1.2; cam.position.set(0, h + 0.1, corpo ? 4.6 : 2.35); cam.lookAt(0, h, 0); const u = foto(lado); b.grupo.removeFromParent(); b.limpar(); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(k, u); return u;
+export function retrato(ap, visual, { lado = 176, corpo = false, especie = null } = {}) {
+  const k = JSON.stringify([ap, visual, lado, corpo, especie]); if (cache.has(k)) return cache.get(k); if (!R) return '';
+  const b = new Boneco(); b.t = 1; try { b.montar(ap, visual, especie); } catch { return ''; } b.animar(0.001, { vel: 0 }); b.grupo.rotation.y = 0.24; cena.add(b.grupo); const alt = (especie ? 1 : ap?.altura) || 1, h = corpo ? 0.78 : 1.2 * alt; cam.position.set(0, h + 0.1, corpo ? 4.6 : 2.35 * (0.4 + 0.6 * alt)); cam.lookAt(0, h, 0); const u = foto(lado); b.grupo.removeFromParent(); b.limpar(); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(k, u); return u;
 }
 const PECA = { arma: (b) => [`arma_${b}`], mao2: (b) => [`mao2_${b}`], cabeca: (b) => [`cabeca_${b}`], costas: (b) => [`costas_${b}`], peito: (b) => [`peito_${b}_tronco`], pernas: (b) => [`pernas_${b}_coxa`, `pernas_${b}_canela`], pes: (b) => [`pes_${b}`] };
 /** Miniatura do item; vazio se ele nao tem modelo proprio (anel, amuleto). */
@@ -32,4 +32,9 @@ export function miniatura(slot, base, raridade = 0, cores = null) {
   nomes.forEach((n, i) => { for (const lado of slot === 'pernas' || slot === 'pes' ? [-1, 1] : [1]) { const o = criarObjeto(n, c, { material: matFosco }); o.position.set(slot === 'pernas' || slot === 'pes' ? lado * 0.11 : 0, -i * 0.24, 0); if (lado < 0) o.scale.x = -1; g.add(o); } });
   const w = new THREE.Group(); w.add(g); if (slot === 'arma') g.rotation.set(0, base === 'arco' ? 1.2 : 0.5, 0); else g.rotation.y = slot === 'costas' ? Math.PI + 0.5 : 0.5; w.rotation.z = slot === 'arma' ? -0.7 : 0; w.updateMatrixWorld(true);
   const caixa = new THREE.Box3().setFromObject(w), m = caixa.getCenter(new THREE.Vector3()), t = caixa.getSize(new THREE.Vector3()), d = Math.max(t.x, t.y) * 2.6 + t.z * 0.5; cena.add(w); cam.position.set(m.x, m.y + d * 0.08, m.z + d); cam.lookAt(m); const u = foto(112); w.removeFromParent(); w.traverse((x) => x.isMesh && x.geometry.dispose?.()); cache.set(k, u); return u;
+}
+/** Foto de uma peca qualquer do cenario ou de um bicho, para o diario. */
+export function fotoDe(chave, criar, { lado = 220, giro = 0.6, alto = 0.25 } = {}) {
+  const k = `foto|${chave}|${lado}`; if (cache.has(k)) return cache.get(k); if (!R) return ''; const o = criar(); if (!o) return ''; const w = new THREE.Group(); w.add(o); w.rotation.y = giro; w.updateMatrixWorld(true);
+  const caixa = new THREE.Box3().setFromObject(w), m = caixa.getCenter(new THREE.Vector3()), t = caixa.getSize(new THREE.Vector3()), d = Math.max(t.x, t.y, t.z * 0.8) * 2.5 + t.z * 0.5; cena.add(w); cam.far = d * 3 + 10; cam.updateProjectionMatrix(); cam.position.set(m.x, m.y + d * alto, m.z + d); cam.lookAt(m); const u = foto(lado); cam.far = 40; cam.updateProjectionMatrix(); w.removeFromParent(); cache.set(k, u); return u;
 }

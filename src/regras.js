@@ -41,12 +41,12 @@ export function calcularFicha(heroi, ativos = []) {
   const classe = classeDe(heroi);
   const b = {};
   const soma = (bonus, f = 1) => { for (const k in bonus) b[k] = (b[k] || 0) + bonus[k] * f; };
-  let defesaBase = 0, dano = 5, tipoArma = null;
+  let defesaBase = 0, dano = 5, tipoArma = null, vinculo = false;
   const poderes = new Set();
   for (const item of Object.values(heroi.equip)) {
     if (!item) continue;
     const reforco = 1 + 0.07 * (item.mais || 0);
-    if (item.dano) { dano = item.dano * reforco; tipoArma = item.base; }
+    if (item.dano) { dano = item.dano * reforco; tipoArma = item.base; vinculo = !!item.vinculo; }
     defesaBase += (item.defesa || 0) * reforco;
     soma(item.bonus);
     if (item.poder) poderes.add(item.poder);
@@ -61,7 +61,7 @@ export function calcularFicha(heroi, ativos = []) {
   for (const k in heroi.atributos) a[k] = heroi.atributos[k] + (b[k] || 0);
   const arma = ARMAS[tipoArma] || { attr: classe.attr, dano: 0.6, cad: 1.8, alcance: 2, arco: 100, ponta: 0.2, combo: ['diag', 'diagb', 'chute'], forte: { nome: 'Voadora', tipo: 'investida', dist: 5, raio: 2, mult: 2, anim: 'chute' } };
   const n = heroi.nivel, pct = (k) => 1 + (b[k] || 0) / 100;
-  const principal = a[arma.attr];
+  const principal = vinculo ? Math.max(a[arma.attr], a[classe.attr]) : a[arma.attr];  // arma da historia serve a qualquer classe
   return {
     atributos: a, arma, tipoArma, poderes,
     vidaMax: Math.round((70 + classe.vida * n + a.vitalidade * 7) * pct('vida')),
@@ -97,6 +97,8 @@ export function rolarGolpe(ficha, mult, nivel, nivelAlvo, { critExtra = 0, rng =
 export function danoRecebido(bruto, nivelInimigo, ficha, nivel) {
   return Math.max(1, Math.round(bruto * (1 - reducao(ficha.defesa, nivelInimigo)) * vantagem(nivelInimigo, nivel)));
 }
+/** Fraqueza e resistencia: 1.4 contra o ponto fraco, 0.65 contra o forte. */
+export const multElemento = (tipo, elem) => (!elem ? 1 : INIMIGOS[tipo]?.fraco?.includes(elem) ? 1.4 : INIMIGOS[tipo]?.forte?.includes(elem) ? 0.65 : 1);
 export const multHabilidade = (id, rank) => 1 + 0.18 * (rank - 1);
 
 export function fichaInimigo(tipo, nivel, dificuldade = 'normal', jogadores = 1) {
@@ -150,7 +152,7 @@ export function itemValido(x) {
   const n = (v, a, b) => limitar(Number(v) || 0, a, b), nivel = Math.round(n(x.nivel, 1, 50)), raridade = Math.round(n(x.raridade, 0, 4)), novo = criarItem({ nivel, raridade, slot: x.slot, base: x.base });
   novo.bonus = {}; for (const [k, v] of Object.entries(x.bonus || {}).slice(0, 6)) if (AFIXOS[k]) novo.bonus[k] = n(v, 0, (AFIXOS[k].base + AFIXOS[k].porNivel * nivel) * 4);
   if (novo.dano) novo.dano = n(x.dano, 1, novo.dano * 1.3); if (novo.defesa) novo.defesa = n(x.defesa, 0, novo.defesa * 1.3);
-  novo.mais = Math.round(n(x.mais, 0, 10)); novo.nome = String(x.nome || def.nome).slice(0, 40); novo.nomeProprio = !!x.nomeProprio; if (raridade === 4 && PODERES[x.poder]) novo.poder = x.poder; else delete novo.poder;
+  novo.mais = Math.round(n(x.mais, 0, 10)); novo.nome = String(x.nome || def.nome).slice(0, 40); novo.nomeProprio = !!x.nomeProprio; if (raridade === 4 && PODERES[x.poder]) novo.poder = x.poder; else delete novo.poder; if (raridade === 4 && x.slot === 'arma' && x.vinculo) novo.vinculo = true;
   return novo;
 }
 export const precoVenda = (item) => Math.round((4 + item.nivel * 3) * (1 + item.raridade * 1.4) * (1 + 0.2 * (item.mais || 0)));
@@ -244,7 +246,7 @@ export function novoHeroi({ nome, classe, classePropria = null, aparencia }) {
     equip: {}, mochila: [], materiais: { erva_vida: 3, erva_mana: 2, minerio: 2 },
     pocoes: [{ ...prepararPocao(['erva_vida', 'erva_vida']), qtd: 3 }, { ...prepararPocao(['erva_mana', 'erva_mana']), qtd: 2 }], cinto: [0, 1],
     casa: { parede: '#e6d9bd', telhado: '#a4483a', moveis: [{ t: 'cama', x: -3.5, z: -2.4, r: 0 }, { t: 'bau', x: 3.9, z: -3.2, r: 0 }, { t: 'tapete', x: 0, z: 0, r: 0 }], bau: [] },
-    guilda: { nome: '', cor: '#a83a44', xp: 0 }, missoes: [], jornada: { passo: 0, feito: 0 }, chefes: {}, portais: ['vila'], recordeHorda: 0, mortes: 0, abates: 0,
+    guilda: { nome: '', cor: '#a83a44', xp: 0 }, missoes: [], hist: { feitas: {}, ativas: {}, marcas: {}, segue: null, paginas: [], achados: [], cobra: '' }, bestiario: {}, chefes: {}, portais: ['vila'], recordeHorda: 0, mortes: 0, abates: 0,
   };
   h.equip.arma = criarItem({ nivel: 1, slot: 'arma', base: c.arma });
   h.equip.peito = criarItem({ nivel: 1, slot: 'peito', base: c.peito });

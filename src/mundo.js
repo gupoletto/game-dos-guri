@@ -1,5 +1,6 @@
 // Desenha o mundo: chao, agua, ceu, luz, arvores, predios, colheita, casas por dentro.
 import * as THREE from 'three';
+import { noFundo } from './historia/lugares.js';
 import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, NATUREZA, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, ruido } from './terreno.js';
 import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
 import { ajustarTom } from './imagem.js';
@@ -48,7 +49,7 @@ export class Mundo {
     this._natureza(); yield 0.85;
     this.predios = CONSTRUCOES.map((c) => {
       const o = criarObjeto(c.peca); o.position.set(c.x, altura(c.x, c.z), c.z); o.rotation.y = c.r || 0; o.scale.setScalar(c.esc || 1); this.fora.add(o); return o;
-    });
+    }); this.porId = new Map(CONSTRUCOES.map((c, i) => [c.id, this.predios[i]]).filter(([k]) => k));
     this.casas = CASAS.map((c, i) => { const g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.r; this.fora.add(g); this.predios.push(g); return { g, i }; });
     CASAS.forEach((_, i) => this.pintarCasa(i, null));
     this.objBaus = BAUS.map((b) => { const o = criarObjeto('movel_bau'); o.position.set(b.x, altura(b.x, b.z), b.z); o.rotation.y = b.r; this.fora.add(o); this.predios.push(o); return o; });
@@ -165,16 +166,22 @@ export class Mundo {
     const s = (this.sol = new THREE.DirectionalLight('#fff0d2', 2.4)); s.shadow.camera.left = s.shadow.camera.bottom = -32; s.shadow.camera.right = s.shadow.camera.top = 32;
     s.shadow.camera.near = 10; s.shadow.camera.far = 160; s.shadow.bias = -0.0004; s.shadow.normalBias = 0.045; s.shadow.radius = 2.2; this.cena.add(s, s.target);
     this.pontos = Array.from({ length: 4 }, () => { const p = new THREE.PointLight('#ffb65c', 0, 13, 1.6); this.cena.add(p); return p; });
-    this.fontes = CONSTRUCOES.filter((c) => ['lampiao', 'fogueira', 'loja_ferreiro'].includes(c.peca)).map((c) => ({ x: c.x, z: c.z, y: altura(c.x, c.z) + (c.peca === 'fogueira' ? 1 : 2.3), c: '#ffb65c' }))
+    this.fontes = CONSTRUCOES.filter((c) => ['lampiao', 'fogueira', 'loja_ferreiro'].includes(c.peca)).map((c) => ({ id: c.id, x: c.x, z: c.z, y: altura(c.x, c.z) + (c.peca === 'fogueira' ? 1 : 2.3), c: '#ffb65c' }))
       .concat(LUGARES.map((l) => ({ x: l.portal.x, z: l.portal.z, y: altura(l.portal.x, l.portal.z) + 1.6, c: '#6fd8ff' })), [[0, 0], [9, 5], [-11, 8], [4, -13], [-6, -10], [15, 12]].map(([x, z]) => { const l = LUGARES.find((q) => q.id === 'brasa'); return { x: l.x + x * 2, z: l.z + z * 2, y: altura(l.x + x * 2, l.z + z * 2) + 1.2, c: '#ff6a24', sempre: true }; }));
   }
   /** So na tela inicial e jogando sozinho. Na sala o relogio e o mesmo para todos. */
   irParaHora(h) { this.ajusteHora = h == null ? 0 : (h - ((Date.now() / DIA_MS) % 1) + 1) % 1; }
-  hora() { return ((Date.now() / DIA_MS) + (this.ajusteHora || 0)) % 1; }
+  /** Cada vela acesa na historia estica a noite; na Noite Grande o sol nao nasce para esse heroi. */
+  hora() {
+    if (this.noiteGrande) return (1 + Math.sin(Date.now() / 90000) * 0.035) % 1; const u = ((Date.now() / DIA_MS) + (this.ajusteHora || 0)) % 1, n = this.noites || 0; if (!n) return u;
+    const d = 0.5 - 0.045 * n, a = 0.5 - d / 2; return u < a ? (u / a) * 0.25 : u > 1 - a ? 0.75 + ((u - 1 + a) / a) * 0.25 : 0.25 + ((u - a) / d) * 0.5;
+  }
+  /** Lampioes e fogueiras da historia: apagados ate alguem acender. */
+  acender(id, ligado) { const f = this.fontes.find((q) => q.id === id); if (!f || f.apagada === !ligado) return; f.apagada = !ligado; this.porId?.get(id)?.traverse((m) => { if (m.material === matLuzCenario) m.visible = ligado; }); }
 
   atualizar(dt, p, camera, alturaTela) {
     tempo.value = (tempo.value + dt) % 3600;
-    const dentro = (this.dentro = dentroDeCasa(p.x)), hora = this.hora();
+    const poco = noFundo(p.x), dentro = (this.dentro = dentroDeCasa(p.x) || poco), hora = this.hora();
     this.fora.visible = !dentro;
     let i = 0; while (LUZ[i + 1].h < hora) i++;
     const a = LUZ[i], b = LUZ[i + 1], t = (hora - a.h) / (b.h - a.h), alto = U.uCeuCor.value, horiz = U.uHoriz.value, solCor = U.uSolCor.value, leva = Math.min(1, dt * 0.8);
@@ -188,6 +195,7 @@ export class Mundo {
     const luar = solCor; this.sol.color.copy(luar);
     if (dentro) {
       this.sol.intensity = 1.5; this.sol.color.set('#ffdcae'); this.amb.intensity = 1.0; this.amb.color.set('#ffe9cf'); this.amb.groundColor.set('#6b4a34'); this.cena.background = _fundo; this.ceu.visible = false; this.solM.set(0.35, 1, 0.55).normalize(); U.uSolCor.value.set('#ffdcae'); this.cena.environmentIntensity = 0.28; U.uContorno.value = 0.2;
+      if (poco) { this.sol.intensity = 2.1; this.sol.color.set('#b7a2ff'); this.amb.intensity = 1.5; this.amb.color.set('#9a82d8'); this.amb.groundColor.set('#8a3a22'); this.cena.background = _poco; U.uSolCor.value.set('#ff8a4a'); U.uContorno.value = 0.75; this.solM.set(-0.3, 1, -0.45).normalize(); }
     } else {
       this.sol.intensity = (a.forca + (b.forca - a.forca) * t) * (1 - neve * 0.12 - brasa * 0.35); this.amb.intensity = (a.amb + (b.amb - a.amb) * t) * 0.62; this.amb.color.copy(alto).lerp(_b, 0.35); this.amb.groundColor.set(neve > 0.5 ? '#8fa0b4' : brasa > 0.5 ? '#7a2c14' : '#5f5a38').multiplyScalar(1 - noite * 0.6);
       this.cena.background = null; this.ceu.visible = true; this.cena.environmentIntensity = 0.5 + noite * 0.25; U.uContorno.value = 0.42 + noite * 0.25;
@@ -201,9 +209,9 @@ export class Mundo {
     const passo = 64 / (this.q.sombra || 1024);
     this.sol.target.position.set(Math.round(p.x / passo) * passo, p.y, Math.round(p.z / passo) * passo); this.sol.position.copy(this.sol.target.position).addScaledVector(this.solM, 80);
     if (this.q.luzes) {
-      const lista = dentro ? [{ x: p.x, z: 0, y: 2.6, c: '#ffb868' }] : this.fontes.map((f) => [Math.hypot(f.x - p.x, f.z - p.z), f]).filter(([x]) => x < 45).sort((x, y) => x[0] - y[0]).slice(0, this.q.luzes).map(([, f]) => f);
+      const lista = poco ? [0, 2.1, 4.2].map((g) => ({ x: 2000 + Math.sin(g + tempo.value * 0.1) * 14, z: Math.cos(g + tempo.value * 0.1) * 14, y: 3, c: '#ff6a24' })) : dentro ? [{ x: p.x, z: 0, y: 2.6, c: '#ffb868' }] : this.fontes.filter((f) => !f.apagada).map((f) => [Math.hypot(f.x - p.x, f.z - p.z), f]).filter(([x]) => x < 45).sort((x, y) => x[0] - y[0]).slice(0, this.q.luzes).map(([, f]) => f);
       const treme = 1 + Math.sin(tempo.value * 11) * 0.05 + Math.sin(tempo.value * 17.3) * 0.04;
-      this.pontos.forEach((l, k) => { const f = lista[k]; l.intensity = f && k < this.q.luzes ? (dentro ? 16 : f.sempre ? 30 : 46 * noite) * treme : 0; if (f) { l.position.set(f.x, f.y, f.z); l.color.set(f.c); } });
+      this.pontos.forEach((l, k) => { const f = lista[k]; l.intensity = f && k < this.q.luzes ? (poco ? 60 : dentro ? 16 : f.sempre ? 30 : 46 * noite) * treme : 0; if (f) { l.position.set(f.x, f.y, f.z); l.color.set(f.c); } });
     }
     matLuzCenario.color.setScalar(dentro ? 1.3 : 0.95 + noite * 1.05);
     if (dentro) return;
@@ -213,7 +221,7 @@ export class Mundo {
     for (const m of this.matas) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < longe; }
   }
 }
-const _c = new THREE.Color(), _b = new THREE.Color('#ffffff'), _fundo = new THREE.Color('#2a211c');
+const _c = new THREE.Color(), _b = new THREE.Color('#ffffff'), _fundo = new THREE.Color('#2a211c'), _poco = new THREE.Color('#0a0610');
 export const interiorX = (lote) => 1100 + lote * 60;
 export const loteDe = (x) => Math.round((x - 1100) / 60);
 

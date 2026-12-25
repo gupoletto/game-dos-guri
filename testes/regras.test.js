@@ -44,7 +44,8 @@ test('chefe no nivel certo e dificil, mas vencivel', () => {
   for (const l of D.LUGARES.filter((x) => x.chefe)) {
     const h = heroiNivel('guerreiro', l.nivel), f = R.calcularFicha(h);
     const seg = golpesParaMatar(h, l.chefe, l.nivel) / f.cadencia;
-    assert.ok(seg > 15 && seg < 120, `${l.chefe}: ${seg.toFixed(0)}s so com ataque basico`);
+    // So com o ataque basico, sem habilidade, fraqueza nem chamar pelo nome: com tudo isso cai para perto de um minuto.
+    assert.ok(seg > 40 && seg < 200, `${l.chefe}: ${seg.toFixed(0)}s so com ataque basico`);
     assert.ok(golpesParaMorrer(h, l.chefe, l.nivel) > 4, l.chefe);
   }
 });

@@ -24,7 +24,7 @@ const MAT = {
 const DO_NOME = {
   pele: 'pele', pele2: 'pele', sombra: 'pele', cabelo: 'cabelo', roupa1: 'tecido', roupa2: 'tecido', roupa3: 'tecido', couro: 'couro', metal: 'metal', metal2: 'metal', ouro: 'metal', madeira: 'madeira', madeira2: 'madeira', olho: 'olho', preto: 'olho',
   osso: 'osso', pelo: 'pelo', pelo2: 'pelo', escuro: 'pelo', gosma: 'gosma', gelo: 'gelo', gelo2: 'gelo', pedra: 'rocha', pedra2: 'rocha', tronco: 'casca', tronco2: 'casca', folha: 'folhas', folha2: 'folhas', pinho: 'folhas', verde: 'folhas', neve: 'neve',
-  parede: 'reboco', telhado: 'telha', tecido: 'tecido', tecido2: 'tecido', terra: 'rocha', lente: 'olho',
+  parede: 'reboco', telhado: 'telha', tecido: 'tecido', tecido2: 'tecido', terra: 'rocha', lente: 'olho', escama: 'escama', escama2: 'escama',
 };
 /** `troca` deixa uma especie usar outra textura no mesmo nome: dragao com escama no lugar de pelo. */
 export function dadosDoMaterial(nome, troca) {
