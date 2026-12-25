@@ -33,9 +33,9 @@ export class Jogo {
   async iniciar(heroi, { codigo = null } = {}) {
     this.heroi = heroi; this.t = 0; this.agenda = [];
     const c = CASAS[0], p = FRENTE_CASA(c), novo = !heroi.jornada.passo && heroi.nivel === 1;
-    this.eu = { x: novo ? 1.5 : p.x, z: novo ? 14 : p.z, y: 0, r: PI, vel: 0, vida: 1, mana: 1, escudo: 0, vivo: true, ativos: [], recargas: {}, combo: 0, status: {}, esquivas: 2, lote: 0, invul: 0, b: new Boneco(), ultimoCombate: -99 };
+    this.eu = { x: novo ? (random() - 0.5) * 7 : p.x, z: novo ? 13 + random() * 2.5 : p.z, y: 0, r: PI, vel: 0, vida: 1, mana: 1, escudo: 0, vivo: true, ativos: [], recargas: {}, combo: 0, status: {}, esquivas: 2, lote: 0, invul: 0, b: new Boneco(), ultimoCombate: -99 };
     this.cena.add(this.eu.b.grupo); this.mudou(true); this.eu.vida = this.ficha.vidaMax; this.eu.mana = this.ficha.manaMax; this.cam.yaw = novo ? 0 : c.r + PI; this.cam.x = this.eu.x; this.cam.z = this.eu.z; this.cam.y = altura(this.eu.x, this.eu.z);
-    if (codigo) await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(codigo ? null : 0.33);
+    if (codigo) await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(codigo ? null : 0.37);
     this.eu.id = this.rede.eu; this._novaSim(); this._casas(); this.ligado = true; this.ui.entrar();
     if (novo) this.apos(1.2, () => this.ui.banner('Vila dos Guri', 'Fale com a Mestra Iara, na porta da guilda'));
     clearInterval(this._salva); this._salva = setInterval(() => this.salvar(), 12000);
@@ -439,23 +439,26 @@ export class Jogo {
     if ((e.naLava || fogueira) && e.vivo) { e.lavaT = (e.lavaT || 0) + dt; if (e.lavaT > 0.45) { e.lavaT = 0; if (f.resFogo < 100) { this._perder(f.vidaMax * (e.naLava ? 0.085 : 0.03) * (1 - f.resFogo / 100), 'fogo'); som('fogo'); if (!(e.avisouLava > this.t)) { e.avisouLava = this.t + 12; this.ui.aviso(e.naLava ? 'Lava! Beba uma poção à prova de fogo.' : 'Isso queima!', 'ruim'); } } this.ef.jato({ x: e.x, y: e.y + 0.1, z: e.z, n: 6, cor: '#ff8a2c', vel: 2, sobe: 1.6, vida: 0.7, tam: 0.18 }); } }
     // corpo
     const giga = f.gigante ? 1.45 : 1; e.esc = (e.esc || 1) + (giga - (e.esc || 1)) * min(1, dt * 5); b.grupo.scale.setScalar(e.esc); b.grupo.position.set(e.x, e.y + (e.pulo || 0) - (agua ? 0.25 : 0), e.z); b.grupo.rotation.y = e.r; b.animar(da, { vel: e.vel, acao: e.acao, rola: e.rola, noAr: e.pulo > 0.3, morto: !e.vivo, emote: e.emote });
-    if (f.furtivo !== e.sumido) { e.sumido = f.furtivo; b.grupo.traverse((m) => { if (m.isMesh) m.visible = !f.furtivo || m.material === undefined; }); } if (f.furtivo) { b.grupo.traverse((m) => { if (m.isMesh) m.visible = (this._q & 1) === 0; }); if (this._q % 5 === 0) this.ef.jato({ x: e.x, y: e.y + 0.6, z: e.z, n: 1, cor: '#7a5fd0', vel: 0.5, vida: 0.7, tam: 0.3, grav: -0.6, espalha: 0.3 }); }
+    if (f.furtivo !== e.sumido || (f.furtivo && this._q % 10 === 0)) { e.sumido = f.furtivo; sombrear(b, f.furtivo); } if (f.furtivo) { if (this._q % 5 === 0) this.ef.jato({ x: e.x, y: e.y + 0.6, z: e.z, n: 1, cor: '#7a5fd0', vel: 0.5, vida: 0.7, tam: 0.3, grav: -0.6, espalha: 0.3 }); }
     if (f.resFogo >= 100 && this._q % 7 === 0) this.ef.jato({ x: e.x, y: e.y + 0.4, z: e.z, n: 1, cor: '#ff9a3c', vel: 0.4, vida: 0.8, tam: 0.14, grav: -1.4, espalha: 0.35 }); if (this.alvo && (this.alvo.morto || dist(this.alvo, e) > 34)) this.alvo = null; const al = this.alvo; this.mira.visible = !!al; if (al) { this.mira.position.set(al.x, al.y + 0.1, al.z); this.mira.scale.setScalar(al.raio + 0.35 + sin(this.t * 5) * 0.04); this.mira.material.color.set(al.fixo ? '#ff5a3c' : '#ffd24a'); }
     e.dor = max(0, (e.dor || 0) - dt * 2.2); const ef = this.imagem.efeito, baixa = e.vivo ? max(0, 0.32 - e.vida / f.vidaMax) * 2.4 : 0.75; ef.dor.value = max(e.dor * 0.6, baixa * (0.8 + 0.2 * sin(this.t * 6))); ef.fogo.value = e.status.fogo || e.naLava ? 0.5 : f.resFogo >= 100 ? 0.12 : 0; ef.gelo.value = e.status.gelo ? 0.5 : 0; ef.foco.value = this.lentaAte > performance.now() ? 1 : 0;
   }
   _outros(dt) {
     for (const o of this.outros.values()) {
-      const k = 1 - Math.exp(-dt * 12), b = o.b; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.r = giraPara(o.r, o.tr, dt * 12); o.y = dentroDeCasa(o.x) ? 0 : max(altura(o.x, o.z), AGUA - 0.75); const mesma = dentroDeCasa(o.x) === dentroDeCasa(this.eu.x) && dist(o, this.eu) < 120; b.grupo.visible = mesma && !(o.flags & 2 && this._q & 1); if (!mesma) continue;
+      const k = 1 - Math.exp(-dt * 12), b = o.b; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.r = giraPara(o.r, o.tr, dt * 12); o.y = dentroDeCasa(o.x) ? 0 : max(altura(o.x, o.z), AGUA - 0.75); const mesma = dentroDeCasa(o.x) === dentroDeCasa(this.eu.x) && dist(o, this.eu) < 120; b.grupo.visible = mesma; if (!mesma) continue; const some = !!(o.flags & 2); if (some !== !!o.sumido || (some && this._q % 10 === 0)) { o.sumido = some; sombrear(b, some); }
       if (o.acao) { o.acao.t += dt / o.acao.dur; const g = GOLPES[o.acao.anim]; if (g) this.ef.rastro(b, o.acao.t > g.bate[0] - 0.16 && o.acao.t < g.bate[g.bate.length - 1] + 0.18, o.acao.cor || '#dfe9ff'); if (o.acao.t >= 1) { o.acao = null; this.ef.rastro(b, false); } } if (o.flags & 8) o.rola = (o.rola || 0) + dt / 0.46; else o.rola = 0;
       b.grupo.position.set(o.x, o.y, o.z); b.grupo.rotation.y = o.r; b.grupo.scale.setScalar(o.flags & 4 ? 1.45 : 1); if (o.vel > 0.5) o.emote = null; b.animar(dt, { vel: o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null });
     }
   }
   _camera(dt) {
     if (this.vitrine) { const e = this.eu, h = this.vitrine === 'rosto' ? 1.15 : 0.8, d = this.vitrine === 'rosto' ? 2.1 : 4.1, a = e.r + 0.25 + (this.giroVitrine || 0), t = v2.set(e.x + sin(a) * d, e.y + h + 0.25, e.z + cos(a) * d); this.camera.position.lerp(t, 1 - Math.exp(-dt * 7)); this.camera.lookAt(e.x, e.y + h, e.z); this.camera.updateMatrixWorld(); recorte.dist.value = 0; this.mundo.atualizar(dt, e, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9; return; }
-    const c = this.cam, e = this.eu, dentro = dentroDeCasa(e.x), k = 1 - Math.exp(-dt * 12), alt = (dentro ? 1.1 : 1.45) * (e.esc || 1); c.x += (e.x - c.x) * k; c.z += (e.z - c.z) * k; c.y += (e.y + (e.pulo || 0) * 0.5 - c.y) * k; const d = dentro ? min(c.dist, 7) + 1.2 : c.dist * (e.esc || 1), a = dentro ? max(0.55, c.alt) : c.alt; if (dentro) c.yaw = limitar(((c.yaw + PI * 3) % (PI * 2)) - PI, -0.75, 0.75);
+    const c = this.cam, e = this.eu, dentro = dentroDeCasa(e.x), k = 1 - Math.exp(-dt * 12), alt = (dentro ? 1.1 : 1.45) * (e.esc || 1); c.x += (e.x - c.x) * k; c.z += (e.z - c.z) * k; c.y += (e.y + (e.pulo || 0) * 0.5 - c.y) * k; const d = dentro ? min(c.dist, 7) + 1.2 : c.dist * (1 + ((e.esc || 1) - 1) * 0.3), a = dentro ? max(0.55, c.alt) : c.alt; if (dentro) c.yaw = limitar(((c.yaw + PI * 3) % (PI * 2)) - PI, -0.75, 0.75);
     const h = cos(a) * d; let x = c.x + sin(c.yaw) * h, z = c.z + cos(c.yaw) * h, y = c.y + alt + sin(a) * d; if (!dentro) { y = max(y, altura(x, z) + 0.7, AGUA + 0.5); }
     const t = config.tremor ? this.ef.tremor ** 1.5 * 0.55 : 0; this.camera.position.set(x + (random() - 0.5) * t, y + (random() - 0.5) * t, z + (random() - 0.5) * t); this.camera.lookAt(c.x, c.y + alt, c.z); this.camera.updateMatrixWorld();
     const alvo = v1.set(c.x, c.y + alt * 0.75, c.z).applyMatrix4(this.camera.matrixWorldInverse); recorte.dist.value = dentro ? 0 : alvo.length(); recorte.dir.value.copy(alvo).normalize(); this.mundo.atualizar(dt, e, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9;
   }
 }
+/** Invisivel: quem usa a pocao vira uma sombra translucida (os amigos ainda precisam achar voce). */
+const MAT_SOMBRA = new THREE.MeshBasicMaterial({ color: '#a493f0', transparent: true, opacity: 0.2, depthWrite: false });
+function sombrear(b, liga) { b.grupo.traverse((m) => { if (!m.isMesh) return; if (liga && m.material !== MAT_SOMBRA) { m.userData.real = m.material; m.userData.fazSombra = m.castShadow; m.material = MAT_SOMBRA; m.castShadow = false; } else if (!liga && m.material === MAT_SOMBRA) { m.material = m.userData.real; m.castShadow = m.userData.fazSombra; } }); }
 const MAT_FLASH = new THREE.MeshBasicMaterial({ color: '#ffffff' });

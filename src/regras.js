@@ -100,10 +100,10 @@ export function danoRecebido(bruto, nivelInimigo, ficha, nivel) {
 export const multHabilidade = (id, rank) => 1 + 0.18 * (rank - 1);
 
 export function fichaInimigo(tipo, nivel, dificuldade = 'normal', jogadores = 1) {
-  const t = INIMIGOS[tipo], d = DIFICULDADES[dificuldade];
+  const t = INIMIGOS[tipo], d = DIFICULDADES[dificuldade], c = t.chefe;
   return {
-    vida: Math.round(t.vida * (26 + 13 * nivel + 1.5 * nivel ** 1.75) * d.vida * (1 + 0.65 * (jogadores - 1))),
-    dano: t.dano * (5 + 2.3 * nivel + 0.05 * nivel ** 2) * d.dano,
+    vida: Math.round(t.vida * (c ? 1.7 : 1) * (26 + 13 * nivel + 1.5 * nivel ** 1.75) * d.vida * (1 + 0.65 * (jogadores - 1))),
+    dano: t.dano * (c ? 1.3 : 1) * (5 + 2.3 * nivel + 0.05 * nivel ** 2) * d.dano,
   };
 }
 /** Inimigo bem mais fraco que voce rende cada vez menos. */

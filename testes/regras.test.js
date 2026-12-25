@@ -100,3 +100,21 @@ test('classe propria joga igual as prontas', () => {
   assert.ok(R.calcularFicha(h).vidaMax > 80 && h.barra.length === 4);
   assert.deepEqual(R.calcularFicha(JSON.parse(JSON.stringify(h))).dano, R.calcularFicha(h).dano);
 });
+
+test('item recebido de outro jogador e conferido antes de entrar na mochila', () => {
+  const bom = R.criarItem({ nivel: 12, raridade: 3, slot: 'arma', base: 'katana', rng: R.semente(5) }), copia = R.itemValido(JSON.parse(JSON.stringify(bom)));
+  assert.equal(copia.base, 'katana'); assert.equal(copia.nivel, 12); assert.equal(copia.dano, bom.dano);
+  const roubo = R.itemValido({ slot: 'arma', base: 'katana', nivel: 9999, raridade: 99, dano: 1e9, mais: 500, bonus: { invencivel: 1, dano: 1e9 }, nome: 'x'.repeat(500) });
+  assert.ok(roubo.nivel <= 50 && roubo.raridade <= 4 && roubo.dano < 5000 && roubo.mais <= 10 && roubo.nome.length <= 40); assert.equal(roubo.bonus.invencivel, undefined);
+  for (const ruim of [null, {}, { slot: 'arma', base: 'nada' }, { slot: 'xyz', base: 'elmo' }]) assert.equal(R.itemValido(ruim), null);
+});
+
+test('da para preparar pocoes de forca e a prova de fogo', () => {
+  const fogo = R.prepararPocao(['erva_fogo', 'nucleo_fogo', 'erva_fogo']), forca = R.prepararPocao(['cogumelo', 'escama']);
+  assert.ok(fogo.efeitos.fogo >= 100, 'tres ingredientes de fogo dao imunidade'); assert.ok(forca.efeitos.dano > 0);
+});
+
+test('chefe aguenta bem mais que um inimigo comum e bate mais forte', () => {
+  const chefe = R.fichaInimigo('rei_goblin', 8), comum = R.fichaInimigo('goblin', 8);
+  assert.ok(chefe.vida > comum.vida * 12); assert.ok(chefe.dano > comum.dano * 1.5);
+});

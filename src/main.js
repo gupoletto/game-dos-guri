@@ -31,13 +31,13 @@ async function comecar() {
     if (n === 'interagir') jogo.interagir(); if (n === 'esquivar') jogo.esquivar(); if (n === 'forte') jogo.usarForte(); if (n === 'alvo') jogo.trocarAlvo(); if (n.startsWith('hab') && n.length === 4) jogo.usarHab(+n[3]); if (n.startsWith('pocao')) jogo.beber(+n[5]);
   }
   const inicio = new Inicio(raiz, { mostrar: (ap, v, a) => { doce.b.montar(ap, v); doce.alvo = a || 'corpo'; doce.b.grupo.visible = true; }, ajustes: () => ui.abrir('config'), jogar: async (h, codigo) => { ligarSom(); await jogo.iniciar(h, { codigo }); doce.b.grupo.visible = false; camera.clearViewOffset(); if (codigo) ui.abrir('grupo'); } });
-  jogo.aoSair = async () => { await jogo.parar(); ui.sair(); mundo.irParaHora(0.31); inicio.abrir(); clima('vila'); imagem.efeito.dor.value = imagem.efeito.fogo.value = imagem.efeito.gelo.value = 0; }; jogo.aoMudarQualidade = () => { nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; ajustar(); lento = rapido = 0; };
+  jogo.aoSair = async () => { await jogo.parar(); ui.sair(); mundo.irParaHora(0.37); inicio.abrir(); clima('vila'); imagem.efeito.dor.value = imagem.efeito.fogo.value = imagem.efeito.gelo.value = 0; }; jogo.aoMudarQualidade = () => { nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; ajustar(); lento = rapido = 0; };
   addEventListener('resize', () => { medir(); if (!ui.aberto) camera.clearViewOffset(); }); addEventListener('pointerdown', ligarSom); addEventListener('keydown', ligarSom); addEventListener('beforeunload', () => jogo.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) jogo.salvar(); });
   const olho = new THREE.Vector3(1, 2, 16), mira = new THREE.Vector3(), foco = { x: doce.x, y: 0, z: doce.z };
   function titulo(dt) {
     const perto = doce.alvo === 'rosto', d = perto ? 2.3 : 4.6, h = altura(doce.x, doce.z) + (perto ? 1.2 : 0.95), w = innerWidth, a = innerHeight; doce.b.animar(dt, { vel: 0 }); olho.lerp(mira.set(doce.x + 0.35 * d * 0.4, h + 0.25, doce.z + d), 1 - Math.exp(-dt * 5)); camera.position.copy(olho); camera.lookAt(doce.x, h, doce.z); if (w > a) camera.setViewOffset(w, a, -w * 0.2, 0, w, a); else camera.setViewOffset(w, a, 0, a * 0.27, w, a); camera.updateMatrixWorld(); recorte.dist.value = 0; foco.y = h; mundo.atualizar(dt, foco, camera, renderer.domElement.height); ef.escala = renderer.domElement.height * 0.9; ef.atualizar(dt);
   }
-  mundo.irParaHora(0.31); passo(1, 'Pronto'); const sala = new URLSearchParams(location.search).get('sala'); inicio.abrir(); if (sala && inicio.tela === 'lista') inicio.desenhar();
+  mundo.irParaHora(0.37); passo(1, 'Pronto'); const sala = new URLSearchParams(location.search).get('sala'); inicio.abrir(); if (sala && inicio.tela === 'lista') inicio.desenhar();
   let antes = performance.now(), lento = 0, rapido = 0, n = 0, soma = 0;
   function quadro(agora) {
     requestAnimationFrame(quadro); if (guri.parado) return; const dt = Math.min(0.25, Math.max(0.001, (agora - antes) / 1000)); antes = agora; if (jogo.ligado) jogo.quadro(dt); else titulo(Math.min(dt, 0.05)); imagem.desenhar(cena, camera, mundo);
