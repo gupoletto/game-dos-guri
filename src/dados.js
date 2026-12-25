@@ -1,0 +1,254 @@
+// Tudo que define o RPG fica aqui. Para criar uma classe, habilidade, inimigo
+// ou item novo, basta acrescentar uma linha: o resto do jogo le estas tabelas.
+
+export const NIVEL_MAX = 50;
+
+export const ATRIBUTOS = {
+  forca: { nome: 'Força', desc: 'Dano com espada, machado e martelo' },
+  destreza: { nome: 'Destreza', desc: 'Dano com arco e adaga, crítico e velocidade de ataque' },
+  inteligencia: { nome: 'Inteligência', desc: 'Dano com cajado e varinha, e mana' },
+  sabedoria: { nome: 'Sabedoria', desc: 'Dano com maça, cura, mana e recuperação' },
+  vitalidade: { nome: 'Vitalidade', desc: 'Vida e defesa' },
+};
+
+// ------------------------------------------------------------------ habilidades
+// tipo: corpo (arco a frente) | area (em volta, ou no alvo se tiver alcance) |
+// projetil | investida | chuva (varios golpes no lugar) | apoio (cura e bonus) | teleporte
+export const HABILIDADES = {
+  giro: { nome: 'Golpe Giratório', icone: 'RefreshCw', tipo: 'area', raio: 3.4, mult: 1.5, mana: 12, recarga: 5, desc: 'Acerta todos em volta.' },
+  investida: { nome: 'Investida', icone: 'ChevronsRight', tipo: 'investida', dist: 9, raio: 2, mult: 1.6, mana: 14, recarga: 8, efeito: { atordoa: 1 }, desc: 'Avança e atordoa quem estiver no caminho.' },
+  grito: { nome: 'Grito de Guerra', icone: 'Megaphone', tipo: 'apoio', grupo: true, raio: 14, bonus: { dano: 20, defesa: 30 }, dura: 12, mana: 20, recarga: 24, desc: 'Você e aliados ganham dano e defesa.' },
+  terremoto: { nome: 'Terremoto', icone: 'Mountain', tipo: 'area', raio: 7, mult: 3.4, mana: 40, recarga: 30, efeito: { atordoa: 2.2 }, cor: '#d29a5a', desc: 'Racha o chão, fere e atordoa.' },
+  brutal: { nome: 'Golpe Brutal', icone: 'Axe', tipo: 'corpo', alcance: 3.4, arco: 100, mult: 2.4, mana: 14, recarga: 6, efeito: { sangra: 0.6 }, desc: 'Pancada pesada que faz sangrar.' },
+  furia: { nome: 'Fúria', icone: 'Flame', tipo: 'apoio', bonus: { velAtaque: 40, roubo: 8, dano: 15 }, dura: 10, mana: 22, recarga: 26, desc: 'Ataca mais rápido e rouba vida.' },
+  salto: { nome: 'Salto Esmagador', icone: 'ArrowDownToLine', tipo: 'investida', dist: 11, salto: true, raio: 4.5, mult: 2.2, mana: 20, recarga: 12, efeito: { lento: 2.5 }, desc: 'Salta e esmaga onde cair.' },
+  redemoinho: { nome: 'Redemoinho', icone: 'Tornado', tipo: 'chuva', segue: true, raio: 3.8, mult: 0.75, golpes: 9, dura: 3.2, mana: 42, recarga: 28, desc: 'Gira sem parar, ferindo tudo por perto.' },
+  tiro_triplo: { nome: 'Tiro Triplo', icone: 'Split', tipo: 'projetil', visual: 'flecha', n: 3, abre: 16, vel: 32, alcance: 26, mult: 0.95, mana: 12, recarga: 4, desc: 'Três flechas em leque.' },
+  perfurante: { nome: 'Flecha Perfurante', icone: 'MoveUpRight', tipo: 'projetil', visual: 'flecha', n: 1, vel: 42, alcance: 38, fura: 6, mult: 2.3, mana: 16, recarga: 7, desc: 'Atravessa até seis inimigos.' },
+  armadilha: { nome: 'Armadilha Gélida', icone: 'Snowflake', tipo: 'area', alcance: 16, raio: 4.2, mult: 1.1, mana: 18, recarga: 12, efeito: { lento: 4, atordoa: 0.8 }, cor: '#9be0ff', desc: 'Congela o chão no alvo.' },
+  chuva_flechas: { nome: 'Chuva de Flechas', icone: 'CloudHail', tipo: 'chuva', alcance: 24, raio: 6, mult: 0.8, golpes: 9, dura: 3, mana: 40, recarga: 28, cor: '#e8d28a', desc: 'Flechas caem na área por três segundos.' },
+  apunhalar: { nome: 'Apunhalar', icone: 'Sword', tipo: 'corpo', alcance: 2.8, arco: 70, mult: 2, critico: 35, mana: 10, recarga: 4.5, desc: 'Golpe preciso com grande chance de crítico.' },
+  facas: { nome: 'Leque de Facas', icone: 'Fan', tipo: 'projetil', visual: 'faca', n: 7, abre: 70, vel: 28, alcance: 13, mult: 0.7, mana: 15, recarga: 7, efeito: { veneno: 0.35 }, desc: 'Facas envenenadas em leque.' },
+  sombras: { nome: 'Passo das Sombras', icone: 'Ghost', tipo: 'apoio', bonus: { critico: 25, velocidade: 30, furtivo: 1 }, dura: 7, mana: 20, recarga: 22, desc: 'Some da vista, corre mais e acerta mais críticos.' },
+  danca: { nome: 'Dança das Lâminas', icone: 'Swords', tipo: 'chuva', segue: true, raio: 4.5, mult: 0.9, golpes: 8, dura: 2.2, mana: 38, recarga: 26, desc: 'Uma sequência de cortes rápidos.' },
+  bola_fogo: { nome: 'Bola de Fogo', icone: 'Flame', tipo: 'projetil', visual: 'fogo', n: 1, vel: 22, alcance: 28, explode: 3.6, mult: 1.9, mana: 14, recarga: 3.5, efeito: { queima: 0.5 }, cor: '#ff8a3c', desc: 'Explode e deixa queimando.' },
+  nova_gelo: { nome: 'Nova de Gelo', icone: 'Snowflake', tipo: 'area', raio: 6, mult: 1.5, mana: 22, recarga: 10, efeito: { lento: 4 }, cor: '#9be0ff', desc: 'Onda de frio que deixa lento.' },
+  corrente: { nome: 'Corrente de Raios', icone: 'Zap', tipo: 'projetil', visual: 'raio', n: 1, vel: 55, alcance: 26, salta: 5, mult: 1.45, mana: 20, recarga: 7, cor: '#c9b6ff', desc: 'O raio salta entre cinco inimigos.' },
+  meteoro: { nome: 'Meteoro', icone: 'Sparkles', tipo: 'area', alcance: 26, raio: 7, atraso: 1.1, mult: 4.6, mana: 55, recarga: 32, efeito: { queima: 1 }, cor: '#ff6a2a', desc: 'Cai do céu com força enorme.' },
+  luz: { nome: 'Luz Curativa', icone: 'HeartPulse', tipo: 'apoio', grupo: true, raio: 14, cura: 2.4, mana: 20, recarga: 7, cor: '#ffe9a0', desc: 'Cura você e os aliados perto.' },
+  martelo_luz: { nome: 'Martelo Sagrado', icone: 'Hammer', tipo: 'projetil', visual: 'luz', n: 1, vel: 24, alcance: 24, explode: 2.5, mult: 1.7, mana: 13, recarga: 4, efeito: { atordoa: 0.7 }, cor: '#ffe28a', desc: 'Martelo de luz que atordoa.' },
+  bencao: { nome: 'Bênção', icone: 'Sun', tipo: 'apoio', grupo: true, raio: 16, bonus: { dano: 15, defesa: 20, regen: 2 }, dura: 20, mana: 28, recarga: 28, cor: '#ffe9a0', desc: 'Fortalece o grupo e regenera vida.' },
+  julgamento: { nome: 'Julgamento', icone: 'Gavel', tipo: 'area', raio: 8, mult: 2.9, curaPorAlvo: 0.5, mana: 45, recarga: 30, efeito: { atordoa: 1.2 }, cor: '#fff0b0', desc: 'Pilar de luz: fere inimigos e cura você.' },
+  espinhos: { nome: 'Campo de Espinhos', icone: 'Sprout', tipo: 'chuva', alcance: 18, raio: 5, mult: 0.5, golpes: 10, dura: 5, mana: 24, recarga: 14, efeito: { veneno: 0.2, lento: 1 }, cor: '#7cc45a', desc: 'Raízes ferem, envenenam e prendem.' },
+  drenar: { nome: 'Drenar Vida', icone: 'Droplets', tipo: 'projetil', visual: 'sangue', n: 1, vel: 26, alcance: 20, mult: 1.6, rouba: 60, mana: 18, recarga: 8, cor: '#d8364f', desc: 'Devolve 60% do dano como vida.' },
+  barreira: { nome: 'Barreira', icone: 'Shield', tipo: 'apoio', escudo: 3, dura: 10, mana: 24, recarga: 20, cor: '#8fd0ff', desc: 'Escudo que absorve dano.' },
+  teleporte: { nome: 'Teleporte', icone: 'Wand', tipo: 'teleporte', dist: 12, mana: 14, recarga: 7, cor: '#b79bff', desc: 'Aparece alguns metros à frente.' },
+  renovar: { nome: 'Renovar', icone: 'Leaf', tipo: 'apoio', bonus: { regen: 5 }, dura: 12, mana: 22, recarga: 20, cor: '#8fe08a', desc: 'Regenera muita vida aos poucos.' },
+  veneno: { nome: 'Lâmina Venenosa', icone: 'FlaskConical', tipo: 'apoio', bonus: { venenoArma: 1, dano: 8 }, dura: 14, mana: 18, recarga: 20, cor: '#8ad14f', desc: 'Seus golpes passam a envenenar.' },
+};
+// Nivel em que cada espaco da barra e liberado.
+export const NIVEL_ESPACO = [1, 3, 6, 10];
+export const RANK_MAX = 5;
+
+// ------------------------------------------------------------------ classes
+export const CLASSES = {
+  guerreiro: { nome: 'Guerreiro', desc: 'Aguenta a linha de frente e protege o grupo.', attr: 'forca', atributos: { forca: 8, destreza: 4, inteligencia: 2, sabedoria: 3, vitalidade: 8 }, vida: 13, arma: 'espada', mao2: 'escudo', peito: 'armadura', habs: ['giro', 'investida', 'grito', 'terremoto'], cores: ['#3d5fa8', '#7a4a2c', '#d8c49a'] },
+  barbaro: { nome: 'Bárbaro', desc: 'Quanto mais briga, mais forte bate.', attr: 'forca', atributos: { forca: 10, destreza: 5, inteligencia: 1, sabedoria: 2, vitalidade: 7 }, vida: 12, arma: 'machado', peito: 'barbaro', habs: ['brutal', 'furia', 'salto', 'redemoinho'], cores: ['#8c3b2e', '#6b4428', '#cbb58c'] },
+  arqueiro: { nome: 'Arqueiro', desc: 'Dano alto de longe e controle do terreno.', attr: 'destreza', atributos: { forca: 3, destreza: 10, inteligencia: 3, sabedoria: 4, vitalidade: 5 }, vida: 9, arma: 'arco', peito: 'couro', costas: 'aljava', habs: ['tiro_triplo', 'perfurante', 'armadilha', 'chuva_flechas'], cores: ['#3f7f4f', '#7a5232', '#d8c49a'] },
+  ladino: { nome: 'Ladino', desc: 'Rápido, crítico e venenoso.', attr: 'destreza', atributos: { forca: 4, destreza: 10, inteligencia: 3, sabedoria: 2, vitalidade: 6 }, vida: 9, arma: 'adaga', peito: 'couro', cabeca: 'capuz', habs: ['apunhalar', 'facas', 'sombras', 'danca'], cores: ['#4a3f63', '#2f2a3a', '#b9a47c'] },
+  mago: { nome: 'Mago', desc: 'Fogo, gelo e raio. Frágil, mas devastador.', attr: 'inteligencia', atributos: { forca: 1, destreza: 4, inteligencia: 11, sabedoria: 5, vitalidade: 4 }, vida: 7, arma: 'cajado', peito: 'manto', cabeca: 'chapeu_mago', habs: ['bola_fogo', 'nova_gelo', 'corrente', 'meteoro'], cores: ['#5a3f9a', '#d9a63c', '#e9dcc0'] },
+  clerigo: { nome: 'Clérigo', desc: 'Cura, abençoa e ainda bate forte.', attr: 'sabedoria', atributos: { forca: 4, destreza: 2, inteligencia: 4, sabedoria: 9, vitalidade: 6 }, vida: 10, arma: 'maca', mao2: 'escudo', peito: 'manto', habs: ['martelo_luz', 'luz', 'bencao', 'julgamento'], cores: ['#e9e2d0', '#d9a63c', '#8a5a34'] },
+};
+
+// ------------------------------------------------------------------ talentos (passivos, 5 niveis cada)
+export const TALENTOS = {
+  forca_bruta: { nome: 'Força Bruta', icone: 'Dumbbell', bonus: { dano: 3 }, desc: '+3% de dano' },
+  pele_ferro: { nome: 'Pele de Ferro', icone: 'ShieldHalf', bonus: { defesa: 6 }, desc: '+6% de defesa' },
+  vigor: { nome: 'Vigor', icone: 'Heart', bonus: { vida: 5 }, desc: '+5% de vida' },
+  mente_clara: { nome: 'Mente Clara', icone: 'Brain', bonus: { mana: 8, regenMana: 10 }, desc: '+8% de mana e +10% de recuperação' },
+  olho_aguia: { nome: 'Olho de Águia', icone: 'Eye', bonus: { critico: 2 }, desc: '+2% de chance de crítico' },
+  golpe_fatal: { nome: 'Golpe Fatal', icone: 'Skull', bonus: { danoCritico: 12 }, desc: '+12% de dano crítico' },
+  pes_leves: { nome: 'Pés Leves', icone: 'Footprints', bonus: { velocidade: 3 }, desc: '+3% de velocidade' },
+  sede_sangue: { nome: 'Sede de Sangue', icone: 'Droplet', bonus: { roubo: 1 }, desc: '+1% do dano vira vida' },
+  alquimista: { nome: 'Alquimista', icone: 'FlaskRound', bonus: { pocao: 10 }, desc: 'Poções 10% mais fortes' },
+  cacador: { nome: 'Caçador de Tesouros', icone: 'Gem', bonus: { sorte: 8, ouro: 10 }, desc: '+8% de sorte e +10% de ouro' },
+};
+
+// ------------------------------------------------------------------ equipamento
+export const RARIDADES = [
+  { nome: 'Comum', cor: '#cfc8b8', afixos: 0, poder: 1, peso: 60 },
+  { nome: 'Incomum', cor: '#7fcf6a', afixos: 1, poder: 1.1, peso: 26 },
+  { nome: 'Raro', cor: '#5aa9ff', afixos: 2, poder: 1.22, peso: 10 },
+  { nome: 'Épico', cor: '#c07bff', afixos: 3, poder: 1.36, peso: 3.2 },
+  { nome: 'Lendário', cor: '#ffae3b', afixos: 4, poder: 1.55, peso: 0.6 },
+];
+
+export const SLOTS = {
+  arma: { nome: 'Arma', icone: 'Sword' }, mao2: { nome: 'Mão secundária', icone: 'Shield' },
+  cabeca: { nome: 'Cabeça', icone: 'HardHat' }, peito: { nome: 'Peito', icone: 'Shirt' },
+  pernas: { nome: 'Pernas', icone: 'RectangleVertical' }, pes: { nome: 'Pés', icone: 'Footprints' },
+  costas: { nome: 'Costas', icone: 'Flag' }, anel: { nome: 'Anel', icone: 'Circle' }, amuleto: { nome: 'Amuleto', icone: 'Gem' },
+};
+
+// cad = golpes por segundo; anim = como o personagem ataca.
+export const ARMAS = {
+  espada: { nome: 'Espada', attr: 'forca', dano: 1, cad: 1.6, alcance: 2.7, arco: 110, anim: 'corte' },
+  montante: { nome: 'Montante', attr: 'forca', dano: 1.65, cad: 1.05, alcance: 3.4, arco: 130, anim: 'corte2', duas: true },
+  machado: { nome: 'Machado', attr: 'forca', dano: 1.3, cad: 1.25, alcance: 2.9, arco: 110, anim: 'corte' },
+  martelo: { nome: 'Martelo', attr: 'forca', dano: 1.75, cad: 0.95, alcance: 3, arco: 90, anim: 'corte2', duas: true },
+  foice: { nome: 'Foice', attr: 'inteligencia', dano: 1.4, cad: 1.15, alcance: 3.3, arco: 150, anim: 'corte2', duas: true },
+  maca: { nome: 'Maça', attr: 'sabedoria', dano: 1.1, cad: 1.45, alcance: 2.6, arco: 100, anim: 'corte' },
+  adaga: { nome: 'Adaga', attr: 'destreza', dano: 0.72, cad: 2.4, alcance: 2.2, arco: 90, anim: 'estoque', critico: 8 },
+  arco: { nome: 'Arco', attr: 'destreza', dano: 1.05, cad: 1.4, alcance: 26, anim: 'arco', projetil: 'flecha', duas: true },
+  cajado: { nome: 'Cajado', attr: 'inteligencia', dano: 1.1, cad: 1.3, alcance: 22, anim: 'magia', projetil: 'magia', duas: true },
+  varinha: { nome: 'Varinha', attr: 'inteligencia', dano: 0.75, cad: 1.95, alcance: 20, anim: 'magia', projetil: 'magia' },
+};
+export const PECAS = {
+  mao2: { escudo: { nome: 'Escudo', def: 1.2 }, escudo_torre: { nome: 'Escudo de Torre', def: 1.6 }, livro: { nome: 'Grimório', def: 0.3, extra: 'mana' } },
+  cabeca: { elmo: { nome: 'Elmo', def: 1 }, chapeu_mago: { nome: 'Chapéu de Mago', def: 0.5, extra: 'mana' }, capuz: { nome: 'Capuz', def: 0.6, extra: 'critico' }, coroa: { nome: 'Coroa', def: 0.7, extra: 'ouro' }, bone: { nome: 'Boné', def: 0.4, extra: 'velocidade' }, gorro: { nome: 'Gorro', def: 0.6, extra: 'vida' }, tiara: { nome: 'Tiara', def: 0.5, extra: 'regenMana' }, chifres: { nome: 'Elmo de Chifres', def: 0.9, extra: 'dano' }, flores: { nome: 'Coroa de Flores', def: 0.4, extra: 'regen' } },
+  peito: { armadura: { nome: 'Armadura', def: 2.4 }, couro: { nome: 'Gibão de Couro', def: 1.6, extra: 'critico' }, manto: { nome: 'Manto', def: 1.1, extra: 'mana' }, tunica: { nome: 'Túnica', def: 1.2, extra: 'vida' }, casaco: { nome: 'Casaco de Pele', def: 1.7, extra: 'vida' }, barbaro: { nome: 'Peitoral Bárbaro', def: 1.4, extra: 'dano' }, camiseta: { nome: 'Camiseta', def: 0.8, extra: 'velocidade' }, moletom: { nome: 'Moletom', def: 1, extra: 'regen' }, festa: { nome: 'Traje de Gala', def: 0.9, extra: 'ouro' } },
+  pernas: { placas: { nome: 'Perneiras de Placa', def: 1.6 }, couro: { nome: 'Calça de Couro', def: 1.1, extra: 'critico' }, calca: { nome: 'Calça', def: 0.8, extra: 'velocidade' }, bermuda: { nome: 'Bermuda', def: 0.6, extra: 'velocidade' } },
+  pes: { metal: { nome: 'Botas de Metal', def: 1 }, botas: { nome: 'Botas', def: 0.7, extra: 'velocidade' }, pelo: { nome: 'Botas de Pele', def: 0.8, extra: 'vida' }, tenis: { nome: 'Tênis', def: 0.4, extra: 'velocidade' } },
+  costas: { capa: { nome: 'Capa Longa', def: 0.6 }, capa_curta: { nome: 'Capa Curta', def: 0.5, extra: 'velocidade' }, mochila: { nome: 'Mochila', def: 0.4, extra: 'ouro' }, aljava: { nome: 'Aljava', def: 0.3, extra: 'dano' }, asas: { nome: 'Asas', def: 0.5, extra: 'velocidade' } },
+  anel: { anel: { nome: 'Anel', def: 0, extra: 'dano' } },
+  amuleto: { amuleto: { nome: 'Amuleto', def: 0, extra: 'vida' } },
+};
+
+// base + porNivel * nivel do item; pct indica porcentagem.
+export const AFIXOS = {
+  forca: { nome: 'Força', de: 'do Touro', base: 1, porNivel: 0.42 }, destreza: { nome: 'Destreza', de: 'do Lince', base: 1, porNivel: 0.42 },
+  inteligencia: { nome: 'Inteligência', de: 'da Coruja', base: 1, porNivel: 0.42 }, sabedoria: { nome: 'Sabedoria', de: 'do Ancião', base: 1, porNivel: 0.42 },
+  vitalidade: { nome: 'Vitalidade', de: 'do Urso', base: 1, porNivel: 0.42 },
+  dano: { nome: 'Dano', de: 'da Fúria', base: 3, porNivel: 0.2, pct: true }, vida: { nome: 'Vida', de: 'do Carvalho', base: 3, porNivel: 0.2, pct: true },
+  mana: { nome: 'Mana', de: 'da Lua', base: 4, porNivel: 0.25, pct: true }, defesa: { nome: 'Defesa', de: 'da Muralha', base: 4, porNivel: 0.25, pct: true },
+  critico: { nome: 'Crítico', de: 'da Serpente', base: 1.5, porNivel: 0.1, pct: true }, danoCritico: { nome: 'Dano crítico', de: 'do Carrasco', base: 6, porNivel: 0.5, pct: true },
+  velAtaque: { nome: 'Velocidade de ataque', de: 'do Vento', base: 2, porNivel: 0.14, pct: true }, velocidade: { nome: 'Velocidade', de: 'do Cervo', base: 2, porNivel: 0.05, pct: true },
+  roubo: { nome: 'Roubo de vida', de: 'do Vampiro', base: 0.8, porNivel: 0.045, pct: true }, regen: { nome: 'Regeneração', de: 'da Fonte', base: 0.2, porNivel: 0.02 },
+  regenMana: { nome: 'Recuperação de mana', de: 'da Maré', base: 6, porNivel: 0.4, pct: true }, ouro: { nome: 'Ouro', de: 'do Dragão', base: 5, porNivel: 0.5, pct: true },
+  sorte: { nome: 'Sorte', de: 'do Trevo', base: 4, porNivel: 0.3, pct: true }, xp: { nome: 'Experiência', de: 'do Sábio', base: 2, porNivel: 0.15, pct: true },
+};
+// Poder especial, so em lendarios.
+export const PODERES = {
+  cadeia: { nome: 'Relâmpago', desc: '20% de chance de o golpe saltar para outros 3 inimigos' },
+  explosao: { nome: 'Detonação', desc: 'Críticos explodem em volta do alvo' },
+  gelo: { nome: 'Inverno', desc: '25% de chance de deixar o alvo lento' },
+  eco: { nome: 'Eco', desc: '20% de chance de a habilidade não gastar mana' },
+};
+
+// ------------------------------------------------------------------ materiais e alquimia
+// props: o que o ingrediente da para a pocao. duracao em segundos, o resto em %.
+export const MATERIAIS = {
+  erva_vida: { nome: 'Erva Rubra', cor: '#e0484a', props: { vida: 14 } },
+  erva_mana: { nome: 'Flor Azul', cor: '#5b8ff0', props: { mana: 16 } },
+  erva_vento: { nome: 'Folha do Vento', cor: '#6fdc8a', props: { velocidade: 9, regen: 0.8 } },
+  erva_gelida: { nome: 'Folha Gélida', cor: '#a8e4f8', props: { defesa: 11, mana: 6 } },
+  cogumelo: { nome: 'Cogumelo Roxo', cor: '#9a5fd0', props: { dano: 10, vida: -4 } },
+  gosma: { nome: 'Gosma', cor: '#58c26a', props: { duracao: 30, vida: 4 } },
+  presa: { nome: 'Presa', cor: '#efe6cf', props: { critico: 6, dano: 4 } },
+  osso: { nome: 'Pó de Osso', cor: '#d9d2bd', props: { defesa: 9, duracao: 10 } },
+  seda: { nome: 'Seda de Aranha', cor: '#d9dce6', props: { velocidade: 6, critico: 4 } },
+  trevo: { nome: 'Trevo da Sorte', cor: '#54b04a', props: { sorte: 14, ouro: 10 } },
+  mel: { nome: 'Mel Silvestre', cor: '#f0b43c', props: { xp: 9, vida: 7 } },
+  seiva: { nome: 'Seiva Ancestral', cor: '#c98a3a', props: { regen: 2.4, vida: 10 } },
+  nucleo_gelo: { nome: 'Núcleo de Gelo', cor: '#7fd3f7', props: { defesa: 16, dano: 6 } },
+  escama: { nome: 'Escama de Dragão', cor: '#4d9fd1', props: { dano: 18, critico: 9, defesa: 9 } },
+  minerio: { nome: 'Minério', cor: '#b9a26a' },
+  essencia: { nome: 'Essência Mágica', cor: '#c79bff' },
+};
+export const EFEITOS_POCAO = {
+  vida: { nome: 'Cura', cor: '#e0484a', na_hora: true, sufixo: 'da Vida' }, mana: { nome: 'Mana', cor: '#5b8ff0', na_hora: true, sufixo: 'da Mente' },
+  regen: { nome: 'Regeneração', cor: '#ff9fb0', sufixo: 'da Fonte' }, dano: { nome: 'Dano', cor: '#e8743a', sufixo: 'da Fúria' },
+  defesa: { nome: 'Defesa', cor: '#8fb4c9', sufixo: 'da Pedra' }, velocidade: { nome: 'Velocidade', cor: '#6fdc8a', sufixo: 'do Vento' },
+  critico: { nome: 'Crítico', cor: '#f0d24a', sufixo: 'do Caçador' }, sorte: { nome: 'Sorte', cor: '#54b04a', sufixo: 'da Sorte' },
+  ouro: { nome: 'Ouro', cor: '#e3b341', sufixo: 'da Fortuna' }, xp: { nome: 'Experiência', cor: '#c79bff', sufixo: 'do Sábio' },
+};
+
+// ------------------------------------------------------------------ inimigos
+// vida, dano e xp multiplicam a base do nivel. O nivel e do lugar, nao do jogador:
+// por isso subir de nivel deixa a luta mais facil de verdade.
+export const INIMIGOS = {
+  slime: { nome: 'Slime', rig: 'slime', cores: { gosma: '#58c26a' }, vida: 0.7, dano: 0.7, vel: 2.6, alcance: 1.5, cad: 1.7, xp: 0.8, solta: { gosma: 0.6, trevo: 0.12 } },
+  lobo: { nome: 'Lobo', rig: 'lobo', vida: 0.8, dano: 0.95, vel: 6, alcance: 1.8, cad: 1.3, xp: 1, solta: { presa: 0.45 } },
+  javali: { nome: 'Javali', rig: 'javali', cores: { pelo: '#6b4a38', pelo2: '#c99b88' }, vida: 1.15, dano: 1.05, vel: 5, alcance: 1.9, cad: 1.7, xp: 1.1, solta: { presa: 0.4, mel: 0.15 } },
+  goblin: { nome: 'Goblin', rig: 'humano', especie: 'goblin', arma: 'adaga', escala: 0.82, vida: 0.85, dano: 0.95, vel: 4.6, alcance: 1.9, cad: 1.3, xp: 1, solta: { minerio: 0.3, trevo: 0.12 } },
+  goblin_arqueiro: { nome: 'Goblin Arqueiro', rig: 'humano', especie: 'goblin', arma: 'arco', escala: 0.8, vida: 0.65, dano: 0.9, vel: 4.2, alcance: 15, cad: 2.1, xp: 1.1, tiro: 'flecha', solta: { minerio: 0.3, seda: 0.1 } },
+  goblin_xama: { nome: 'Goblin Xamã', rig: 'humano', especie: 'goblin', arma: 'cajado', escala: 0.85, vida: 0.75, dano: 1.1, vel: 3.8, alcance: 14, cad: 2.4, xp: 1.3, tiro: 'veneno', solta: { cogumelo: 0.4, essencia: 0.12 } },
+  bandido: { nome: 'Bandido', rig: 'humano', especie: 'bandido', arma: 'espada', vida: 1.05, dano: 1.05, vel: 4.8, alcance: 2.2, cad: 1.4, xp: 1.2, solta: { minerio: 0.35, essencia: 0.08 } },
+  aranha: { nome: 'Aranha Gigante', rig: 'aranha', cores: { pelo: '#4b3b52', escuro: '#2a2230', boca: '#c5404a' }, vida: 0.9, dano: 1.1, vel: 5.6, alcance: 2, cad: 1.3, xp: 1.15, veneno: true, solta: { seda: 0.55 } },
+  urso: { nome: 'Urso', rig: 'urso', cores: { pelo: '#6a4a34', pelo2: '#b08a68' }, vida: 1.9, dano: 1.4, vel: 4.7, alcance: 2.6, cad: 1.9, xp: 1.9, solta: { presa: 0.6, mel: 0.5 } },
+  esqueleto: { nome: 'Esqueleto', rig: 'humano', especie: 'esqueleto', arma: 'espada', vida: 0.9, dano: 1.1, vel: 4.2, alcance: 2.2, cad: 1.4, xp: 1.1, solta: { osso: 0.55 } },
+  esqueleto_mago: { nome: 'Necromante', rig: 'humano', especie: 'necromante', arma: 'cajado', vida: 0.85, dano: 1.25, vel: 3.6, alcance: 16, cad: 2.3, xp: 1.5, tiro: 'sombra', solta: { osso: 0.4, essencia: 0.25 } },
+  ent: { nome: 'Ent Jovem', rig: 'humano', especie: 'ent', escala: 1.15, vida: 1.6, dano: 1.2, vel: 3.3, alcance: 2.5, cad: 1.9, xp: 1.6, solta: { seiva: 0.35, erva_vida: 0.4 } },
+  lobo_neve: { nome: 'Lobo do Gelo', rig: 'lobo', cores: { pelo: '#dfe9f2', pelo2: '#9fc4dd', olho: '#66d9ff' }, escala: 1.12, vida: 0.95, dano: 1.1, vel: 6.4, alcance: 1.9, cad: 1.25, xp: 1.15, solta: { presa: 0.5, erva_gelida: 0.25 } },
+  slime_gelo: { nome: 'Slime de Gelo', rig: 'slime', cores: { gosma: '#7cc9ee', pelo2: '#ffffff' }, vida: 0.95, dano: 0.95, vel: 3, alcance: 1.6, cad: 1.6, xp: 0.95, lento: true, solta: { gosma: 0.5, erva_gelida: 0.25 } },
+  yeti: { nome: 'Yeti', rig: 'humano', especie: 'yeti', escala: 1.3, vida: 1.9, dano: 1.45, vel: 4.6, alcance: 2.7, cad: 1.8, xp: 1.9, solta: { nucleo_gelo: 0.3, presa: 0.3 } },
+  golem: { nome: 'Golem de Gelo', rig: 'humano', especie: 'golem', escala: 1.35, vida: 2.4, dano: 1.5, vel: 2.9, alcance: 2.8, cad: 2.2, xp: 2.1, lento: true, solta: { nucleo_gelo: 0.45, minerio: 0.6 } },
+
+  rei_goblin: { nome: 'Rei Goblin', chefe: true, rig: 'humano', especie: 'rei_goblin', arma: 'machado', escala: 2, vida: 11, dano: 1.5, vel: 4.6, alcance: 3.6, cad: 1.7, xp: 14, solta: { minerio: 1, essencia: 1 }, golpes: ['pisao', 'investida', 'invocar'], invoca: 'goblin' },
+  ent_anciao: { nome: 'Ent Ancião', chefe: true, rig: 'humano', especie: 'ent', escala: 3, vida: 14, dano: 1.6, vel: 3.2, alcance: 4.6, cad: 2.1, xp: 18, solta: { seiva: 1, essencia: 1 }, golpes: ['pisao', 'raizes', 'invocar'], invoca: 'ent' },
+  yeti_colossal: { nome: 'Yeti Colossal', chefe: true, rig: 'humano', especie: 'yeti', escala: 3, vida: 16, dano: 1.7, vel: 5, alcance: 4.8, cad: 1.8, xp: 22, solta: { nucleo_gelo: 1, essencia: 1 }, golpes: ['pisao', 'investida', 'radial', 'raizes'], invoca: 'slime_gelo', tiro: 'gelo' },
+  dragao: { nome: 'Dragão de Gelo', chefe: true, rig: 'dragao', escala: 1.7, vida: 22, dano: 1.9, vel: 5, alcance: 6.5, cad: 1.9, xp: 32, solta: { escama: 1, essencia: 1, nucleo_gelo: 1 }, golpes: ['sopro', 'radial', 'pisao', 'raizes', 'invocar'], invoca: 'lobo_neve', tiro: 'gelo' },
+};
+
+export const CORES_TIRO = { flecha: '#d8c49a', veneno: '#8ad14f', sombra: '#a06bff', gelo: '#9be0ff', magia: '#b79bff', fogo: '#ff8a3c', raio: '#d9ccff', luz: '#ffe28a', faca: '#d6dde6', sangue: '#e0485c' };
+
+// ------------------------------------------------------------------ lugares
+export const VILA = { x: 0, z: 0, raio: 48 };
+export const LUGARES = [
+  { id: 'vila', nome: 'Vila dos Guri', x: 0, z: 0, portal: { x: 13, z: 9 } },
+  { id: 'goblins', nome: 'Acampamento Goblin', x: -128, z: 42, raio: 24, chefe: 'rei_goblin', nivel: 8, tipos: ['goblin', 'goblin_arqueiro', 'goblin_xama'], portal: { x: -98, z: 34 } },
+  { id: 'ruinas', nome: 'Ruínas Esquecidas', x: 205, z: -18, raio: 26, nivel: 14, tipos: ['esqueleto', 'esqueleto', 'esqueleto_mago'], portal: { x: 172, z: -12 } },
+  { id: 'bosque', nome: 'Bosque Ancestral', x: 48, z: 236, raio: 26, chefe: 'ent_anciao', nivel: 17, tipos: ['ent', 'aranha', 'urso'], portal: { x: 42, z: 200 } },
+  { id: 'geleira', nome: 'Geleira do Yeti', x: -158, z: -242, raio: 28, chefe: 'yeti_colossal', nivel: 25, tipos: ['yeti', 'golem', 'lobo_neve'], portal: { x: -128, z: -212 } },
+  { id: 'dragao', nome: 'Pico do Dragão', x: 72, z: -334, raio: 32, chefe: 'dragao', nivel: 33, tipos: ['golem', 'lobo_neve', 'yeti'], portal: { x: 62, z: -288 } },
+];
+export const LAGO = { x: 118, z: 112, raio: 44 };
+export const ARENA = { x: 86, z: -58, raio: 22 };
+export const FAUNA = {
+  floresta: [[1, ['slime', 'slime', 'lobo']], [4, ['lobo', 'javali', 'slime']], [7, ['javali', 'bandido', 'lobo', 'aranha']], [12, ['urso', 'aranha', 'bandido']], [17, ['ent', 'urso', 'aranha']]],
+  neve: [[1, ['slime_gelo', 'lobo_neve']], [14, ['lobo_neve', 'slime_gelo', 'yeti']], [22, ['yeti', 'golem', 'lobo_neve']]],
+};
+export const DIFICULDADES = {
+  tranquilo: { nome: 'Tranquilo', vida: 0.75, dano: 0.6, xp: 0.9, sorte: 0 },
+  normal: { nome: 'Normal', vida: 1, dano: 1, xp: 1, sorte: 0 },
+  dificil: { nome: 'Difícil', vida: 1.5, dano: 1.45, xp: 1.35, sorte: 25 },
+  pesadelo: { nome: 'Pesadelo', vida: 2.3, dano: 2.1, xp: 1.8, sorte: 60 },
+};
+
+// ------------------------------------------------------------------ casa, guilda e jornada
+export const MOVEIS = {
+  cama: { nome: 'Cama', preco: 0, raio: 1, uso: 'descansar' }, bau: { nome: 'Baú', preco: 60, raio: 0.6, uso: 'bau' },
+  caldeirao: { nome: 'Caldeirão', preco: 120, raio: 0.6, uso: 'alquimia' }, armario: { nome: 'Guarda-roupa', preco: 80, raio: 0.7, uso: 'visual' },
+  mesa: { nome: 'Mesa', preco: 40, raio: 0.7 }, cadeira: { nome: 'Cadeira', preco: 15, raio: 0.3 }, estante: { nome: 'Estante', preco: 70, raio: 0.6 },
+  tapete: { nome: 'Tapete', preco: 35, raio: 0 }, lareira: { nome: 'Lareira', preco: 150, raio: 0.9 }, planta: { nome: 'Planta', preco: 20, raio: 0.3 },
+  lustre: { nome: 'Candelabro', preco: 45, raio: 0.25 }, trofeu: { nome: 'Troféu', preco: 250, raio: 0.35 }, estatua: { nome: 'Estátua', preco: 400, raio: 0.55 },
+};
+export const JORNADA = [
+  { texto: 'Fale com a Mestra Iara, na porta da guilda', tipo: 'falar', alvo: 'mestra', n: 1, xp: 40, ouro: 30 },
+  { texto: 'Derrote 5 criaturas fora da vila', tipo: 'matar', n: 5, xp: 80, ouro: 40 },
+  { texto: 'Colha 3 ervas ou cogumelos', tipo: 'colher', n: 3, xp: 80, ouro: 40 },
+  { texto: 'Prepare uma poção com o alquimista', tipo: 'pocao', n: 1, xp: 120, ouro: 60 },
+  { texto: 'Chegue ao nível 5', tipo: 'nivel', n: 5, xp: 150, ouro: 120 },
+  { texto: 'Toque o sino e sobreviva a 3 ondas da horda', tipo: 'horda', n: 3, xp: 300, ouro: 200 },
+  { texto: 'Derrote o Rei Goblin, a oeste', tipo: 'chefe', alvo: 'rei_goblin', n: 1, xp: 700, ouro: 400 },
+  { texto: 'Derrote o Ent Ancião, ao sul', tipo: 'chefe', alvo: 'ent_anciao', n: 1, xp: 2200, ouro: 900 },
+  { texto: 'Derrote o Yeti Colossal, na geleira', tipo: 'chefe', alvo: 'yeti_colossal', n: 1, xp: 4500, ouro: 1800 },
+  { texto: 'Derrote o Dragão de Gelo, no pico ao norte', tipo: 'chefe', alvo: 'dragao', n: 1, xp: 9000, ouro: 5000 },
+];
+
+// ------------------------------------------------------------------ aparencia
+export const APARENCIA = {
+  cabelo: { nenhum: 'Careca', curto: 'Curto', social: 'Social', raspado: 'Raspado', medio: 'Médio', longo: 'Longo', cacheado: 'Cacheado', black: 'Black power', moicano: 'Moicano', coque: 'Coque', rabo: 'Rabo de cavalo', trancas: 'Tranças', espetado: 'Espetado', calvo: 'Calvo' },
+  barba: { nenhum: 'Sem barba', rala: 'Rala', cheia: 'Cheia', longa: 'Longa', bigode: 'Bigode', cavanhaque: 'Cavanhaque' },
+  olhos: { redondos: 'Redondos', grandes: 'Grandes', puxados: 'Puxados', serios: 'Sérios', felizes: 'Felizes' },
+  sobrancelha: { nenhum: 'Sem', normal: 'Normal', grossa: 'Grossa', brava: 'Brava', fina: 'Fina' },
+  boca: { sorriso: 'Sorriso', neutra: 'Neutra', lado: 'De lado', aberta: 'Aberta' },
+  rosto: { nenhum: 'Nada', oculos_redondo: 'Óculos redondos', oculos_quadrado: 'Óculos quadrados', oculos_escuros: 'Óculos escuros', tapa_olho: 'Tapa-olho', cicatriz: 'Cicatriz', pintura: 'Pintura' },
+};
+export const PALETA = {
+  pele: ['#fbe0cc', '#f3c9a8', '#e0a884', '#c98a60', '#a86b45', '#84502f', '#5f3822', '#43271a'],
+  cabelo: ['#1c1613', '#3b2417', '#5f3a22', '#8b5a2f', '#c08a42', '#e6c270', '#b5482a', '#8d8d92', '#ece9e2', '#3f6fd1', '#7a3fb0', '#d24f8f', '#3fa06a'],
+  olhos: ['#3b2a20', '#6a4524', '#4c7a3a', '#3a78b8', '#7a8a96', '#8a3fb0', '#b0382f'],
+  roupa: ['#1f2027', '#4b4f5a', '#9aa0aa', '#f0ece2', '#6b4428', '#a8743f', '#d8c49a', '#8c2f2b', '#cf4a3c', '#e8863a', '#ecc24a', '#6f9e3f', '#2f6b45', '#2f8f8a', '#3d74c4', '#28407c', '#5a3f9a', '#a04fb8', '#d76a9a'],
+};
+export const EMOTES = { acenar: 'Acenar', dancar: 'Dançar', sentar: 'Sentar', comemorar: 'Comemorar' };
