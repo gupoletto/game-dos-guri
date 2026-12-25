@@ -22,7 +22,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 
 ## História
 - O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
-- Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela) e `tesouro`.
+- Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela), `tesouro` e `resgate` (`src/historia/resgates.js`: alguém pede ajuda, a etapa `guiar` leva até o lugar e o `cerco` é a luta).
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
 ## Cenários
@@ -38,6 +38,11 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Ranking
 - Só vai para a internet quem aceitou no painel, e só apelido, classe, nível, pontos e aparência. Tudo que chega passa por `placarValido`.
 - Vantagens e pontos ficam em `src/pontos.js`; `testes/ranking.test.js` confere os limites.
+
+## Entre jogadores
+- `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.
+- Quem apanha é quem confere o golpe (`Conferente`): nunca aplicar dano vindo da rede sem passar por ele.
+- Para testar com duas pessoas, abra dois navegadores com o servidor de salas local (abaixo).
 
 ## Jogo
 - `npm run dev` abre, `npm test` testa regras e simulação, `npm run build` confere se compila.

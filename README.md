@@ -10,6 +10,7 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 
 - **Prólogo e 7 capítulos**, com escolhas e três finais. As missões ligadas à história também são obrigatórias: são elas que explicam quem era cada chefe.
 - **Estranhos e doidos**: 21 missões de gente esquisita sem nenhuma relação com a história, só por XP, ouro e risada. Procure o `?` roxo no mapa.
+- **Gente em perigo**: 5 pedidos de socorro pelo mapa. Alguém pede ajuda na beira do caminho, leva você até o lugar, e você luta para salvar quem está cercado. Depois, a recompensa.
 - **Caça ao tesouro**: 5 mapas rasgados. O jogo não marca o lugar: compare o desenho com o mundo e cave.
 - **12 folhas de um caderno** voando pelo mundo. Quem junta metade descobre um final a mais.
 - **Diário e bestiário** com as fraquezas de cada inimigo. Bater com o que dói causa 40% a mais.
@@ -22,6 +23,10 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Mundo aberto** de floresta, neve e uma cratera de lava, com dia e noite. O nível dos inimigos é do lugar: volte mais forte e fica mais fácil.
 - **Sete chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
 - **Alquimia**: junte de 2 a 4 ingredientes e descubra poções de força, à prova de fogo, de gigante, de invisibilidade e outras.
+- **Coleta de verdade**: picareta para pedra e minério, machado, foice e outras ferramentas, cada recurso com a sua animação e o seu jeito de acertar. Cada material tem desenho próprio.
+- **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria.
+- **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, e serve de ponto de viagem.
+- **Aparência separada da armadura**: use a melhor peça e mostre só a roupa que preferir.
 - **Casa própria** para mobiliar, **guilda** com missões, ferreiro, loja, baú e viagem por portais.
 - **Vozes gravadas** em português para a história inteira, com sete vozes para o seu herói e a boca acompanhando a fala. Em *Ajustes* dá para trocar o idioma das falas para inglês e fazer as falas passarem sozinhas.
 - **Ranking online** semanal, com divisões, vantagens e pódio na praça da vila.
@@ -61,6 +66,12 @@ npm run publicar      # manda para o ar
 
 Um cria a sala e manda o convite; os outros abrem o link. Os navegadores conversam direto entre si (WebRTC, com o [Trystero](https://github.com/dmotz/trystero)), por isso não existe servidor para pagar. Quem está na sala há mais tempo cuida dos inimigos; se sair, outro assume. Até 8 pessoas têm casa na vila.
 
+Chegue perto de um amigo e aperte a tecla de interagir (ou toque no aviso) para:
+
+- **Trocar** itens, materiais e ouro. Só vale quando os dois confirmam, e mexer na oferta desfaz a confirmação.
+- **Duelar** dentro de uma roda. A força é igualada pelo nível, não vale poção, e ninguém morre nem perde nada. O placar aparece na ficha de cada um.
+- Ligar o **PvP livre** (opcional): fora da vila, quem também ligou pode atacar e ser atacado. Cair assim não custa ouro.
+
 Redes de empresa ou escola podem bloquear essa conexão direta. Nesse caso, use a rede do celular.
 
 O personagem fica salvo no navegador de cada um. Para levar para outro aparelho, use *Ajustes → Copiar personagem* e cole em *Importar*, na tela inicial.
@@ -86,6 +97,8 @@ O ranking não tem servidor próprio: cada placar é assinado e guardado em pont
 | Esquivar | espaço | botão do vento |
 | Habilidades / poções | 1 a 4 / Q, R, T | botões |
 | Interagir e conversar | F | tocar no aviso |
+| Montar e descer | H | botão da pata |
+| Travar o mouse na câmera | X | não precisa |
 | Diário / mapa / mochila / ranking | J / M / I / L | botões |
 
 Tudo isso pode mudar em *Ajustes → Controles*:
@@ -109,6 +122,10 @@ Tudo isso pode mudar em *Ajustes → Controles*:
 | `src/ui.js`, `src/paineis.js`, `src/inicio.js`, `src/editor.js` | Telas |
 | `src/controles.js`, `src/ajusteControles.js` | Teclado, mouse, toque, macros e a tela de ajustes deles |
 | `src/rede.js` | Salas |
+| `src/social.js`, `src/troca.js`, `src/duelo.js` | Convites, troca e PvP entre jogadores. As regras da troca e do duelo não têm tela e são testadas |
+| `src/coletar.js`, `src/desenhos.js` | Jeito de colher cada recurso e o desenho de cada material |
+| `src/montarias.js`, `src/cavalgar.js` | Preço, nível e pelagem das montarias; bicho, pulo e estábulo |
+| `src/casas.js` | Casas à venda, móveis delas e tamanho do baú |
 | `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |
 | `src/voz.js`, `src/falas.js`, `src/audio.js` | Vozes gravadas, efeitos e música |
 | `src/regioes.js`, `src/ruido.js` | As 20 regiões do mapa: chão, árvores, mata baixa, pedras, clima, nome e marcos de cada uma |
