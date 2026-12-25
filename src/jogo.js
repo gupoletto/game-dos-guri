@@ -11,11 +11,15 @@ import { capitulo, noiteGrande } from './missoes.js';
 import { criarObjeto, recorte } from './modelos.js';
 import { interiorX, loteDe } from './mundo.js';
 import { Boneco, aparenciaAleatoria, visualDe } from './personagem.js';
+import { Podio, coroar } from './podio.js';
+import { PONTOS, divisaoDe, ordenar, pontuar, premioDaSemana, temporada, vantagens, virarSemana } from './pontos.js';
+import { Ranking, fichaDoRanking } from './ranking.js';
+import { gritar } from './voz.js';
 import { Rede } from './rede.js';
 import { abriuEspaco, calcularFicha, criarItem, danoRecebido, ganharXp, itemValido, limitar, multElemento, multHabilidade, ouroInimigo, rolarGolpe, semente, sortear, sortearRaridade, vantagem, xpInimigo } from './regras.js';
 import { config, salvar } from './save.js';
 import { Simulacao, lerLinha, raioDe } from './simulacao.js';
-import { AGUA, CASAS, altura, cinzaEm, colidir, dentroDeCasa, lavaEm, mover, neveEm, nomeDoLugar, rampaDe } from './terreno.js';
+import { AGUA, CASAS, altura, cinzaEm, colidir, dentroDeCasa, lavaEm, mover, neveEm, nomeDoLugar, rampaDe, PODIO } from './terreno.js';
 
 const { sin, cos, atan2, hypot, min, max, abs, PI, random } = Math;
 const dist = (a, b) => hypot(a.x - b.x, a.z - b.z), difAng = (a, b) => abs(((a - b + PI * 3) % (PI * 2)) - PI), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
@@ -26,26 +30,28 @@ const CONTATO = { fogo: '#ff8a3c', veneno: '#8ad14f', gelo: '#9be0ff' };
 
 export class Jogo {
   constructor({ cena, camera, renderer, mundo, ef, imagem, ctl }) {
-    Object.assign(this, { cena, camera, renderer, mundo, ef, imagem, ctl, ui: null, rede: new Rede(), ligado: false, t: 0, ritmo: 1, congela: 0 });
+    Object.assign(this, { cena, camera, renderer, mundo, ef, imagem, ctl, ui: null, rede: new Rede(), ligado: false, t: 0, ritmo: 1, congela: 0, ranking: new Ranking(), vantagem: vantagens() }); this.podio = new Podio(cena);
     this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = [];
     this.mira = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8, depthWrite: false })); this.mira.visible = false; cena.add(this.mira);
     this.rede.ouvir = (t, d, de) => this._rede(t, d, de);
+    this.ranking.mudou = () => { this._topo = null; if (this.ligado) this.ui?.marcar(); };
     this.aventura = new Aventura(this);   // this.palco (conversas) nasce junto com a tela, em ui.js
   }
 
   // ================================================================ comecar e parar
   async iniciar(heroi, { codigo = null } = {}) {
-    this.heroi = heroi; this.t = 0; this.agenda = [];
+    this.heroi = heroi; this.t = 0; this.agenda = []; const fechou = virarSemana(heroi);
     const c = CASAS[0], p = FRENTE_CASA(c), novo = heroi.nivel === 1 && !heroi.hist.feitas.c0_poco && !heroi.hist.ativas.c0_poco;
     this.eu = { x: novo ? (random() - 0.5) * 7 : p.x, z: novo ? 13 + random() * 2.5 : p.z, y: 0, r: PI, vel: 0, vida: 1, mana: 1, escudo: 0, vivo: true, ativos: [], recargas: {}, combo: 0, status: {}, esquivas: 2, lote: 0, invul: 0, b: new Boneco(), ultimoCombate: -99 };
     this.cena.add(this.eu.b.grupo); this.mudou(true); this.eu.vida = this.ficha.vidaMax; this.eu.mana = this.ficha.manaMax; this.cam.yaw = novo ? 0 : c.r; this.cam.x = this.eu.x; this.cam.z = this.eu.z; this.cam.y = altura(this.eu.x, this.eu.z);
     if (codigo) await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(codigo ? null : 0.37);
     this.eu.id = this.rede.eu; this._novaSim(); this._casas(); this.ligado = true; this.ui.entrar();
     this.aventura.iniciar(novo);
-    clearInterval(this._salva); this._salva = setInterval(() => this.salvar(), 12000);
+    clearInterval(this._salva); this._salva = setInterval(() => { this.salvar(); this._placar(); }, 12000); const pr = premioDaSemana(fechou, heroi.nivel); if (pr) this.apos(4, () => { this.dar({ ouro: pr.ouro, item: criarItem({ nivel: heroi.nivel, raridade: pr.raridade }) }); som('raro'); this.ui.banner(`Divisão ${divisaoDe(fechou).nome}`, `A semana fechou com ${fechou} pontos · +${pr.ouro} de ouro e um item`); });
+    if (this.ranking.dentro) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); this._placar(); });
   }
   async parar() {
-    if (!this.ligado) return; this.salvar(); this.ligado = false; this.aventura.parar(); clearInterval(this._salva); await this.rede.sair();
+    if (!this.ligado) return; this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
     for (const i of this.inimigos.values()) this._tirar(i); for (const o of this.outros.values()) this._tirarOutro(o); this.inimigos.clear(); this.outros.clear();
     for (const t of this.tiros) this.ef.soltar(t.o); for (const s of this.saques) s.o.removeFromParent(); this.tiros = []; this.saques = []; this.zonas = []; this.eu.b.limpar(); this.eu.b.grupo.removeFromParent(); this.ef.esquecer(this.eu.b); this.mundo.fecharInterior(); this.sim = null; this.horda = null;
   }
@@ -61,12 +67,19 @@ export class Jogo {
   apos(s, f) { this.agenda.push({ t: this.t + s, f }); }
   /** Recalcula a ficha e refaz o boneco depois de trocar algo. */
   mudou(visual = false) {
-    const antes = this.ficha; this.ficha = calcularFicha(this.heroi, this.eu.ativos);
+    const antes = this.ficha, v = this.vantagem; this.vantagem = this.ranking.vantagensDe(this.heroi); this.ficha = calcularFicha(this.heroi, [...this.eu.ativos, { bonus: this.vantagem.bonus }]); if (v.lugar !== this.vantagem.lugar && this.ligado) this.rede.anunciar();
     if (antes) { this.eu.vida = min(this.eu.vida, this.ficha.vidaMax); this.eu.mana = min(this.eu.mana, this.ficha.manaMax); }
     if (visual) { const b = this.eu.b; b.montar(this.heroi.aparencia, visualDe(this.heroi)); this.eu.gigante = null; this._casas(); clearTimeout(this._anun); this._anun = setTimeout(() => this.rede.anunciar(), 400); }
     this.ui?.marcar();
   }
-  _ficha() { const h = this.heroi; return { nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { parede: h.casa.parede, telhado: h.casa.telhado, moveis: h.casa.moveis }, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
+  // ================================================================ ranking
+  /** Soma pontos da semana. Subir de divisao aparece na tela e ja muda a ficha. */
+  pontuar(n) { const h = this.heroi, d = divisaoDe(h.rk?.p || 0); pontuar(h, n); const e = divisaoDe(h.rk.p); if (e !== d && e.de > d.de) { this.mudou(); som('nivel'); this.ui.banner(`Divisão ${e.nome}!`, Object.entries(e.bonus).map(([k, v]) => `+${v}${k === 'sorte' ? '' : '%'} ${k === 'xp' ? 'XP' : k}`).join(' · ')); } this.ui.marcar(); }
+  fichaRanking() { virarSemana(this.heroi); return fichaDoRanking(this.heroi, visualDe(this.heroi)); }
+  async entrarNoRanking() { const ok = await this.ranking.entrar(this.fichaRanking()); if (ok) { await this.ranking.buscar(true); this.mudou(); this.rede.anunciar(); } return ok; }
+  _placar() { if (!this.ligado || !this.ranking.dentro) return; this.ranking.publicar(this.fichaRanking()); if (Date.now() - this.ranking.quando > 6e5) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); }); }
+  get topo() { const s = temporada(); if (!this._topo || this._topo.s !== s) { let l = this.ranking.lista(); if (l.length < 2) { const a = ordenar([...this.ranking.gente.values()], s - 1); if (a.length > l.length) l = a; } this._topo = { s, l: l.slice(0, 3) }; } return this._topo.l; }
+  _ficha() { const h = this.heroi; return { pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { parede: h.casa.parede, telhado: h.casa.telhado, moveis: h.casa.moveis }, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
 
   // ================================================================ rede
   _rede(t, d, de) {
@@ -74,7 +87,7 @@ export class Jogo {
     const o = this.outros.get(de);
     if (t === 'entrou' || t === 'mudou') {
       let n = o; if (!n) { n = { id: de, x: 0, z: 12, r: 0, vel: 0, y: 0, tx: 0, tz: 12, tr: 0, vida: 1, vidaMax: 1, vivo: true, b: new Boneco() }; this.outros.set(de, n); this.cena.add(n.b.grupo); this.ui.mensagem(null, `${d.nome} entrou na sala`); som('missao'); }
-      n.info = d; try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
+      n.info = d; n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
       if (d.lote === this.eu.lote && d.entrei < this.rede.entrei) { const uso = new Set([...this.outros.values()].map((x) => x.info?.lote)); this.eu.lote = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !uso.has(i)) ?? 0; this.rede.anunciar(); }
       this._casas(); this.ui.marcar(); return;
     }
@@ -163,7 +176,7 @@ export class Jogo {
     if (d.fase === 'inicio') { this.ui.banner('A horda desperta!', `Nível ${d.nivel} · vá para a arena a leste da vila`); som('sino'); }
     if (!perto) return;
     if (d.fase === 'onda') { this.ui.banner(`Onda ${d.onda}`, d.chefe ? 'Um chefe se aproxima!' : `Inimigos de nível ${d.nivel}`); som(d.chefe ? 'rugido' : 'grito'); }
-    if (d.fase === 'limpa' && e.vivo) { const h = this.heroi, ouro = Math.round((10 + d.nivel * 5) * (1 + d.onda * 0.25) * this.ficha.ouro); h.recordeHorda = max(h.recordeHorda, d.onda); this.dar({ ouro, xp: Math.round((14 + d.nivel * 7) * (1 + d.onda * 0.15)), item: d.onda % 2 === 0 ? criarItem({ nivel: limitar(d.nivel, 1, 50), raridade: sortearRaridade(this.ficha.sorte + d.onda * 12, random, d.onda % 5 === 0 ? 2 : 1) }) : null }); this.progresso('horda'); this.ui.aviso(`Onda ${d.onda} vencida!`, 'bom'); this.curar(this.ficha.vidaMax * 0.25); }
+    if (d.fase === 'limpa' && e.vivo) { const h = this.heroi, ouro = Math.round((10 + d.nivel * 5) * (1 + d.onda * 0.25) * this.ficha.ouro); h.recordeHorda = max(h.recordeHorda, d.onda); this.dar({ ouro, xp: Math.round((14 + d.nivel * 7) * (1 + d.onda * 0.15)), item: d.onda % 2 === 0 ? criarItem({ nivel: limitar(d.nivel, 1, 50), raridade: sortearRaridade(this.ficha.sorte + d.onda * 12, random, d.onda % 5 === 0 ? 2 : 1) }) : null }); this.pontuar(PONTOS.onda(d)); this.progresso('horda'); this.ui.aviso(`Onda ${d.onda} vencida!`, 'bom'); this.curar(this.ficha.vidaMax * 0.25); }
     if (d.fase === 'fim') this.ui.banner('A horda recuou', d.onda ? `Vocês chegaram à onda ${d.onda}` : 'Ninguém apareceu na arena');
   }
   _morreu(d, i) {
@@ -172,13 +185,13 @@ export class Jogo {
     som(def.chefe ? 'rugido' : 'acerto', hypot(d.x - e.x, d.z - e.z));
     if (!d.quem.includes(e.id)) return;
     const grupo = 1 + 0.12 * (d.quem.length - 1), nv = min(50, d.nivel), forca = d.elite ? 3 : 1;
-    this.dar({ xp: xpInimigo(d.tipo, nv, h.nivel, this.dificuldade) * this.ficha.xp * grupo * forca, x: d.x, z: d.z }); h.abates++;
+    this.dar({ xp: xpInimigo(d.tipo, nv, h.nivel, this.dificuldade) * this.ficha.xp * grupo * forca, x: d.x, z: d.z }); h.abates++; this.pontuar(PONTOS.inimigo({ nivel: nv, heroi: h.nivel, elite: d.elite, chefe: def.chefe, dificuldade: this.dificuldade }));
     this._soltar({ tipo: 'ouro', n: Math.round(ouroInimigo(d.tipo, nv) * this.ficha.ouro * forca) }, d.x, d.z);
     for (const [m, ch] of Object.entries(def.solta || {})) if (random() < ch * (1 + this.ficha.sorte / 250)) this._soltar({ tipo: 'mat', id: m, n: def.chefe ? 3 : d.elite ? 2 : 1 }, d.x, d.z);
     const sorte = this.ficha.sorte + ({ dificil: 25, pesadelo: 60 }[this.dificuldade] || 0), n = def.chefe ? 3 : d.elite ? 1 : random() < 0.17 ? 1 : 0;
     for (let k = 0; k < n; k++) this._soltar({ tipo: 'item', item: criarItem({ nivel: nv, raridade: sortearRaridade(sorte + (def.chefe ? 60 : 0), random, def.chefe ? (k === 0 ? 3 : 2) : d.elite ? 1 : 0) }) }, d.x, d.z);
     const b = (h.bestiario[d.tipo] ||= { n: 0, d: {} }); b.n++; this.aventura.morreu(d); this.progresso('matar', d.tipo);
-    if (def.chefe) { h.chefes[d.tipo] = (h.chefes[d.tipo] || 0) + 1; this.progresso('chefe', d.tipo); d.tipo === 'mboitata' ? this.ui.banner('Ela parou', 'Não chegou a cair. Só parou.') : this.ui.banner(`${def.nome} caiu!`, 'Pegue o saque'); this.camaraLenta(0.7); this.salvar(); }
+    if (def.chefe) { h.chefes[d.tipo] = (h.chefes[d.tipo] || 0) + 1; this.progresso('chefe', d.tipo); d.tipo === 'mboitata' ? this.ui.banner('Ela parou', 'Não chegou a cair. Só parou.') : this.ui.banner(`${def.nome} caiu!`, 'Pegue o saque'); this.camaraLenta(0.7); if (d.tipo !== 'mboitata') this.apos(1.6, () => this.grita('vitoria', { espera: 2 })); this.salvar(); }
     else if (d.elite) this.camaraLenta(0.3);
   }
   camaraLenta(s) { if (!this.rede.online) this.lentaAte = performance.now() + s * 1000; }
@@ -188,11 +201,11 @@ export class Jogo {
     const h = this.heroi; if (ouro) { h.ouro += ouro; } if (item) this.guardar(item); if (guilda) h.guilda.xp += guilda;
     if (xp) {
       const e = this.eu; if (x !== undefined) this.ui.numero(x, altura(x, z) + 1.9, z, `+${Math.round(xp)} xp`, 'xp');
-      const subiu = ganharXp(h, xp); if (subiu) { this.mudou(); e.vida = this.ficha.vidaMax; e.mana = this.ficha.manaMax; this.ef.pilar(e.x, e.z, 1.3, '#ffd24a', 1.1); this.ef.anel(e.x, e.z, 5, '#ffd24a', 0.8); som('nivel'); this.ui.banner(`Nível ${h.nivel}!`, `+${4 * subiu} atributos e +${subiu} de habilidade`); this.progresso('nivel', null, 0); this.rede.anunciar(); }
+      const subiu = ganharXp(h, xp); if (subiu) { this.mudou(); e.vida = this.ficha.vidaMax; e.mana = this.ficha.manaMax; this.ef.pilar(e.x, e.z, 1.3, '#ffd24a', 1.1); this.ef.anel(e.x, e.z, 5, '#ffd24a', 0.8); som('nivel'); this.ui.banner(`Nível ${h.nivel}!`, `+${4 * subiu} atributos e +${subiu} de habilidade`); this.progresso('nivel', null, 0); this.apos(0.8, () => this.grita('nivel', { espera: 3 })); this.pontuar(PONTOS.nivel() * subiu); this.rede.anunciar(); }
     }
     this.ui.marcar();
   }
-  guardar(item) { const h = this.heroi; if (h.mochila.length >= MOCHILA_MAX) { this.ui.aviso('Mochila cheia! Venda ou desmonte algo.', 'ruim'); return false; } h.mochila.push(item); this.ui.itemNovo(item); return true; }
+  guardar(item) { const h = this.heroi; if (h.mochila.length >= MOCHILA_MAX) { this.ui.aviso('Mochila cheia! Venda ou desmonte algo.', 'ruim'); return false; } h.mochila.push(item); this.ui.itemNovo(item); if (item.raridade >= 3) this.grita('raro', { espera: 20 }); return true; }
   _soltar(s, x, z) {
     const a = random() * 6.28, r = 0.5 + random() * 1.1, o = new THREE.Group(), cor = s.tipo === 'ouro' ? '#ffcf4a' : s.tipo === 'mat' ? MATERIAIS[s.id].cor : RARIDADES[s.item.raridade].cor;
     if (s.tipo === 'item') { o.add(criarObjeto('saque', { tecido2: cor })); if (s.item.raridade >= 2) { const m = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.16, 4.5, 8, 1, true).translate(0, 2.2, 0), new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(1.6), transparent: true, opacity: 0.4, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); o.add(m); som('raro', dist({ x, z }, this.eu)); } }
@@ -304,7 +317,7 @@ export class Jogo {
     if ((e.recargas[id] || 0) > this.t || (e.acao && !e.acao.basico && e.acao.t < 0.7)) return; if (e.mana < def.mana) { som('erro'); return this.ui.aviso('Mana insuficiente', 'ruim'); }
     if (!(this.ficha.poderes.has('eco') && random() < 0.2)) e.mana -= def.mana; e.recargas[id] = this.t + def.recarga * (1 - 0.04 * (rank - 1)); this._executar(def, multHabilidade(id, rank), id);
   }
-  usarForte() { const e = this.eu, f = this.ficha.arma.forte; if (!f || !e.vivo || e.dash || e.rola || (e.recargas.forte || 0) > this.t || (e.acao && !e.acao.basico && e.acao.t < 0.7)) return; e.recargas.forte = this.t + 5; this._executar({ cor: this.corArma(), ...f }, 1, 'forte'); this.ui.falaHab(f.nome); }
+  usarForte() { const e = this.eu, f = this.ficha.arma.forte; if (!f || !e.vivo || e.dash || e.rola || (e.recargas.forte || 0) > this.t || (e.acao && !e.acao.basico && e.acao.t < 0.7)) return; this.grita(`ataque${1 + Math.floor(random() * 3)}`, { chance: 0.3, espera: 14 }); e.recargas.forte = this.t + 5; this._executar({ cor: this.corArma(), ...f }, 1, 'forte'); this.ui.falaHab(f.nome); }
   _executar(h, m, id) {
     const e = this.eu, dir = this._dirMouse() ?? e.r, al = this._melhorAlvo(h.alcance || h.dist || 9, dir); if (al) this.alvo = al; e.r = al ? atan2(al.x - e.x, al.z - e.z) : dir;
     const g = GOLPES[h.anim] || GOLPES.magia, dur = limitar(0.62 * g.tempo, 0.5, 1.15); if (h.costas && al) { this.ef.jato({ x: e.x, y: e.y + 0.8, z: e.z, n: 18, cor: h.cor, vel: 2, vida: 0.5, tam: 0.4, grav: -1 }); e.x = al.x - sin(al.r) * (al.raio + 1.1); e.z = al.z - cos(al.r) * (al.raio + 1.1); colidir(e, 0.35); e.r = atan2(al.x - e.x, al.z - e.z); som('perfeita'); }
@@ -361,7 +374,7 @@ export class Jogo {
     const m = hypot(e.x - x, e.z - z) || 1; this.ef.sangue(e.x, e.y + 0.9, e.z, '#a3121c', (e.x - x) / m, (e.z - z) / m, 0.7); this.ef.tremer(limitar((d / f.vidaMax) * 2.2, 0.1, 0.6)); som('dor'); e.dor = 1; navigator.vibrate?.(30); return true;
   }
   _perder(d, efeito) {
-    const e = this.eu; e.ultimoCombate = this.t; if (e.escudo > 0) { const a = min(e.escudo, d); e.escudo -= a; d -= a; } if (d <= 0) return; e.vida -= d; this.ui.numero(e.x, e.y + 1.8, e.z, Math.round(d), 'sofrido', CONTATO[efeito]);
+    const e = this.eu; e.ultimoCombate = this.t; if (e.escudo > 0) { const a = min(e.escudo, d); e.escudo -= a; d -= a; } if (d <= 0) return; e.vida -= d; if (e.vida > 0) { if (e.vida < this.ficha.vidaMax * 0.25) this.grita('fraco', { espera: 28, chance: 0.6 }); else if (d > this.ficha.vidaMax * 0.12) this.grita(random() < 0.5 ? 'dor1' : 'dor2', { espera: 16, chance: 0.5 }); } this.ui.numero(e.x, e.y + 1.8, e.z, Math.round(d), 'sofrido', CONTATO[efeito]);
     if (e.vida <= 0) { e.vida = 0; e.vivo = false; e.acao = e.dash = e.rola = null; e.ativos = []; e.status = {}; e.escudo = 0; this.heroi.mortes++; this.zonas = this.zonas.filter((z) => !z.h.segue); this.mudou(); som('morte'); this.ui.fechar(); this.ui.caiu(true); }
   }
   curar(v, mostra = true) { const e = this.eu; if (!e.vivo || v <= 0) return; const a = min(v, this.ficha.vidaMax - e.vida); e.vida += a; if (mostra && a >= 1) this.ui.numero(e.x, e.y + 1.9, e.z, `+${Math.round(a)}`, 'cura'); }
@@ -393,13 +406,15 @@ export class Jogo {
       CASAS.forEach((c, i) => { const dono = this.donoDe(i); if (dono) por(FRENTE_CASA(c), 1.9, dono.minha ? 'Entrar em casa' : `Visitar a casa de ${dono.nome}`, () => { som('porta'); this.mundo.abrirInterior(i, dono.casa); this.irPara(interiorX(i), 2.6); e.r = PI; this.cam.yaw = 0; }); });
       for (const c of this.mundo.colheitaPerto || []) por(c, 1.9, `Colher ${MATERIAIS[c.tipo].nome}`, () => { this._agir('colher', 0.6, () => {}); this.apos(0.3, () => { if (this.mundo.colhidos.get(c.id) > Date.now()) return; this.mundo.colher(c.id); const n = 1 + (random() < 0.35 + this.ficha.sorte / 200 ? 1 : 0); this.heroi.materiais[c.tipo] = (this.heroi.materiais[c.tipo] || 0) + n; if (random() < 0.05) this.heroi.materiais.trevo = (this.heroi.materiais.trevo || 0) + 1; this.ui.ganho(`${MATERIAIS[c.tipo].nome} ×${n}`, MATERIAIS[c.tipo].cor); som(c.tipo === 'minerio' ? 'ferro' : 'colher'); this.ef.jato({ x: c.x, y: c.y + 0.4, z: c.z, n: 10, cor: MATERIAIS[c.tipo].cor, vel: 1.6, vida: 0.6, tam: 0.16 }); this.dar({ xp: 2 + this.heroi.nivel * 0.6 }); this.progresso('colher', c.tipo); }); });
       this.mundo.objBaus.forEach((o, i) => { if ((this.mundo.bausAbertos.get(i) || 0) > Date.now()) return; por({ x: o.position.x, z: o.position.z }, 2, 'Abrir baú do tesouro', () => this._bau(i, o)); });
-      por({ x: -7.5, z: -22 }, 2.6, this.horda ? 'A horda já começou' : 'Tocar o sino da horda', () => { if (this.horda) return; som('sino'); this.ui.abrir('horda'); }); por({ x: 6.8, z: -22.2 }, 2.4, 'Ver o mural de missões', () => this.ui.abrir('guilda')); por({ x: 0, z: 0 }, 2.4, 'Beber água do poço', () => { som('pocao'); this.curar(this.ficha.vidaMax); this.eu.mana = this.ficha.manaMax; this.ef.curar(e.x, e.y, e.z, '#8fd0ff'); });
+      por({ x: -7.5, z: -22 }, 2.6, this.horda ? 'A horda já começou' : 'Tocar o sino da horda', () => { if (this.horda) return; som('sino'); this.ui.abrir('horda'); }); por(PODIO, 3, 'Ver o ranking', () => this.ui.abrir('ranking')); por({ x: 6.8, z: -22.2 }, 2.4, 'Ver o mural de missões', () => this.ui.abrir('guilda')); por({ x: 0, z: 0 }, 2.4, 'Beber água do poço', () => { som('pocao'); this.curar(this.ficha.vidaMax); this.eu.mana = this.ficha.manaMax; this.ef.curar(e.x, e.y, e.z, '#8fd0ff'); });
     }
     return l.sort((a, b) => a.d - b.d)[0] || null;
   }
   _descansar() { const e = this.eu; this.curar(this.ficha.vidaMax); e.mana = this.ficha.manaMax; e.status = {}; som('cura'); this.ui.aviso('Você descansou e recuperou tudo', 'bom'); if (this.heroi.nivel > 1) this.ativar({ nome: 'Bem descansado', bonus: { xp: 10, regen: 0.5 }, dura: 300, cor: '#ffd98a', icone: 'BedDouble' }); this.salvar(); }
   _bau(i, o) { this.mundo.bausAbertos.set(i, Date.now() + 900e3); som('porta'); som('raro'); o.scale.set(1, 0.75, 1); setTimeout(() => o.scale.set(1, 1, 1), 900e3); const nv = limitar(Math.round((this.mundo.nivelBau?.(i) || this.heroi.nivel)), 1, 50), x = o.position.x, z = o.position.z; this.ef.explosao(x, altura(x, z) + 0.6, z, 1.5, '#ffd24a'); this._soltar({ tipo: 'ouro', n: Math.round((20 + nv * 9) * this.ficha.ouro) }, x, z); for (let k = 0; k < 2; k++) this._soltar({ tipo: 'item', item: criarItem({ nivel: nv, raridade: sortearRaridade(this.ficha.sorte + 40, random, 1) }) }, x, z); this._soltar({ tipo: 'mat', id: sortear(['essencia', 'minerio', 'trevo', 'mel', 'raiz_tita', 'po_sombra']), n: 2 }, x, z); this.dar({ xp: 20 + nv * 12 }); }
   interagir() { if (this.eu.vivo && this.perto) this.perto.faz(); }
+  /** Frase curta do heroi. Quieto durante as conversas. */
+  grita(n, op) { if (this.emCena || this.palco.ativa) return; const v = gritar(n, this.heroi.aparencia.voz || 'h1', op); if (v) this.eu.grito = v; }
   emote(n) { this.eu.emote = n; this.rede.enviar('emo', n); }
   chat(t) { t = t.trim().slice(0, 160); if (!t) return; this.ui.mensagem(this.heroi.nome, t); this.eu.fala = { t: t.slice(0, 80), ate: this.t + 5 }; this.rede.enviar('chat', t); }
   tocarSino(nivel) { if (this.mando) this.sim.tocarSino(nivel); else this.rede.enviar('sino', nivel, this.rede.anfitriao); }
@@ -430,7 +445,7 @@ export class Jogo {
   /** Acoes de luta por nome: teclas, botoes da tela e macros passam por aqui. */
   fazer(n) { if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
   _clima() {
-    const e = this.eu, luta = this.t - e.ultimoCombate < 6, chefe = this._alvos().find((i) => i.d.chefe && i.bravo && dist(i, e) < 40); this.chefe = chefe || null; const ng = noiteGrande(this.heroi.hist); clima(noFundo(e.x) ? (chefe ? 'fundo' : 'misterio') : chefe ? 'chefe' : this.palco.ativa ? 'conversa' : luta ? 'luta' : ng ? 'noite' : dentroDeCasa(e.x) || hypot(e.x, e.z) < 55 ? (capitulo(this.heroi.hist) === 8 ? 'manha' : 'vila') : cinzaEm(e.x, e.z) > 0.4 ? 'brasa' : neveEm(e.x, e.z) > 0.5 ? 'neve' : 'floresta');
+    const e = this.eu, luta = this.t - e.ultimoCombate < 6, chefe = this._alvos().find((i) => i.d.chefe && i.bravo && dist(i, e) < 40); if (chefe && chefe !== this.chefe && chefe.d.chefe && chefe.tipo !== 'mboitata' && this._jaVi !== chefe.id) { this._jaVi = chefe.id; this.grita('chefe', { espera: 4 }); } this.chefe = chefe || null; const ng = noiteGrande(this.heroi.hist); clima(noFundo(e.x) ? (chefe ? 'fundo' : 'misterio') : chefe ? 'chefe' : this.palco.ativa ? 'conversa' : luta ? 'luta' : ng ? 'noite' : dentroDeCasa(e.x) || hypot(e.x, e.z) < 55 ? (capitulo(this.heroi.hist) === 8 ? 'manha' : 'vila') : cinzaEm(e.x, e.z) > 0.4 ? 'brasa' : neveEm(e.x, e.z) > 0.5 ? 'neve' : 'floresta');
     const l = nomeDoLugar(e.x, e.z); if (l !== this.lugar) { if (this.lugar && l !== 'Casa' && this.lugar !== 'Casa') this.ui.lugar(l, LUGARES.find((x) => x.nome === l)?.nivel); this.lugar = l; }
   }
   _heroi(dt, da) {
@@ -457,7 +472,7 @@ export class Jogo {
     const lava = dentroDeCasa(e.x) ? 0 : lavaEm(e.x, e.z), fogueira = this.mundo.fontes.some((q) => q.c === '#ffb65c' && !q.apagada && dist(q, e) < 1.15 && q.y - e.y < 1.3); e.naLava = lava > 0.55 && !e.pulo && !e.rola;
     if ((e.naLava || fogueira) && e.vivo) { e.lavaT = (e.lavaT || 0) + dt; if (e.lavaT > 0.45) { e.lavaT = 0; if (f.resFogo < 100) { this._perder(f.vidaMax * (e.naLava ? 0.085 : 0.03) * (1 - f.resFogo / 100), 'fogo'); som('fogo'); if (!(e.avisouLava > this.t)) { e.avisouLava = this.t + 12; this.ui.aviso(e.naLava ? 'Lava! Beba uma poção à prova de fogo.' : 'Isso queima!', 'ruim'); } } this.ef.jato({ x: e.x, y: e.y + 0.1, z: e.z, n: 6, cor: '#ff8a2c', vel: 2, sobe: 1.6, vida: 0.7, tam: 0.18 }); } }
     // corpo
-    const giga = f.gigante ? 1.45 : 1; e.esc = (e.esc || 1) + (giga - (e.esc || 1)) * min(1, dt * 5); b.grupo.scale.setScalar(e.esc); b.grupo.position.set(e.x, e.y + (e.pulo || 0) - (agua ? 0.25 : 0), e.z); b.grupo.rotation.y = e.r; b.animar(da, { vel: e.vel, acao: e.acao, rola: e.rola, noAr: e.pulo > 0.3, sobe: ((e.pulo || 0) - p0) / dt, morto: !e.vivo, emote: e.emote, guarda: e.vivo && this.t - e.ultimoCombate < 4, rampa: rampaDe(e.x, e.z, e.r), olha: this._olhar(e), falando: this.palco.falaDe('eu'), fala: this.palco.volume('eu') });
+    const giga = f.gigante ? 1.45 : 1; e.esc = (e.esc || 1) + (giga - (e.esc || 1)) * min(1, dt * 5); b.grupo.scale.setScalar(e.esc); b.grupo.position.set(e.x, e.y + (e.pulo || 0) - (agua ? 0.25 : 0), e.z); b.grupo.rotation.y = e.r; b.animar(da, { vel: e.vel, acao: e.acao, rola: e.rola, noAr: e.pulo > 0.3, sobe: ((e.pulo || 0) - p0) / dt, morto: !e.vivo, emote: e.emote, guarda: e.vivo && this.t - e.ultimoCombate < 4, rampa: rampaDe(e.x, e.z, e.r), olha: this._olhar(e), falando: this.palco.falaDe('eu'), fala: this.palco.volume('eu') || (e.grito && !e.grito.fim ? e.grito.nivel() : 0) });
     if (f.furtivo !== e.sumido || (f.furtivo && this._q % 10 === 0)) { e.sumido = f.furtivo; sombrear(b, f.furtivo); } if (f.furtivo) { if (this._q % 5 === 0) this.ef.jato({ x: e.x, y: e.y + 0.6, z: e.z, n: 1, cor: '#7a5fd0', vel: 0.5, vida: 0.7, tam: 0.3, grav: -0.6, espalha: 0.3 }); }
     if (f.resFogo >= 100 && this._q % 7 === 0) this.ef.jato({ x: e.x, y: e.y + 0.4, z: e.z, n: 1, cor: '#ff9a3c', vel: 0.4, vida: 0.8, tam: 0.14, grav: -1.4, espalha: 0.35 }); if (this.alvo && (this.alvo.morto || dist(this.alvo, e) > 34)) this.alvo = null; const al = this.alvo; this.mira.visible = !!al; if (al) { this.mira.position.set(al.x, al.y + 0.1, al.z); this.mira.scale.setScalar(al.raio + 0.35 + sin(this.t * 5) * 0.04); this.mira.material.color.set(al.fixo ? '#ff5a3c' : '#ffd24a'); }
     e.dor = max(0, (e.dor || 0) - dt * 2.2); const ef = this.imagem.efeito, baixa = e.vivo ? max(0, 0.32 - e.vida / f.vidaMax) * 2.4 : 0.75; ef.dor.value = max(e.dor * 0.6, baixa * (0.8 + 0.2 * sin(this.t * 6))); ef.fogo.value = e.status.fogo || e.naLava ? 0.3 : f.resFogo >= 100 ? 0.12 : 0; ef.gelo.value = e.status.gelo ? 0.35 : 0; ef.foco.value = this.lentaAte > performance.now() ? 1 : 0;
@@ -468,10 +483,11 @@ export class Jogo {
     let a = atan2(q.x - e.x, q.z - e.z) - e.r; a = atan2(sin(a), cos(a)); return abs(a) > 1.9 || d < 0.3 ? null : [a, limitar(-((q.y ?? e.y) + 0.75 * (q.alto || q.esc || 1) - e.y - 0.8) / max(1, d), -0.4, 0.4)];
   }
   _outros(dt) {
+    if (!dentroDeCasa(this.eu.x)) this.podio.atualizar(dt, this.eu, this.topo); coroar(this.eu.b, this.eu.sumido ? 0 : this.vantagem.lugar?.ate, this.t, this.heroi.aparencia.altura);
     for (const o of this.outros.values()) {
       const k = 1 - Math.exp(-dt * 12), b = o.b; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.r = giraPara(o.r, o.tr, dt * 12); o.y = dentroDeCasa(o.x) ? 0 : max(altura(o.x, o.z), AGUA - 0.75); const mesma = dentroDeCasa(o.x) === dentroDeCasa(this.eu.x) && dist(o, this.eu) < 120; b.grupo.visible = mesma; if (!mesma) continue; const some = !!(o.flags & 2); if (some !== !!o.sumido || (some && this._q % 10 === 0)) { o.sumido = some; sombrear(b, some); }
       if (o.acao) { o.acao.t += dt / o.acao.dur; const g = GOLPES[o.acao.anim]; if (g) this.ef.rastro(b, o.acao.t > g.bate[0] - 0.16 && o.acao.t < g.bate[g.bate.length - 1] + 0.18, o.acao.cor || '#dfe9ff'); if (o.acao.t >= 1) { o.acao = null; this.ef.rastro(b, false); } } if (o.flags & 8) o.rola = (o.rola || 0) + dt / 0.46; else o.rola = 0;
-      b.grupo.position.set(o.x, o.y, o.z); b.grupo.rotation.y = o.r; b.grupo.scale.setScalar(o.flags & 4 ? 1.45 : 1); if (o.vel > 0.5) o.emote = null; if (o.acao) o.luta = this.t; b.animar(dt, { vel: o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null, guarda: this.t - (o.luta ?? -9) < 4, rampa: rampaDe(o.x, o.z, o.r) });
+      b.grupo.position.set(o.x, o.y, o.z); b.grupo.rotation.y = o.r; b.grupo.scale.setScalar(o.flags & 4 ? 1.45 : 1); if (o.vel > 0.5) o.emote = null; if (o.acao) o.luta = this.t; b.animar(dt, { vel: o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null, guarda: this.t - (o.luta ?? -9) < 4, rampa: rampaDe(o.x, o.z, o.r) }); coroar(b, some ? 0 : o.lugar, this.t, o.info?.ap?.altura);
     }
   }
   _camera(dt) {

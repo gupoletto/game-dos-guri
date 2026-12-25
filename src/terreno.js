@@ -102,6 +102,8 @@ export const CASAS = Array.from({ length: 8 }, (_, i) => {
   const a = ((5 + i * (170 / 7)) * Math.PI) / 180, x = 33 * Math.cos(a), z = 33 * Math.sin(a);
   return { x, z, r: olharCentro(x, z) };
 });
+/** Onde ficam os tres melhores da semana. */
+export const PODIO = { x: 10.4, z: -15.6, r: olharCentro(10.4, -15.6) };
 export const CONSTRUCOES = [
   { peca: 'guilda', x: 0, z: -31, r: 0, caixa: [5.7, 4.2] },
   { peca: 'mural', x: 6.8, z: -22.5, r: 0, caixa: [1.1, 0.3] },
@@ -109,7 +111,7 @@ export const CONSTRUCOES = [
   { peca: 'loja_alquimia', x: -18, z: -13, r: olharCentro(-18, -13), caixa: [1.7, 1.4] },
   { peca: 'loja_ferreiro', x: 19, z: -15, r: olharCentro(19, -15), caixa: [1.8, 1.4] },
   { peca: 'loja_mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), caixa: [1.7, 1.4] },
-  { peca: 'poco', x: 0, z: 0, r: 0, circulo: 1.1 },
+  { peca: 'poco', x: 0, z: 0, r: 0, circulo: 1.1 }, { peca: 'podio', ...PODIO, caixa: [2, 0.75] },
   ...[[-5, -14], [5, -14], [-9, 6], [9, 3], [-4, 20], [5, 20], [-26, 12], [24, -6]].map(([x, z]) => ({ peca: 'lampiao', x, z, r: olharCentro(x, z), circulo: 0.2 })),
   ...LUGARES.map((l) => ({ peca: 'portal', x: l.portal.x, z: l.portal.z, r: olharCentro(l.portal.x - l.x, l.portal.z - l.z), circulo: 0.6 })),
   { peca: 'placa', x: -10, z: 11, r: 0.4 }, { peca: 'placa', x: 4, z: 26, r: 0 },

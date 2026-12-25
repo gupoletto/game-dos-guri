@@ -1,0 +1,51 @@
+"""Grava todas as falas com o Qwen3-TTS (gratis, roda no processador). Pode parar e chamar de novo: so faz o que falta.
+
+Uso: python gera.py <pt|en> <falas.json> <pasta de referencias> <pasta de saida> [--so arquivo.txt] [--semente N]
+"""
+import argparse, json, sys, time
+from pathlib import Path
+
+import soundfile as sf
+import torch
+
+sys.path.insert(0, str(Path(__file__).parent))
+from elenco import ELENCO, GRITOS, IGUAIS
+from texto import falavel
+
+a = argparse.ArgumentParser()
+for x in ("lang", "falas", "refs", "saida"): a.add_argument(x)
+a.add_argument("--so"); a.add_argument("--semente", type=int, default=1); a.add_argument("--modelo", default="Qwen/Qwen3-TTS-12Hz-1.7B-Base"); a.add_argument("--lote", type=int, default=24); a.add_argument("--fila", action="store_true")
+a = a.parse_args(); torch.set_num_threads(4); torch.manual_seed(a.semente)
+saida = Path(a.saida); saida.mkdir(parents=True, exist_ok=True); H = [f"h{i}" for i in range(1, 8)]
+
+itens = []
+for n, f in enumerate(json.load(open(a.falas))):
+    if f.get("op"): continue
+    t = falavel(f["k"], f.get(a.lang) or (f["t"] if a.lang == "pt" else ""), a.lang)
+    if not t: continue
+    ordem = 0 if f["de"].startswith("c") else 1  # a historia principal primeiro
+    if f["q"] == "eu": itens += [(ordem, f"{f['k']}-{h}", h, t) for h in H]
+    else: itens.append((ordem, f["k"], IGUAIS.get(f["q"], f["q"]), t))
+for g, frases in GRITOS.items(): itens += [(2, f"{g}-{h}", h, frases[0 if a.lang == "pt" else 1]) for h in H]
+if a.so: so = set(open(a.so).read().split()); itens = [i for i in itens if i[1] in so]
+else: itens = [i for i in itens if not (saida / f"{i[1]}.wav").exists()]
+itens.sort(key=lambda i: (i[0], len(i[3])))
+print(len(itens), "gravacoes,", sum(len(i[3]) for i in itens), "letras", flush=True)
+if a.fila: sys.exit()
+
+from qwen_tts import Qwen3TTSModel
+m = Qwen3TTSModel.from_pretrained(a.modelo, device_map="cpu", dtype=torch.bfloat16)
+nome = "Portuguese" if a.lang == "pt" else "English"
+voz = {}
+def ref(v):
+    if v not in voz: voz[v] = m.create_voice_clone_prompt(ref_audio=str(Path(a.refs) / f"{v}_{a.lang}.wav"), ref_text=ELENCO[v][1 if a.lang == "pt" else 2])[0]
+    return voz[v]
+feito = 0.0; t0 = time.time()
+while itens:
+    lote, itens = itens[:a.lote], itens[a.lote:]; t1 = time.time()
+    with torch.inference_mode():
+        w, sr = m.generate_voice_clone(text=[i[3] for i in lote], language=[nome] * len(lote), voice_clone_prompt=[ref(i[2]) for i in lote], max_new_tokens=int(40 + max(len(i[3]) for i in lote) * 1.9))
+    s = 0
+    for i, x in zip(lote, w): sf.write(saida / f"{i[1]}.wav", x, sr); s += len(x) / sr
+    feito += s; print(f"{len(itens)} faltam | lote {s:.0f} s de fala em {time.time() - t1:.0f} s (x{(time.time() - t1) / s:.2f}) | total {feito / 60:.1f} min em {(time.time() - t0) / 60:.1f}", flush=True)
+print("fim", flush=True)

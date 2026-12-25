@@ -1,6 +1,6 @@
 // Personagem modular: junta corpo, rosto, cabelo, roupas e arma, e anima tudo por codigo.
 import * as THREE from 'three';
-import { APARENCIA, ARMAS, PALETA, RARIDADES } from './dados.js';
+import { APARENCIA, ARMAS, PALETA, RARIDADES, VOZES } from './dados.js';
 import { GOLPES, aplicarGolpe } from './golpes.js';
 import { geometrias, matFosco, matLuz, temPeca } from './modelos.js';
 
@@ -14,7 +14,7 @@ export function aparenciaPadrao(cores = ['#3d5fa8', '#7a4a2c', '#d8c49a']) {
 export function aparenciaAleatoria(rng = Math.random) {
   const s = (l) => l[Math.floor(rng() * l.length)], r = PALETA.roupa;
   const a = aparenciaPadrao([s(r), s(r), s(r)]);
-  Object.assign(a, { pele: s(PALETA.pele), corCabelo: s(PALETA.cabelo.slice(0, 9)), corOlhos: s(PALETA.olhos), cabelo: s(Object.keys(APARENCIA.cabelo)), nariz: s(Object.keys(APARENCIA.nariz)), olhos: s(['redondos', 'grandes', 'puxados', 'serios']), sobrancelha: s(['normal', 'grossa', 'brava', 'fina']), boca: s(['sorriso', 'neutra', 'lado']), barba: rng() < 0.45 ? s(Object.keys(APARENCIA.barba).slice(1)) : 'nenhum', rosto: rng() < 0.25 ? s(['oculos_redondo', 'oculos_quadrado', 'cicatriz']) : 'nenhum', altura: 0.9 + rng() * 0.25, largura: 0.9 + rng() * 0.3 });
+  Object.assign(a, { voz: s(Object.keys(VOZES)), pele: s(PALETA.pele), corCabelo: s(PALETA.cabelo.slice(0, 9)), corOlhos: s(PALETA.olhos), cabelo: s(Object.keys(APARENCIA.cabelo)), nariz: s(Object.keys(APARENCIA.nariz)), olhos: s(['redondos', 'grandes', 'puxados', 'serios']), sobrancelha: s(['normal', 'grossa', 'brava', 'fina']), boca: s(['sorriso', 'neutra', 'lado']), barba: rng() < 0.45 ? s(Object.keys(APARENCIA.barba).slice(1)) : 'nenhum', rosto: rng() < 0.25 ? s(['oculos_redondo', 'oculos_quadrado', 'cicatriz']) : 'nenhum', altura: 0.9 + rng() * 0.25, largura: 0.9 + rng() * 0.3 });
   a.cores.pernas = [s(r), s(r), s(r)];
   return a;
 }

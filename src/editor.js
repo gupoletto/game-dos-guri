@@ -1,5 +1,6 @@
 // Editor de aparencia: usado para criar o personagem e no guarda-roupa.
-import { APARENCIA, PALETA, PECAS } from './dados.js';
+import { APARENCIA, PALETA, PECAS, VOZES } from './dados.js';
+import { gritar } from './voz.js';
 import { aparenciaAleatoria } from './personagem.js';
 
 const ABAS = { corpo: 'Corpo', rosto: 'Rosto', cabelo: 'Cabelo', roupa: 'Roupa', extras: 'Extras' };
@@ -10,7 +11,7 @@ const regua = (campo, v, a, b, rotulo) => `<label class="linha"><span>${rotulo}<
 
 export function htmlEditor(ap, est) {
   const aba = est.aba || 'corpo', c = ap.cores || {}, slot = est.slot || 'peito', cs = c[slot] || c.peito || ['#3d5fa8', '#7a4a2c', '#d8c49a']; let h = '';
-  if (aba === 'corpo') h = cores('pele', PALETA.pele, ap.pele, 'Pele') + regua('altura', ap.altura || 1, 0.86, 1.14, 'Altura') + regua('largura', ap.largura || 1, 0.86, 1.2, 'Largura') + regua('cabeca', ap.cabeca || 1, 0.88, 1.14, 'Cabeça');
+  if (aba === 'corpo') h = cores('pele', PALETA.pele, ap.pele, 'Pele') + regua('altura', ap.altura || 1, 0.86, 1.14, 'Altura') + regua('largura', ap.largura || 1, 0.86, 1.2, 'Largura') + regua('cabeca', ap.cabeca || 1, 0.88, 1.14, 'Cabeça') + `<h4>Voz <small>toque para ouvir</small></h4>${fichas('voz', VOZES, ap.voz || 'h1')}`;
   if (aba === 'rosto') h = `<h4>Olhos</h4>${fichas('olhos', APARENCIA.olhos, ap.olhos)}${cores('corOlhos', PALETA.olhos, ap.corOlhos, 'Cor')}<h4>Sobrancelha</h4>${fichas('sobrancelha', APARENCIA.sobrancelha, ap.sobrancelha)}<h4>Nariz</h4>${fichas('nariz', APARENCIA.nariz, ap.nariz)}<h4>Boca</h4>${fichas('boca', APARENCIA.boca, ap.boca)}<h4>No rosto</h4>${fichas('rosto', APARENCIA.rosto, ap.rosto)}`;
   if (aba === 'cabelo') h = `<h4>Cabelo</h4>${fichas('cabelo', APARENCIA.cabelo, ap.cabelo)}${cores('corCabelo', PALETA.cabelo, ap.corCabelo, 'Cor do cabelo')}<h4>Barba e bigode</h4>${fichas('barba', APARENCIA.barba, ap.barba)}${cores('corBarba', PALETA.cabelo, ap.corBarba || ap.corCabelo, 'Cor da barba')}`;
   if (aba === 'roupa') {
@@ -28,6 +29,6 @@ export function mudarAparencia(ap, v, valor) {
   if (p[0] === 'cores') { const c = (ap.cores = { ...ap.cores }), l = [...(c[p[1]] || c.peito || ['#3d5fa8', '#7a4a2c', '#d8c49a'])]; l[+p[2]] = x; c[p[1]] = l; return; }
   if (p[0] === 'corEstampa') { const l = [...(ap.corEstampa || ['#1f2027', '#cf4a3c'])]; l[+p[1]] = x; ap.corEstampa = l; return; }
   ap[campo] = ['altura', 'largura', 'cabeca'].includes(campo) ? +x : x;
-  if (campo === 'corCabelo') { ap.corSobrancelha = null; }
+  if (campo === 'corCabelo') { ap.corSobrancelha = null; } if (campo === 'voz') gritar(Math.random() < 0.5 ? 'ataque1' : 'ataque2', x, { espera: 0 });
 }
 export const sortearAparencia = () => ({ ...aparenciaAleatoria(), extras: [], visual: {} });

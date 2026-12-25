@@ -13,11 +13,12 @@ import { MISSOES, andamento, ativas, nomeProprio } from './missoes.js';
 import { desenharMapa } from './mundo.js';
 import { PAINEIS, TITULOS } from './paineis.js';
 import { visualDe } from './personagem.js';
+import { LUGAR } from './pontos.js';
 import { classeDe, xpPara } from './regras.js';
 import { retrato } from './retrato.js';
 import { config } from './save.js';
 import { ligarTelas } from './telas.js';
-import { CASAS, altura, dentroDeCasa } from './terreno.js';
+import { CASAS, altura, dentroDeCasa, PODIO } from './terreno.js';
 
 export const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 export const num = (n) => (n >= 1e6 ? `${(n / 1e6).toFixed(1)} mi` : n >= 1e4 ? `${(n / 1e3).toFixed(1)} mil` : Math.round(n).toLocaleString('pt-BR'));
@@ -25,7 +26,7 @@ const $ = (s, r = document) => r.querySelector(s), _v = new THREE.Vector3();
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 /** Botao de macro: iniciais das palavras, ou o comeco do nome. */
 const sigla = (n) => { const p = n.trim().split(/\s+/); return (p.length > 1 ? p.map((x) => x[0]).join('').toUpperCase() : p[0]).slice(0, 3); };
-const ACOES = [['mochila', 'Backpack', 'Mochila'], ['habilidades', 'BookOpen', 'Habilidades'], ['missoes', 'ScrollText', 'Diário'], ['mapa', 'Mapa', 'Mapa'], ['grupo', 'Users', 'Grupo'], ['config', 'Settings', 'Ajustes']];
+const ACOES = [['mochila', 'Backpack', 'Mochila'], ['habilidades', 'BookOpen', 'Habilidades'], ['missoes', 'ScrollText', 'Diário'], ['mapa', 'Mapa', 'Mapa'], ['grupo', 'Users', 'Grupo'], ['ranking', 'Trophy', 'Ranking'], ['config', 'Settings', 'Ajustes']];
 const FONTE = '"Baloo 2 Variable", system-ui, sans-serif', ESTILO = { dano: ['#ffffff', 19], critico: ['#ffd24a', 29], sofrido: ['#ff6a5a', 22], cura: ['#8fe08a', 20], xp: ['#c9b3ff', 16], ouro: ['#ffd76a', 16], fraco: ['#ffa03c', 25], resiste: ['#a9b0b8', 15] };
 
 export class UI {
@@ -120,7 +121,8 @@ export class UI {
     for (const i of j.inimigos.values()) {
       if (i.morto || i.nasce < 0.6 || !(i === j.alvo || i.barraAte > j.t || i.elite || i.bravo) || i.d.chefe) continue; const p = P(i.x, i.y + i.topo + 0.35, i.z); if (!p || p[2] > 34) continue; const w = i.elite ? 74 : 56, df = i.nivel - nivel; barra(p[0], p[1], w, 6, i.vida / i.vidaMax, i.elite ? '#b06bff' : '#e2503f'); T(`${i.elite ? '★ ' : ''}${i === j.alvo || i.elite ? `${nomeProprio(i.id) || i.d.nome} ` : ''}Nv ${i.nivel}`, p[0], p[1] - 9, 13, df >= 4 ? '#ff7a6a' : df >= 2 ? '#ffc06a' : df <= -5 ? '#b8b2a6' : '#fff', 700, 3);
     }
-    for (const o of j.outros.values()) { if (dentroDeCasa(o.x) !== dentroDeCasa(e.x) || noFundo(o.x) !== noFundo(e.x)) continue; const p = P(o.x, o.y + 1.95, o.z); if (!p || p[2] > 70) continue; T(o.info?.nome || '', p[0], p[1] - 10, 15, '#ffe7a8'); barra(p[0], p[1], 56, 5, o.vida / o.vidaMax, o.vivo ? '#7fcf6a' : '#777'); if (!o.vivo) T('Precisa de ajuda!', p[0], p[1] - 28, 14, '#ff8a7a'); if (o.fala?.ate > j.t) this._balao(o.fala.t, p[0], p[1] - 34); }
+    if (!dentroDeCasa(e.x) && Math.hypot(e.x - PODIO.x, e.z - PODIO.z) < 24) for (let i = 2; i >= 0; i--) { const v = j.podio.v[i], p = v && P(v.x, v.y + 2.32, v.z); if (p) { T(v.g.nome, p[0], p[1] - 14, i ? 15 : 17, LUGAR[i].cor); T(`${num(v.p)} pontos`, p[0], p[1] + 2, 12.5, '#fff', 600, 3); } }
+    for (const o of j.outros.values()) { if (dentroDeCasa(o.x) !== dentroDeCasa(e.x) || noFundo(o.x) !== noFundo(e.x)) continue; const p = P(o.x, o.y + 1.95, o.z); if (!p || p[2] > 70) continue; T(o.info?.nome || '', p[0], p[1] - 10, 15, LUGAR[o.lugar - 1]?.cor || '#ffe7a8'); barra(p[0], p[1], 56, 5, o.vida / o.vidaMax, o.vivo ? '#7fcf6a' : '#777'); if (!o.vivo) T('Precisa de ajuda!', p[0], p[1] - 28, 14, '#ff8a7a'); if (o.fala?.ate > j.t) this._balao(o.fala.t, p[0], p[1] - 34); }
     if (!dentroDeCasa(e.x)) for (const n of j.aventura.gente) {
       if (!n.b || !n.aqui) continue; const d = Math.hypot(n.x - e.x, n.z - e.z); if (d > 62) continue; const alt = (n.deitado ? 1.1 : n.p.animal ? 1 : 1.95 * n.alto) * (n.escala || 1), p = P(n.x, (n.y || 0) + alt, n.z); if (!p) continue; const sn = j.aventura.sinal(n), fala = n.fala?.ate > j.t; if (d < 15) T(n.nome, p[0], p[1], 15, '#ffd98a');
       if (fala && d < 22) this._balao(n.fala.t, p[0], p[1] - (d < 15 ? 14 : 0)); else if (sn) T(sn.s, p[0], p[1] - (d < 15 ? 25 : 6) + Math.sin(j.t * 4) * 3, d < 25 ? 34 : 26, sn.cor, 800, 6);

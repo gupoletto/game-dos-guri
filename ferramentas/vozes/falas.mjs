@@ -10,8 +10,8 @@ import * as principal from '../../src/historia/principal.js';
 import * as tesouros from '../../src/historia/tesouros.js';
 
 const falas = new Map();
-const por = (q, t, de) => { const k = chaveDaFala(q, t); if (/\p{L}/u.test(t) && !falas.has(k)) falas.set(k, { k, q: q || 'narrador', t, de }); };
-const blocos = (l, de) => { for (const n of l) { if (n.op) for (const o of n.op) { por('eu', o.t, de); blocos(o.corpo, de); } else if (n.t) por(n.q, n.t, de); } };
+const por = (q, t, de, op) => { const k = chaveDaFala(q, t); if (/\p{L}/u.test(t) && !falas.has(k)) falas.set(k, { k, q: q || 'narrador', t, de, ...(op ? { op: 1 } : {}) }); };
+const blocos = (l, de) => { for (const n of l) { if (n.op) for (const o of n.op) { por('eu', o.t, de, 1); blocos(o.corpo, de); } else if (n.t) por(n.q, n.t, de); } };
 const andar = (o, de) => {
   if (typeof o === 'string') { if (!/^\s*(\[[^\]]*\]\s*)?\w*: /m.test(o) || !o.includes('\n')) return; try { const l = ler(o); if (l.every((n) => n.op || n.pede || !n.q || n.q === 'eu' || PESSOAS[n.q])) blocos(l, de); } catch { /* nao e conversa */ } return; }
   if (Array.isArray(o)) return o.forEach((x) => andar(x, de)); if (o && typeof o === 'object') for (const v of Object.values(o)) andar(v, o.id || de);

@@ -268,6 +268,8 @@ export const APARENCIA = {
   boca: { sorriso: 'Sorriso', neutra: 'Neutra', lado: 'De lado', aberta: 'Aberta' },
   rosto: { nenhum: 'Nada', oculos_redondo: 'Óculos redondos', oculos_quadrado: 'Óculos quadrados', oculos_escuros: 'Óculos escuros', tapa_olho: 'Tapa-olho', cicatriz: 'Cicatriz', pintura: 'Pintura' },
 };
+/** Vozes gravadas que o heroi pode ter. */
+export const VOZES = { h1: 'Tranquila', h2: 'Animada', h3: 'Relaxada', h4: 'Esperta', h5: 'Alegre', h6: 'Suave', h7: 'Feminina' };
 export const PALETA = {
   pele: ['#fbe0cc', '#f3c9a8', '#e0a884', '#c98a60', '#a86b45', '#84502f', '#5f3822', '#43271a'],
   cabelo: ['#1c1613', '#3b2417', '#5f3a22', '#8b5a2f', '#c08a42', '#e6c270', '#b5482a', '#8d8d92', '#ece9e2', '#3f6fd1', '#7a3fb0', '#d24f8f', '#3fa06a'],

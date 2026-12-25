@@ -51,6 +51,8 @@ export class Conversa {
       p.i++; return n;
     }
   }
+  /** A proxima fala, sem andar. Serve para baixar a gravacao antes. */
+  espiar() { for (let k = this.pilha.length - 1; k >= 0; k--) { const p = this.pilha[k]; for (let i = p.i; i < p.l.length; i++) { const n = p.l[i]; if (n.se && String(this.marcas[n.se[0]]) !== n.se[1]) continue; return n.op || n.pede ? null : n; } } return null; }
   escolher(o) {
     const p = this.pilha[this.pilha.length - 1];
     if (o.errada) this.negadas.add(o); else p.i++;

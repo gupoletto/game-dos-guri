@@ -2,6 +2,7 @@
 import '@fontsource-variable/baloo-2'; import '@fontsource-variable/nunito'; import './estilo.css';
 import * as THREE from 'three';
 import { aplicarVolume, clima, ligarSom, volumes } from './audio.js';
+import { carregarVozes } from './voz.js';
 import { Controles, toque } from './controles.js';
 import { Efeitos } from './efeitos.js';
 import { Imagem } from './imagem.js';
@@ -24,10 +25,10 @@ async function comecar() {
   const mundo = new Mundo(cena, renderer), imagem = new Imagem(renderer), ef = new Efeitos(cena);
   let nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; const ajustar = () => { mundo.definirQualidade(nivel); imagem.definir(mundo.q.imagem); medir(); }, medir = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mundo.q.pixel)); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 60 : 50; camera.updateProjectionMatrix(); imagem.tamanho(); };
   ajustar(); for (const k of mundo.montar()) { passo(0.55 + k * 0.4); await respira(); }
-  const ctl = new Controles(tela, (n, solta) => acao(n, solta)), jogo = new Jogo({ cena, camera, renderer, mundo, ef, imagem, ctl }), ui = new UI(raiz, jogo); ligarRetratos(renderer); ef.opcaoSangue(config.sangue); volumes.efeitos = config.efeitos; volumes.musica = config.musica;
+  const ctl = new Controles(tela, (n, solta) => acao(n, solta)), jogo = new Jogo({ cena, camera, renderer, mundo, ef, imagem, ctl }), ui = new UI(raiz, jogo); ligarRetratos(renderer); ef.opcaoSangue(config.sangue); volumes.efeitos = config.efeitos; volumes.musica = config.musica; volumes.vozes = config.vozes; carregarVozes();
   ctl.livre = () => jogo.ligado && !ui.aberto && !jogo.emCena; ctl.cena = (c, repete) => { if (!jogo.palco.ativa) return false; if (!repete) jogo.palco.tecla(c); return true; }; const doce = { b: new Boneco(), x: 1.6, z: 9.5, alvo: 'corpo' }; doce.b.grupo.position.set(doce.x, altura(doce.x, doce.z), doce.z); doce.b.grupo.rotation.y = 0.15; doce.b.grupo.visible = false; cena.add(doce.b.grupo);
   function acao(n, solta) {
-    if (n === 'tela') { ligarSom(); return; } if (solta || !jogo.ligado || jogo.emCena) return; if (n === 'fechar') return ui.aberto ? ui.fechar() : ui.abrir('config'); if (['mochila', 'habilidades', 'missoes', 'mapa', 'grupo'].includes(n)) return ui.abrir(n); if (n === 'chat') return ui.escrever(); if (n === 'emotes') return document.getElementById('gestos').click(); if (ui.aberto) return;
+    if (n === 'tela') { ligarSom(); return; } if (solta || !jogo.ligado || jogo.emCena) return; if (n === 'fechar') return ui.aberto ? ui.fechar() : ui.abrir('config'); if (['mochila', 'habilidades', 'missoes', 'mapa', 'grupo', 'ranking'].includes(n)) return ui.abrir(n); if (n === 'chat') return ui.escrever(); if (n === 'emotes') return document.getElementById('gestos').click(); if (ui.aberto) return;
     if (n.startsWith('macro')) return jogo.macro(config.macros[+n.slice(5)]); jogo.fazer(n);
   }
   const inicio = new Inicio(raiz, { mostrar: (ap, v, a) => { doce.b.montar(ap, v); doce.alvo = a || 'corpo'; doce.b.grupo.visible = true; }, ajustes: () => ui.abrir('config'), jogar: async (h, codigo) => { ligarSom(); await jogo.iniciar(h, { codigo }); doce.b.grupo.visible = false; camera.clearViewOffset(); if (codigo) ui.abrir('grupo'); } });

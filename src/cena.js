@@ -1,6 +1,8 @@
 // Conversas na tela: caixa de fala, rosto, opcoes, voz murmurada e a camera de cinema.
 import * as THREE from 'three';
 import { murmurio, som } from './audio.js';
+import { config } from './save.js';
+import { adiantar, dizer, noIdioma } from './voz.js';
 import { Conversa, preencher } from './conversa.js';
 import { Serpente, criarAnimal } from './criaturas.js';
 import { PESSOAS } from './historia/pessoas.js';
@@ -33,17 +35,20 @@ export class Cena {
   }
   _valores() { const h = this.j.heroi; return { nome: h.nome, cobra: h.hist.cobra || 'Ninguém', abates: h.abates, mortes: h.mortes }; }
   _proximo() {
-    const a = this.ativa; if (!a) return; const n = a.c.proximo(); this.q('ol').innerHTML = ''; this.opcoes = null; if (!n) return this._acabar();
+    const a = this.ativa; if (!a) return; const n = a.c.proximo(); this.q('ol').innerHTML = ''; this.opcoes = null; this.voz?.parar(); this.voz = null; this.espera = 0; if (!n) return this._acabar();
     if (n.op) return this._opcoes(n.op); if (n.pede) { this.pede = true; const f = this.q('form'); f.hidden = false; this.q('input').value = ''; setTimeout(() => this.q('input').focus(), 60); return; }
-    a.fala = n; const p = PESSOAS[n.q], nome = n.q === 'eu' ? this.j.heroi.nome : n.q ? nomeDe(this.j.heroi.hist, n.q) || p?.nome : ''; this.texto = preencher(n.t, this._valores()); this.k = 0; this.som = 0; this.el.classList.toggle('narra', !n.q); this.q('.dizer b').textContent = nome; this.q('.dizer p').innerHTML = ''; this.el.classList.remove('pronta'); this._rosto(n.q);
+    a.fala = n; const p = PESSOAS[n.q], nome = n.q === 'eu' ? this.j.heroi.nome : n.q ? nomeDe(this.j.heroi.hist, n.q) || p?.nome : ''; this.texto = preencher(noIdioma(n.q, n.t), this._valores()); this.voz = dizer(n.q, n.t, this.timbre); this.ritmo = this._ritmo(); { const p2 = a.c.espiar?.(); if (p2?.t) adiantar(p2.q, p2.t, this.timbre); } this.k = 0; this.som = 0; this.el.classList.toggle('narra', !n.q); this.q('.dizer b').textContent = nome; this.q('.dizer p').innerHTML = ''; this.el.classList.remove('pronta'); this._rosto(n.q);
   }
+  get timbre() { return this.j.heroi.aparencia.voz || 'h1'; }
+  /** Letras no passo da gravacao: o texto acaba de aparecer um pouco antes da voz. */
+  _ritmo() { if (!this.voz) return 1; let s = 0; for (const c of this.texto) s += 1 / (/[.!?…]/.test(c) ? 0.16 : c === ',' ? 0.35 : 1); return Math.min(2.4, Math.max(0.35, s / LETRAS / Math.max(0.4, this.voz.dur * 0.86))); }
   _rosto(q) {
     const r = this.q('.rosto'), p = PESSOAS[q]; r.hidden = !q; if (!q || r.dataset.q === q) return; r.dataset.q = q; r.style.setProperty('--f', p?.fantasma || p?.cor || 'transparent'); r.classList.toggle('fantasma', !!p?.fantasma);
     if (p?.icone) { r.innerHTML = icone(p.icone); return; } const h = this.j.heroi, u = p?.serpente ? fotoDe('serpente', () => { const s = new Serpente('mboitata'); s.animar(0.01, {}); return s.cabeca; }, { giro: 0.5, alto: 0.05 }) : q === 'eu' ? retrato(h.aparencia, { ...visualDe(h), arma: null, mao2: null }) : p.animal ? fotoDe(p.animal, () => { const c = criarAnimal(p.animal); c.animar(0.1, { vel: 0 }); return c.grupo; }) : retrato(p.ap || null, { ...p.v, arma: null }, { especie: p.especie || null }); r.innerHTML = u ? `<img src="${u}" alt="">` : icone('User');
   }
   _opcoes(l) {
     if (this.texto) { this.k = this.texto.length; this._escreve(); } this.opcoes = l.map((o) => ({ o, pode: o.cond !== 'escuta' || entendeu(this.j.heroi.hist) })); this.el.classList.remove('pronta');
-    this.q('ol').innerHTML = this.opcoes.map(({ o, pode }, i) => `<li><button data-op="${i}" ${pode ? '' : 'disabled'}><kbd>${i + 1}</kbd><span>${esc(preencher(o.t, this._valores()))}${pode ? '' : `<small>Você ainda não entende quem ela é. Páginas do caderno: ${this.j.heroi.hist.paginas.length} de 6</small>`}</span></button></li>`).join('');
+    this.q('ol').innerHTML = this.opcoes.map(({ o, pode }, i) => `<li><button data-op="${i}" ${pode ? '' : 'disabled'}><kbd>${i + 1}</kbd><span>${esc(preencher(noIdioma('eu', o.t), this._valores()))}${pode ? '' : `<small>Você ainda não entende quem ela é. Páginas do caderno: ${this.j.heroi.hist.paginas.length} de 6</small>`}</span></button></li>`).join('');
   }
   escolher(i) { const x = this.opcoes?.[i]; if (!x?.pode) return; som('clique'); this.opcoes = null; this.ativa.c.escolher(x.o); this._proximo(); }
   /** Toque, clique ou tecla: completa o texto; se ja esta completo, segue. */
@@ -56,13 +61,14 @@ export class Cena {
     if (!this.ativa && this.fila.length) { const [t, o] = this.fila.shift(); this.tocar(t, o); }
   }
   /** Fecha sem terminar (saiu do jogo, caiu). */
-  cancelar() { this.ativa = null; this.fila = []; this.el.hidden = true; this.pede = false; this.opcoes = null; document.body.classList.remove('em-cena'); }
+  cancelar() { this.voz?.parar(); this.voz = null; this.ativa = null; this.fila = []; this.el.hidden = true; this.pede = false; this.opcoes = null; document.body.classList.remove('em-cena'); }
   quadro(real) {
-    const a = this.ativa; if (!a || this.opcoes || this.pede || !this.texto) return; if (this.k < this.texto.length) { const antes = Math.floor(this.k), c = this.texto[antes]; this.k += real * LETRAS * (/[.!?…]/.test(c) ? 0.16 : c === ',' ? 0.35 : 1); if (Math.floor(this.k) !== antes) { this._escreve(); if (++this.som % 3 === 0 && a.fala.q && /\S/.test(c)) murmurio(a.fala.q === 'eu' ? 1.05 / Math.sqrt(this.j.heroi.aparencia.altura || 1) : PESSOAS[a.fala.q]?.voz || 1); } }
+    const a = this.ativa; if (!a || this.opcoes || this.pede || !this.texto) return; if (config.sozinho && this.k >= this.texto.length && (!this.voz || this.voz.fim)) { this.espera += real; if (this.espera > (this.voz ? 0.55 : 1 + this.texto.length * 0.028)) return this._proximo(); }
+    if (this.k < this.texto.length) { const antes = Math.floor(this.k), c = this.texto[antes]; this.k += real * LETRAS * this.ritmo * (/[.!?…]/.test(c) ? 0.16 : c === ',' ? 0.35 : 1); if (Math.floor(this.k) !== antes) { this._escreve(); if (!this.voz && ++this.som % 3 === 0 && a.fala.q && /\S/.test(c)) murmurio(a.fala.q === 'eu' ? 1.05 / Math.sqrt(this.j.heroi.aparencia.altura || 1) : PESSOAS[a.fala.q]?.voz || 1); } }
   }
   /** Esta falando agora? Serve para os gestos e para a boca. */
-  falaDe(id) { return !!this.ativa && !this.opcoes && this.ativa.fala?.q === id && this.k < (this.texto?.length || 0); }
-  volume(id) { if (!this.falaDe(id)) return 0; const t = this.j.t; return Math.max(0, Math.sin(t * 17) * 0.5 + Math.sin(t * 27.3) * 0.35 + 0.35); }
+  falaDe(id) { return !!this.ativa && !this.opcoes && this.ativa.fala?.q === id && (this.voz ? !this.voz.fim : this.k < (this.texto?.length || 0)); }
+  volume(id) { if (!this.falaDe(id)) return 0; if (this.voz) return this.voz.nivel(); const t = this.j.t; return Math.max(0, Math.sin(t * 17) * 0.5 + Math.sin(t * 27.3) * 0.35 + 0.35); }
   /** Camera por cima do ombro, trocando de lado conforme quem fala. */
   camera(cam, dt) {
     const a = this.ativa, j = this.j, e = j.eu, q = a.quem, f = a.fala?.q; let alvo = e, outro = q, h = 1;

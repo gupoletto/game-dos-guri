@@ -48,3 +48,10 @@ ELENCO = {
 }
 # estes dois sao a mesma pessoa, ou quase
 IGUAIS = {"tobias2": "tobias"}
+# frases curtas que o heroi solta jogando
+GRITOS = {
+    "ataque1": ("Toma essa!", "Take that!"), "ataque2": ("Agora vai!", "Here we go!"), "ataque3": ("Sai da frente!", "Out of my way!"),
+    "dor1": ("Ai, essa doeu!", "Ow, that hurt!"), "dor2": ("Ei! Assim não vale!", "Hey! No fair!"),
+    "fraco": ("Preciso de uma poção, rápido!", "I need a potion, quick!"), "nivel": ("Boa! Fiquei mais forte!", "Nice! I feel stronger!"),
+    "chefe": ("Esse aí é grande, hein?", "That is a big one, huh?"), "vitoria": ("Conseguimos! Caiu!", "We did it! It is down!"), "raro": ("Olha só o que eu achei!", "Look what I found!"),
+}

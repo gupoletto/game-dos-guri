@@ -1,15 +1,22 @@
 // Sons e musica feitos na hora, sem nenhum arquivo.
-let ctx, mestre, musica, efeitos, ruido;
-export const volumes = { efeitos: 0.7, musica: 0.35 };
+let ctx, mestre, musica, efeitos, ruido, vozes, manto;
+export const volumes = { efeitos: 0.7, musica: 0.35, vozes: 0.9 };
 export function ligarSom() {
   if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   ctx = new C(); mestre = ctx.createDynamicsCompressor(); mestre.connect(ctx.destination);
-  efeitos = ctx.createGain(); musica = ctx.createGain(); efeitos.connect(mestre); musica.connect(mestre); aplicarVolume();
+  efeitos = ctx.createGain(); musica = ctx.createGain(); efeitos.connect(mestre); manto = ctx.createGain(); musica.connect(manto).connect(mestre); vozes = ctx.createGain(); vozes.connect(mestre); aplicarVolume();
   ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   tocarMusica();
 }
-export function aplicarVolume() { if (ctx) { efeitos.gain.value = volumes.efeitos; musica.gain.value = volumes.musica * 0.5; } }
+export function aplicarVolume() { if (ctx) { efeitos.gain.value = volumes.efeitos; musica.gain.value = volumes.musica * 0.5; vozes.gain.value = volumes.vozes * 1.15; } }
+/** Gravacao pronta para tocar. `nivel()` diz quanto a boca deve abrir agora, de 0 a 1. */
+export async function abrirVoz(dados) {
+  if (!ctx || ctx.state !== 'running') return null; const b = await ctx.decodeAudioData(dados), s = ctx.createBufferSource(), g = ctx.createGain(), a = ctx.createAnalyser(), q = new Uint8Array(256); s.buffer = b; a.fftSize = 256; s.connect(a); a.connect(g).connect(vozes);
+  return { comecar: (fim) => { s.onended = fim; s.start(); }, volume: (v) => g.gain.setTargetAtTime(v, ctx.currentTime, 0.05), parar: () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); try { s.stop(ctx.currentTime + 0.12); } catch { /* nem comecou */ } }, nivel: () => { a.getByteTimeDomainData(q); let n = 0; for (const x of q) n += ((x - 128) / 128) ** 2; return Math.min(1, Math.sqrt(n / 256) * 5.5); } };
+}
+/** Musica mais baixa enquanto alguem fala. */
+export function abaixar(v) { if (!ctx) return; manto.gain.setTargetAtTime(0.4, ctx.currentTime, 0.15); clearInterval(abaixar.r); abaixar.r = setInterval(() => { if (!v.fim) return; clearInterval(abaixar.r); manto.gain.setTargetAtTime(1, ctx.currentTime, 0.5); }, 250); }
 const env = (g, t, ataque, pico, fim) => { g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(pico, t + ataque); g.gain.exponentialRampToValueAtTime(0.0001, t + fim); };
 function nota(f, dur, { tipo = 'sine', vol = 0.3, ate = f, t = 0, ataque = 0.005, saida = efeitos } = {}) { const o = ctx.createOscillator(), g = ctx.createGain(), i = ctx.currentTime + t; o.type = tipo; o.frequency.setValueAtTime(f, i); o.frequency.exponentialRampToValueAtTime(Math.max(20, ate), i + dur); env(g, i, ataque, vol, dur); o.connect(g).connect(saida); o.start(i); o.stop(i + dur + 0.05); }
 function chiado(dur, { f = 1200, ate = f, q = 1, vol = 0.3, tipo = 'bandpass', t = 0, ataque = 0.005 } = {}) { const s = ctx.createBufferSource(), b = ctx.createBiquadFilter(), g = ctx.createGain(), i = ctx.currentTime + t; s.buffer = ruido; s.loop = true; b.type = tipo; b.Q.value = q; b.frequency.setValueAtTime(f, i); b.frequency.exponentialRampToValueAtTime(Math.max(30, ate), i + dur); env(g, i, ataque, vol, dur); s.connect(b).connect(g).connect(efeitos); s.start(i, Math.random() * 0.5); s.stop(i + dur + 0.05); }
