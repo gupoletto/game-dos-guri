@@ -224,7 +224,7 @@ export function mapaDeLugar(f, lado = 210) {
   const t = new THREE.DataTexture(d, lado, lado); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; return t;
 }
 // raso, fundo, espuma, quanto reflete, tamanho das ondas
-const TIPO_AGUA = { lago: [[0.10, 0.46, 0.44], [0.012, 0.11, 0.19], 1, 1, 1], gelo: [[0.13, 0.50, 0.60], [0.006, 0.075, 0.16], 1.15, 1.1, 0.7], brejo: [[0.16, 0.17, 0.06], [0.05, 0.065, 0.025], 0.12, 0.75, 0.35] };
+const TIPO_AGUA = { lago: [[0.10, 0.46, 0.44], [0.012, 0.11, 0.19], 1, 1, 1], gelo: [[0.07, 0.32, 0.42], [0.006, 0.075, 0.16], 0.35, 1.1, 0.7], brejo: [[0.16, 0.17, 0.06], [0.05, 0.065, 0.025], 0.12, 0.75, 0.35] };
 export function criarAgua(geo, tipo = 'lago') {
   const [raso, fundo, espuma, brilho, onda] = TIPO_AGUA[tipo];
   return new THREE.Mesh(geo, new THREE.ShaderMaterial({
@@ -255,13 +255,14 @@ export function criarCeu(noite) {
         c += uSolCor * (pow(max(s, 0.), 8.) * .14 + pow(max(s, 0.), 90.) * .45) * (1. - noite * .7);
         c += mix(vec3(7., 5.6, 3.8) * uSolCor, vec3(1.7, 1.8, 2.), noite) * smoothstep(mix(.99925, .9988, noite), mix(.9996, .9991, noite), s);
         vec3 g3 = d * 95., q = floor(g3), r3 = fract(g3) - .5; float e = azar(q.xy + q.z * 17.3); c += step(.991, e) * smoothstep(.34, .06, length(r3)) * 1.6 * noite * smoothstep(.02, .3, d.y) * (.6 + .9 * sin(uTempo * 2. + e * 900.) * .5 + .5);
+        float nuvem = 0.;
+        if (d.y > .015) { vec2 p = d.xz / (d.y + .16) * 1.15 + uTempo * vec2(.006, .003); float n = fbm(p), n2 = fbm(p + uSolM.xz * .16); float cob = smoothstep(.47, .72, n);
+          vec3 cl = mix(vec3(.62, .68, .78), vec3(1.12, 1.08, 1.0), clamp((n - n2) * 5. + .62, 0., 1.)) * mix(vec3(1.), uSolCor * 1.1, .55); cl = mix(cl, uCeuCor * 1.3 + .03, noite * .85); cl += uSolCor * pow(max(s, 0.), 12.) * .4 * (1. - cob) * (1. - noite);
+          c = mix(c, cl, cob * .88 * smoothstep(.015, .2, d.y)); nuvem = cob; }
         if (uAurora > .02 && d.y > .04) { // aurora: cortinas de luz que ondulam no ceu do norte
           vec2 a = d.xz / (d.y + .22); vec3 luzes = vec3(0.); for (int i = 0; i < 3; i++) { float k = float(i), x = a.x * .9 + k * 2.3 + onda(a * .55 + uTempo * .018 + k) * 2.4, y = a.y + 1.1 - k * 1.25 + (onda(vec2(x * .9, uTempo * .05 + k * 7.)) - .5) * 1.9;
             float cortina = exp(-max(y, 0.) * 1.5) * smoothstep(-.10, .05, y) * (.45 + .55 * onda(vec2(x * 9., uTempo * .22 + k * 3.))); luzes += cortina * mix(vec3(.10, 1., .50), vec3(.50, .28, 1.), clamp(y * .8 + k * .18, 0., 1.)); }
-          c += luzes * uAurora * .62 * smoothstep(.04, .30, d.y); }
-        if (d.y > .015) { vec2 p = d.xz / (d.y + .16) * 1.15 + uTempo * vec2(.006, .003); float n = fbm(p), n2 = fbm(p + uSolM.xz * .16); float cob = smoothstep(.47, .72, n);
-          vec3 cl = mix(vec3(.62, .68, .78), vec3(1.12, 1.08, 1.0), clamp((n - n2) * 5. + .62, 0., 1.)) * mix(vec3(1.), uSolCor * 1.1, .55); cl = mix(cl, uCeuCor * 1.3 + .03, noite * .85); cl += uSolCor * pow(max(s, 0.), 12.) * .4 * (1. - cob) * (1. - noite);
-          c = mix(c, cl, cob * .88 * smoothstep(.015, .2, d.y)); }
+          c += luzes * uAurora * (1.25 - nuvem * .8) * smoothstep(.04, .22, d.y); }
         gl_FragColor = vec4(c, 1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>

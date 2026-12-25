@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { aplicarVolume, clima, ligarSom, volumes } from './audio.js';
 import { carregarVozes } from './voz.js';
 import { Controles, toque } from './controles.js';
+import { leveProntos } from './leve.js';
 import { Efeitos } from './efeitos.js';
 import { Imagem } from './imagem.js';
 import { Inicio } from './inicio.js';
@@ -21,7 +22,7 @@ const passo = (k, t) => { barra.style.transform = `scaleX(${k})`; if (t) texto.t
 async function comecar() {
   const tela = document.getElementById('tela'); let renderer; try { renderer = new THREE.WebGLRenderer({ canvas: tela, antialias: !toque, powerPreference: 'high-performance' }); } catch { texto.textContent = 'Este navegador não conseguiu abrir gráficos 3D (WebGL 2). Tente atualizar ou usar outro.'; return; }
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap; const cena = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.1, 900);
-  passo(0.05, 'Buscando os modelos'); await carregarModelos((k) => passo(0.05 + k * 0.5), toque ? 256 : 512); passo(0.55, 'Plantando a floresta'); await respira();
+  passo(0.05, 'Buscando os modelos'); await Promise.all([leveProntos, carregarModelos((k) => passo(0.05 + k * 0.5), toque ? 256 : 512)]); passo(0.55, 'Plantando a floresta'); await respira();
   const mundo = new Mundo(cena, renderer), imagem = new Imagem(renderer), ef = new Efeitos(cena);
   let nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; const ajustar = () => { mundo.definirQualidade(nivel); imagem.definir(mundo.q.imagem); medir(); }, medir = () => { const w = innerWidth, h = innerHeight; renderer.setPixelRatio(Math.min(devicePixelRatio || 1, mundo.q.pixel)); renderer.setSize(w, h); camera.aspect = w / h; camera.fov = w < h ? 60 : 50; camera.updateProjectionMatrix(); imagem.tamanho(); };
   ajustar(); for (const k of mundo.montar()) { passo(0.55 + k * 0.4); await respira(); }

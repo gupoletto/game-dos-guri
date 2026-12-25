@@ -15,7 +15,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo` e `historia`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza` e `historia`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
@@ -24,6 +24,12 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela) e `tesouro`.
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
+
+## Cenários
+- Cada região de `src/regioes.js` tem chão, árvores, mata baixa, miudezas, clima e frase de chegada só dela. Peça nova entra no `arv` ou no `sub` da região; se barra a passagem, também em `RAIO` ou `SOLIDOS`.
+- Não repetir: antes de reaproveitar uma peça em outra região, prefira uma variação dela em `ferramentas/modelos/natureza.py`.
+- Texturas: `uv run --script ferramentas/texturas.py` monta tudo em `public/texturas/`. A ordem das camadas precisa bater com `SOLOS` (`src/regioes.js`) e com `MAT` (`src/materiais.js`).
+- Depois de mexer no relevo, na água ou nos marcos, rode `testes/historia.test.js`.
 
 ## Vozes
 - Cada fala gravada é achada pelo texto exato e por quem fala (`src/falas.js`). Mudou o texto, a gravação antiga deixa de valer: refaça com `ferramentas/vozes/` (passos no README). Atualize também a tradução em `ferramentas/vozes/ingles.json`; `testes/vozes.test.js` confere.

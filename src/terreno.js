@@ -294,6 +294,8 @@ export const BAUS = [];
   }
   BAUS.forEach((b, i) => { Object.assign(b, colidir({ x: b.x, z: b.z }, 0.8)); b.id = i; b.r = i * 1.7; });
 }
+/** Frase de chegada das regioes, achada pelo nome. */
+export const DITOS = Object.fromEntries(Object.values(REGIOES).map((r) => [r.nome, r.dito]));
 export function nomeDoLugar(x, z) {
   if (noFundo(x)) return 'O Fundo do Poço';
   if (dentroDeCasa(x)) return 'Casa';

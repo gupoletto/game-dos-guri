@@ -109,7 +109,8 @@ Tudo isso pode mudar em *Ajustes → Controles*:
 | `src/rede.js` | Salas |
 | `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |
 | `src/voz.js`, `src/falas.js`, `src/audio.js` | Vozes gravadas, efeitos e música |
-| `src/folhagem.js`, `src/vida.js` | Copas, grama e flores; borboletas, pássaros e folhas ao vento |
+| `src/regioes.js`, `src/ruido.js` | As 20 regiões do mapa: chão, árvores, mata baixa, pedras, clima, nome e marcos de cada uma |
+| `src/folhagem.js`, `src/vida.js` | Copas, grama, flores e miudezas do chão; borboletas, pássaros e folhas ao vento |
 | `ferramentas/modelos/` | Scripts que modelam tudo no Blender e `comprimir.mjs`, que deixa os arquivos pequenos |
 | `ferramentas/vozes/` | Elenco, gravação e conferência das vozes |
 | `ferramentas/texturas.py` | Monta as texturas a partir das fotos em `arte/texturas/` |

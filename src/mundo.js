@@ -7,14 +7,15 @@ import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
 import { ajustarTom } from './imagem.js';
 import { FLORES, MIUDEZAS, cartoes, flor, miudeza, texturaFolhas, tufo } from './folhagem.js';
 import { criarObjeto, geometrias, matCapim, matCenario, matChao, matFolhas, matLuz, matLuzCenario, matVento, tempo } from './modelos.js';
+import { aliviar } from './leve.js';
 import { U, criarAgua, criarCeu, mapaDeLugar } from './materiais.js';
 import { limitar } from './regras.js';
 import { Vida } from './vida.js';
 
 export const QUALIDADES = {
-  baixa: { nome: 'Leve', longe: 85, sombra: 0, capim: 420, neve: 250, pixel: 1, luzes: 1, imagem: 0, folhas: 0, miudo: 160 },
-  media: { nome: 'Média', longe: 125, sombra: 1024, capim: 2600, neve: 600, pixel: 1.35, luzes: 2, imagem: 1, folhas: 52, miudo: 700 },
-  alta: { nome: 'Alta', longe: 185, sombra: 2048, capim: 5600, neve: 1200, pixel: 1.75, luzes: 4, imagem: 2, folhas: 95, miudo: 1500 },
+  baixa: { nome: 'Leve', longe: 85, sombra: 0, capim: 420, neve: 250, pixel: 1, luzes: 1, imagem: 0, folhas: 0, perto: 0, ralo: 0.55, miudo: 200 },
+  media: { nome: 'Média', longe: 125, sombra: 1024, capim: 2600, neve: 600, pixel: 1.35, luzes: 2, imagem: 1, folhas: 52, perto: 18, miudo: 1100 },
+  alta: { nome: 'Alta', longe: 185, sombra: 2048, capim: 5600, neve: 1200, pixel: 1.75, luzes: 4, imagem: 2, folhas: 95, perto: 50, miudo: 2400 },
 };
 const cor = (h) => new THREE.Color(h);
 const C = { grama: cor('#769a4a'), grama2: cor('#5c8a40'), mata: cor('#466c34'), terra: cor('#b08d5f'), praca: cor('#b9a484'), areia: cor('#d9c48f'), pedra: cor('#83837f'), neve: cor('#f1f6fb'), neve2: cor('#cfe1ee'), trilhaNeve: cor('#b3bfcb'), fundo: cor('#7d7a55'), cinza: cor('#4a4340'), lava: cor('#ff7a24') };
@@ -41,7 +42,7 @@ export class Mundo {
     ajustarTom(this.renderer, this.q.imagem);
     this.pontos.forEach((p, i) => { p.visible = i < this.q.luzes; });
     this.particulas.geometry.setDrawRange(0, this.q.neve);
-    this._ultimoCapim = null;
+    this._ultimoCapim = null; for (const m of this.matas || []) if (m.userData.n) m.count = Math.ceil(m.userData.n * (this.q.ralo || 1));
   }
   *montar() {
     for (let j = 0; j < 8; j++) { for (let i = 0; i < 8; i++) this._pedaco(i, j); yield 0.1 + (j / 8) * 0.5; }
@@ -51,7 +52,7 @@ export class Mundo {
       ga.setAttribute('fundo', new THREE.BufferAttribute(fundo, 1)); const a = criarAgua(ga, l.tipo); a.position.set(l.x, AGUA, l.z); a.userData.raio = L * 0.71; this.fora.add(a); return a;
     }); U.uMapa.value = mapaDeLugar((x, z) => { const n = neveEm(x, z), g = regiaoEm(x, z, 0); return [n, (1 - n) * (REGIOES[g.a].musgo * g.k + REGIOES[g.b].musgo * (1 - g.k)) * (1 - cinzaEm(x, z))]; });
     yield 0.65;
-    this._natureza(); yield 0.85;
+    this._natureza(); this.definirQualidade(Object.keys(QUALIDADES).find((k) => QUALIDADES[k] === this.q)); yield 0.85;
     this.predios = CONSTRUCOES.map((c) => {
       const o = criarObjeto(c.peca); o.position.set(c.x, altura(c.x, c.z), c.z); o.rotation.y = c.r || 0; o.scale.setScalar(c.esc || 1); this.fora.add(o); return o;
     }); this.porId = new Map(CONSTRUCOES.map((c, i) => [c.id, this.predios[i]]).filter(([k]) => k));
@@ -84,13 +85,14 @@ export class Mundo {
     const geo = new Map(), o = new THREE.Object3D(); this.matas = []; matFolhas.map = texturaFolhas();
     for (const [k, lista] of grupos) {
       const peca = k.split('|')[0];
-      if (!geo.has(peca)) geo.set(peca, { ...geometrias([{ peca }]), folhas: /arvore|arbusto/.test(peca) ? cartoes(peca) : null });
+      if (!geo.has(peca)) { const q = geometrias([{ peca }]), cheia = q.fosco; if (cheia) { q.fosco = aliviar(cheia, 0.5, 0.03); q.longe = aliviar(cheia, /bambu|cristal|palmeira|buriti/.test(peca) ? 0.38 : 0.22, 0.12); } geo.set(peca, { ...q, folhas: /arvore|arbusto/.test(peca) ? cartoes(peca) : null }); }
       const g = geo.get(peca), verde = /arvore|arbusto|samambaia|junco|girassol|planta_|bamb|palmeira|buriti|bananeira|vitoria/.test(peca) && !/cristal|congelada|curvada/.test(peca), miudo = MIUDO.test(peca) || lista[0].miudo;
       for (const [geom, mat] of [[g.fosco, verde ? matVento : matCenario], [g.luz, matLuz], [g.folhas, matFolhas]]) if (geom) {
         const im = new THREE.InstancedMesh(geom, mat, lista.length);
         lista.forEach((n, i) => { o.position.set(n.x, n.y, n.z); o.rotation.set(n.tomba || 0, n.rot, (n.tomba || 0) * 0.7); o.scale.set(n.esc, n.esc * (n.alto || 1), n.esc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-        im.castShadow = mat !== matLuz && mat !== matFolhas; im.receiveShadow = mat !== matLuz; im.computeBoundingSphere(); im.userData.folhas = mat === matFolhas; im.userData.miudo = miudo; if (miudo && peca !== 'canteiro') im.castShadow = false;
+        im.castShadow = mat !== matLuz && mat !== matFolhas; im.receiveShadow = mat !== matLuz; im.computeBoundingSphere(); im.userData.folhas = mat === matFolhas; im.userData.miudo = miudo; im.userData.n = lista[0].miudo ? lista.length : 0; if (miudo && peca !== 'canteiro') im.castShadow = false;
         im.matrixAutoUpdate = false; this.fora.add(im); this.matas.push(im);
+        if (geom === g.fosco && g.longe !== geom && !miudo) { const l = new THREE.InstancedMesh(g.longe, mat, 0); l.instanceMatrix = im.instanceMatrix; l.count = lista.length; l.boundingSphere = im.boundingSphere; l.castShadow = im.castShadow; l.receiveShadow = true; l.matrixAutoUpdate = l.visible = false; im.userData.longe = l; this.fora.add(l); }
       }
     }
   }
@@ -98,7 +100,7 @@ export class Mundo {
   _perto() {
     const cria = (peca, n, mat) => { const g = geometrias([{ peca }]); return [[g.fosco, mat], [g.luz, matLuz]].filter(([x]) => x).map(([geom, m]) => solto(geom, m, n)); };
     const solto = (geom, m, n, cores) => { const im = new THREE.InstancedMesh(geom, m, n); im.frustumCulled = false; im.count = 0; im.receiveShadow = m !== matLuz; if (cores) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.fora.add(im); return im; };
-    this.capim = solto(tufo(), matCapim, 5600, true); this.flores = FLORES.map((_, i) => solto(flor(i), matVento, 90)); this.miudezas = Object.fromEntries(MIUDEZAS.map((t) => { const m = solto(miudeza(t), /seixo|caco|galho|pinha/.test(t) ? matCenario : matCapim, 420, true); m.userData.max = 420; return [t, m]; }));
+    this.capim = solto(tufo(), matCapim, 5600, true); this.flores = FLORES.map((_, i) => solto(flor(i), matVento, 90)); this.miudezas = Object.fromEntries(MIUDEZAS.map((t) => { const m = solto(miudeza(t), /seixo|caco|galho|pinha/.test(t) ? matCenario : matCapim, 1000, true); m.userData.max = 1000; return [t, m]; }));
     this.ervas = {};
     for (const t of ['erva_vida', 'erva_mana', 'erva_vento', 'erva_gelida', 'cogumelo', 'erva_fogo', 'raiz_tita', 'minerio']) this.ervas[t] = cria(t, 60, t === 'minerio' ? matCenario : matVento);
   }
@@ -114,8 +116,8 @@ export class Mundo {
       const y = altura(x, z); if (y < AGUA + 0.12 || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio) continue; const trilha = distEstrada(x, z); if (trilha < 1.7) continue;
       const g = regiaoEm(x, z, neve), s3 = ruido(i * 5.9 + 40, j * 6.7 + 11), R = REGIOES[s3 < g.k ? g.a : g.b], some = Math.min(1, (alcance - d) / 5) * Math.min(1, (trilha - 1.5) / 1.2) * Math.min(1, (dc - 11.5) / 4);
       // miudezas do lugar: folhas caidas, pinhas, seixos, lascas de gelo
-      const s4 = ruido(i * 9.7 + 7, j * 4.3 + 70); if (R.chao && soltos < teto && s4 > 0.62 - moita * 0.22 - (R.espalha ?? (neve > 0.5 ? -0.1 : 0)) && some > 0.35) {
-        const m = sortear(R.chao, (s4 * 17.3 + s3 * 5.1) % 1), im = MI[m[0]]; if (nm[m[0]] < im.userData.max) { const e = (m[0] === 'caco' ? 0.45 + s * s * 1.9 : 0.7 + s * 0.75) * Math.min(1, some * 1.4), chato = m[0] === 'folhas'; o.position.set(x + (s3 - 0.5) * cel, 0, z + (s4 - 0.5) * cel); o.position.y = altura(o.position.x, o.position.z) + (chato ? 0.015 : -0.01); if (chato) inclinar(o, s4 * 40); else o.rotation.set(0, s4 * 40, 0); o.scale.setScalar(e); o.updateMatrix(); im.setMatrixAt(nm[m[0]], o.matrix); im.setColorAt(nm[m[0]]++, cor.set(m[2]).multiplyScalar(0.8 + s2 * 0.45)); soltos++; }
+      const s4 = ruido(i * 9.7 + 7, j * 4.3 + 70), pertinho = Math.min(some, (alcance * 0.66 - d) / 3); if (R.chao && soltos < teto && pertinho > 0.1 && s4 > 0.62 - moita * 0.22 - (R.espalha ?? (neve > 0.5 ? moita * 0.36 - 0.36 : 0))) {
+        const m = sortear(R.chao, (s4 * 17.3 + s3 * 5.1) % 1), im = MI[m[0]]; if (nm[m[0]] < im.userData.max) { const e = (m[0] === 'caco' ? 0.45 + s * s * 1.9 : 0.7 + s * 0.75) * pertinho, chato = m[0] === 'folhas'; o.position.set(x + (s3 - 0.5) * cel, 0, z + (s4 - 0.5) * cel); o.position.y = altura(o.position.x, o.position.z) + (chato ? 0.015 : -0.01); if (chato) inclinar(o, s4 * 40); else o.rotation.set(0, s4 * 40, 0); o.scale.setScalar(e); o.updateMatrix(); im.setMatrixAt(nm[m[0]], o.matrix); im.setColorAt(nm[m[0]]++, cor.set(m[2]).multiplyScalar(0.8 + s2 * 0.45)); soltos++; }
       }
       if (neve > 0.4 || !R.capim || y < AGUA + (g.a === 'brejo' ? 0.25 : 0.75)) continue; const [quanto, alt, tom] = R.capim; if (s < 0.52 - moita * 0.7 || s4 * 0.9 > quanto) continue;
       const alto = (0.55 + s * 0.45 + moita * 0.75) * some * alt; if (alto < 0.2) continue;
@@ -238,7 +240,7 @@ export class Mundo {
     const u = this.uNeve; u.centro.value.copy(camera.position); u.centro.value.y = p.y + 2; u.neve.value = neve > 0.05 ? neve : 0; u.noite.value = Math.max(noite, this.ar.poros * 0.75); u.sopro.value = (u.sopro.value + dt * this.ar.sopro * 0.22) % 100; u.vento.value = this.ar.sopro; u.brasa.value = brasa > 0.1 ? brasa : 0; u.escala.value = alturaTela;
     this._atualizarPerto(p); this.vida?.atualizar(dt, p, noite, neve, brasa, this.q.imagem, this.regiao); for (const a of this.aguas) a.visible = Math.hypot(a.position.x - p.x, a.position.z - p.z) < longe + a.userData.raio;
     for (const o of this.predios) o.visible = Math.hypot(o.position.x - p.x, o.position.z - p.z) < longe;
-    for (const m of this.matas) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < (m.userData.folhas ? this.q.folhas : m.userData.miudo ? longe * 0.42 : longe); }
+    for (const m of this.matas) { const s = m.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius, u = m.userData; m.visible = d < (u.folhas ? this.q.folhas : u.miudo ? longe * 0.42 : longe); if (u.longe) { const l = m.visible && d > this.q.perto; u.longe.visible = l; if (l) m.visible = false; } }
     U.uHeroi.value.set(p.x, p.y, p.z);
   }
 }
@@ -261,7 +263,7 @@ export function corBase(c, x, z, y) {
   return c;
 }
 /** Manchas de neve sobre a areia preta. */
-const neveSolta = (id, k, x, z) => (REGIOES[id].neveNoChao || 0) && suave(0.52, 0.66, ruido(x * 0.075 + 5, z * 0.075) + (k < 0.75 ? 0.15 : 0));
+const neveSolta = (id, k, x, z) => (REGIOES[id].neveNoChao || 0) && suave(0.5, 0.64, ruido(x * 0.034 + 5, z * 0.034) * 0.62 + ruido(x * 0.09, z * 0.09 + 7) * 0.38 + (0.9 - k) * 0.25);
 /** Pesos das oito camadas de chao das regioes (a ordem esta em SOLOS), de 0 a 255. */
 export function soloDe(a, b, i, x, z) {
   const neve = neveEm(x, z); _s.fill(0); const soma = (g, q) => { for (const [id, k] of [[g.a, g.k], [g.b, 1 - g.k]]) { const l = REGIOES[id].solo; for (const t in l) _s[SOLOS.indexOf(t)] += l[t] * k * q; } };
@@ -286,6 +288,7 @@ export function corDoChao(c, x, z, y, ny = 1) {
 const _p = [0, 0, 0, 0];
 const _n = new THREE.Color();
 
+const MAPA_AGUA = [cor('#4f9fc4'), cor('#5fb0d8'), cor('#6b7447')];
 const NO_MAPA = { arvore_pinheiro: '#2f5f3c', arvore_pinheiro2: '#2f5f3c', arvore_pinheiro3: '#3d6236', arvore_pinheiro_neve: '#5d8a80', arvore_pinheiro_neve2: '#5d8a80', arvore_pinheiro_neve3: '#6a9488', arvore_sombria: '#23503a', arvore_sombria2: '#1f4632', arvore_outono: '#d9822e', arvore_outono2: '#b5432c', arvore_ouro: '#dcb03a', arvore_ipe: '#f2c627', arvore_ipe_rosa: '#ec86b6', arvore_ipe_roxo: '#ad74d8', arvore_cristal: '#a98be8', cristal_torre: '#8fd8e0', cristal_lilas: '#b79cf2', bambu: '#93a94a', bambu2: '#93a94a', palmeira: '#5b9a3b', palmeira2: '#4c8a36', bananeira: '#67a63f', arvore_cerrado: '#8f9c3f', arvore_cerrado2: '#a39a3f', arvore_gigante: '#2b6034', arvore_gigante2: '#336a38', arvore_congelada: '#9cc4d8', arvore_curvada: '#8a96a0', serac: '#6fb8e0', serac_muro: '#6fb8e0', bloco_gelo: '#a4d6ee', iceberg_pico: '#ffffff', iceberg_mesa: '#ffffff', iceberg_arco: '#ffffff', iceberg_liso: '#8ecbea', espinho_gelo: '#6f9ccc', coluna_basalto: '#343842', diamante: '#8fdcd8', penitentes: '#ffffff', hoodoo_neve: '#e9eef4' };
 /** Mapa visto de cima, usado no minimapa e no mapa grande. 1 pixel = 2 metros. */
 export function desenharMapa() {
@@ -293,7 +296,7 @@ export function desenharMapa() {
   const g = cv.getContext('2d'), img = g.createImageData(T, T), c = new THREE.Color();
   for (let j = 0; j < T; j++) for (let i = 0; i < T; i++) {
     const x = i * 2 - 420 + 1, z = j * 2 - 420 + 1, y = altura(x, z), luz = 1 + limitar((altura(x - 2, z - 2) - y) * -0.12, -0.3, 0.3), k = (j * T + i) * 4;
-    if (y < AGUA) c.set('#4f9fc4'); else { corDoChao(c, x, z, y); c.multiplyScalar(luz); }
+    const fundo = limitar((AGUA - y) / 4, 0, 1); if (y < AGUA && !dentroDeCasa(x)) c.copy(MAPA_AGUA[z < -150 ? 1 : Math.hypot(x - BREJO.x, z - BREJO.z) < BREJO.raio + 24 ? 2 : 0]).multiplyScalar(1 - fundo * 0.45); else { corDoChao(c, x, z, y); c.multiplyScalar(luz); }
     img.data[k] = 255 * c.r ** 0.4545; img.data[k + 1] = 255 * c.g ** 0.4545; img.data[k + 2] = 255 * c.b ** 0.4545; img.data[k + 3] = 255;
   }
   g.putImageData(img, 0, 0);
