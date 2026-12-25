@@ -57,11 +57,11 @@ export class Cena {
   tecla(cod) { if (this.pede) return; const m = /^(?:Digit|Numpad)([1-9])$/.exec(cod); if (m && this.opcoes) return this.escolher(+m[1] - 1); if (cod === 'Escape') return this.pular(); if (this.opcoes) { if (cod === 'ArrowDown' || cod === 'ArrowUp' || cod === 'KeyS' || cod === 'KeyW') { const b = [...this.el.querySelectorAll('ol button:not(:disabled)')], k = b.indexOf(document.activeElement); b[(k + (cod === 'ArrowDown' || cod === 'KeyS' ? 1 : -1) + b.length) % b.length]?.focus(); } else if (cod === 'KeyF' && this.opcoes.length === 1) this.escolher(0); return; } if (['Space', 'Enter', 'KeyF', 'KeyE'].includes(cod)) this.tocarTela(); }
   _escreve() { const t = this.texto, k = Math.floor(this.k); this.q('.dizer p').innerHTML = `${esc(t.slice(0, k))}<span>${esc(t.slice(k))}</span>`; if (k >= t.length) this.el.classList.add('pronta'); }
   _acabar() {
-    const a = this.ativa; this.ativa = null; this.el.hidden = true; this.pede = false; document.body.classList.remove('em-cena'); this.j.eu.invul = Math.max(this.j.eu.invul, this.j.t + 1.5); this.j.cam.y = this.j.eu.y; a.fim?.(a.c.saiu);
+    const a = this.ativa; this.ativa = null; this.el.hidden = true; this.pede = false; this.j.eu.b.grupo.visible = true; document.body.classList.remove('em-cena'); this.j.eu.invul = Math.max(this.j.eu.invul, this.j.t + 1.5); this.j.cam.y = this.j.eu.y; a.fim?.(a.c.saiu);
     if (!this.ativa && this.fila.length) { const [t, o] = this.fila.shift(); this.tocar(t, o); }
   }
   /** Fecha sem terminar (saiu do jogo, caiu). */
-  cancelar() { this.voz?.parar(); this.voz = null; this.ativa = null; this.fila = []; this.el.hidden = true; this.pede = false; this.opcoes = null; document.body.classList.remove('em-cena'); }
+  cancelar() { this.voz?.parar(); this.voz = null; this.ativa = null; this.fila = []; this.el.hidden = true; this.pede = false; this.opcoes = null; if (this.j.eu?.b) this.j.eu.b.grupo.visible = true; document.body.classList.remove('em-cena'); }
   quadro(real) {
     const a = this.ativa; if (!a || this.opcoes || this.pede || !this.texto) return; if (config.sozinho && this.k >= this.texto.length && (!this.voz || this.voz.fim)) { this.espera += real; if (this.espera > (this.voz ? 0.55 : 1 + this.texto.length * 0.028)) return this._proximo(); }
     if (this.k < this.texto.length) { const antes = Math.floor(this.k), c = this.texto[antes]; this.k += real * LETRAS * this.ritmo * (/[.!?…]/.test(c) ? 0.16 : c === ',' ? 0.35 : 1); if (Math.floor(this.k) !== antes) { this._escreve(); if (!this.voz && ++this.som % 3 === 0 && a.fala.q && /\S/.test(c)) murmurio(a.fala.q === 'eu' ? 1.05 / Math.sqrt(this.j.heroi.aparencia.altura || 1) : PESSOAS[a.fala.q]?.voz || 1); } }
@@ -77,5 +77,7 @@ export class Cena {
     if (outro) { ang = atan2(outro.x - alvo.x, outro.z - alvo.z) + 0.46 * this.giro * (alvo === e ? -1 : 1); d = f ? 2.75 : 3.7; } else { ang = e.r + 0.5 + (j.t - a.t0) * 0.05; d = 3.6; }
     const retratoTela = innerHeight > innerWidth ? 1.25 : 1; d *= retratoTela; _a.set(alvo.x + sin(ang) * d, Math.max(y + 1.28 * h, altura(alvo.x + sin(ang) * d, alvo.z + cos(ang) * d) + 0.5), alvo.z + cos(ang) * d); _b.set(alvo.x, y + (alvo.alto === undefined && !outro ? 0.72 : 0.84 * h), alvo.z);
     const k = this.olho && !a.novo ? 1 : 1 - exp(-dt * 5); if (!a.novo) { a.novo = true; this.olho = _b.clone(); cam.position.copy(_a); } cam.position.lerp(_a, min(1, k)); this.olho.lerp(_b, min(1, k * 1.4)); cam.lookAt(this.olho); cam.updateMatrixWorld();
+    // o heroi colado na camera taparia a tela com o braco: some enquanto o outro fala
+    e.b.grupo.visible = alvo === e || hypot(cam.position.x - e.x, cam.position.z - e.z) > 1.8;
   }
 }
