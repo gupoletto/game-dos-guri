@@ -40,7 +40,7 @@ Abra o endereço que aparecer. No celular, use o endereço "Network" com o apare
 
 ## Publicar na Vercel (grátis)
 
-O `vercel.json` já traz a configuração. Escolha um dos dois jeitos, sempre no plano Hobby.
+O jogo já está no ar e ligado a este repositório: tudo que entra na branch principal é publicado sozinho em cerca de um minuto. Para publicar uma cópia sua, escolha um dos dois jeitos, sempre no plano Hobby. O `vercel.json` já traz a configuração.
 
 **Pelo site**, que publica sozinho a cada mudança no GitHub:
 
