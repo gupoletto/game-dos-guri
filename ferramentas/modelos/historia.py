@@ -12,7 +12,7 @@ k = Kit({
     "metal": "#9aa3ae", "ouro": "#e3b341", "tecido": "#a83a44", "tecido2": "#efe3c8", "terra": "#6b4c33", "vermelho": "#cf3b3b",
     "azul": "#4d7fd6", "roxo": "#8f56c9", "amarelo": "#f2cb4a", "preto": "#26242b", "brilho": "#ffb347", "fogo": "#ff7a24",
     "pelo": "#f4efe4", "pelo2": "#d9c7a8", "escuro": "#1c1a22", "osso": "#efe6cf", "boca": "#8f2f35", "escama": "#3b2230", "escama2": "#7a2c22",
-})
+}, 1.4)
 C, S, PI = math.cos, math.sin, math.pi
 
 

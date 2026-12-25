@@ -8,5 +8,6 @@ __pycache__/
 # Fotos de referencia: nunca vao para o repositorio (ele e publico)
 /fotos/
 *.jpg
+!/arte/texturas/polyhaven/*.jpg
 *.jpeg
 *.heic

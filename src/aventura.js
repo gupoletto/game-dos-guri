@@ -14,7 +14,7 @@ import { MISSOES, LISTA, acontecer, alvosDe, andamento, assuntos, ativas, avanca
 import { criarObjeto } from './modelos.js';
 import { Boneco } from './personagem.js';
 import { xpPara } from './regras.js';
-import { altura, colidir, dentroDeCasa, mover } from './terreno.js';
+import { altura, colidir, dentroDeCasa, mover, rampaDe } from './terreno.js';
 
 const { sin, cos, atan2, hypot, min, max, PI, random } = Math, dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const gira = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
@@ -92,10 +92,12 @@ export class Aventura {
       else if (n.casa && dist(n, n.casa) > 0.25) { vel = 3.2; alvo = atan2(n.casa.x - n.x, n.casa.z - n.z); n.x += sin(alvo) * vel * dt; n.z += cos(alvo) * vel * dt; colidir(n, 0.3); if (dist(n, n.casa) < 0.6) { n.x = n.casa.x; n.z = n.casa.z; } }
       else if (d < 7 && !n.deitado) alvo = atan2(e.x - n.x, e.z - n.z);
       n.r = gira(n.r, alvo, dt * 5); n.y = noFundo(n.x) ? 0 : altura(n.x, n.z); const g = n.b.grupo; g.position.set(n.x, n.y + (n.deitado || 0) + (n.p.fantasma ? 0.12 + sin(j.t * 1.6) * 0.06 : 0), n.z); g.rotation.set(n.deitado ? -PI / 2 : 0, n.r, 0, 'YXZ'); g.scale.setScalar(n.escala || 1);
-      n.b.animar(dt, { vel, emote: vel ? null : n.festa > j.t ? n.gesto || 'acenar' : n.id === 'grubnaldo' && d < 14 ? 'dancar' : null }); if (n.p.fantasma && j._q % 6 === 0) j.ef.jato({ x: n.x, y: n.y + 0.5, z: n.z, n: 1, cor: n.p.fantasma, vel: 0.4, vida: 1.1, tam: 0.12, grav: -0.7, espalha: 0.4 });
+      const vira = atan2(e.x - n.x, e.z - n.z) - n.r, fala = j.palco.falaDe(n.id) || (n.fala && n.fala.ate > j.t && !j.palco.ativa); n.b.animar(dt, { vel, falando: fala, fala: j.palco.volume(n.id) || (n.fala?.som ? n.fala.som() : 0), olha: d < 9 && !n.deitado && Math.abs(atan2(sin(vira), cos(vira))) < 1.8 ? [atan2(sin(vira), cos(vira)), (n.p.animal ? 0 : -(e.y - n.y) / Math.max(1, d))] : null, rampa: n.deitado || noFundo(n.x) ? null : rampaDe(n.x, n.z, n.r), emote: vel ? null : n.festa > j.t ? n.gesto || 'acenar' : n.id === 'grubnaldo' && d < 14 ? 'dancar' : null }); if (n.p.fantasma && j._q % 6 === 0) j.ef.jato({ x: n.x, y: n.y + 0.5, z: n.z, n: 1, cor: n.p.fantasma, vel: 0.4, vida: 1.1, tam: 0.12, grav: -0.7, espalha: 0.4 });
       if (d < 7 && !n.perto) { n.perto = true; if (!this.h.achados.includes(`p_${n.id}`)) { this.h.achados.push(`p_${n.id}`); j.ui.marcar(); } if (n.falou < j.t - 45 && !j.palco.ativa && !dentroDeCasa(e.x)) { n.festa = j.t + 2; n.gesto = 'acenar'; this._papo(n); } } else if (d > 11) n.perto = false;
     }
   }
+  /** Pessoa mais perto, para o heroi virar a cabeca. */
+  maisPerto(p, raio) { let m = null, r = raio; for (const n of this.gente) if (n.b && n.aqui) { const d = dist(n, p); if (d < r) { r = d; m = n; } } return m; }
   _papo(n) { const t = papoDe(n.id, capitulo(this.h)); n.falou = this.j.t; if (t) n.fala = { t, ate: this.j.t + 3.5 + t.length * 0.05 }; }
   /** Simbolo em cima da cabeca: exclamacao para missao nova, interrogacao para entrega. */
   sinal(n) {

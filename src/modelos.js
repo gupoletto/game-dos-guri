@@ -1,23 +1,31 @@
 // Carrega os GLB e monta geometrias coloridas a partir das pecas.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carregarTexturas, dadosDoMaterial, matCenario, matLuz, matLuzCenario } from './materiais.js';
 
-export { matCenario, matChao, matFosco, matLuz, matLuzCenario, matVento, recorte, tempo } from './materiais.js';
+export { matCapim, matCenario, matChao, matFolhas, matFosco, matLuz, matLuzCenario, matVento, recorte, tempo } from './materiais.js';
 
 const pecas = new Map();   // nome -> [{ geo, material, cor }]
 export const temPeca = (nome) => pecas.has(nome);
+export const partesDe = (nome) => pecas.get(nome);
 
+/** Os arquivos vem compactados: volta para numeros comuns, ja na medida certa. */
+function abrir(o) {
+  const g = o.geometry, solto = (a, n) => { const v = new Float32Array(a.count * n); for (let i = 0; i < a.count; i++) for (let k = 0; k < n; k++) v[i * n + k] = a.getComponent(i, k); return new THREE.BufferAttribute(v, n); };
+  for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3]]) if (g.attributes[k]) g.setAttribute(k, solto(g.attributes[k], n));
+  o.updateWorldMatrix(true, false); g.applyMatrix4(o.matrixWorld); return g;
+}
 export async function carregarModelos(aoAvancar, ladoTextura = 512) {
   const arquivos = ['personagens', 'criaturas', 'mundo', 'historia'];
   let prontos = 0;
   const passo = () => aoAvancar?.(++prontos / (arquivos.length + 1));
   await Promise.all([carregarTexturas(ladoTextura).then(passo), ...arquivos.map(async (a) => {
-    const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}modelos/${a}.glb`);
+    const { scene } = await new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}modelos/${a}.glb`);
     for (const filho of scene.children) {
       const partes = [];
-      filho.traverse((o) => { if (o.isMesh) partes.push({ geo: o.geometry, material: o.material.name, cor: o.material.color }); });
+      filho.traverse((o) => { if (o.isMesh) partes.push({ geo: abrir(o), material: o.material.name, cor: o.material.color }); });
       pecas.set(filho.name, partes);
     }
     passo();

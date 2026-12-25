@@ -1,0 +1,25 @@
+// Junta todas as falas do jogo, uma por linha de dialogo, para gerar as vozes.
+// Uso: node ferramentas/vozes/falas.mjs saida.json
+import { writeFileSync } from 'node:fs';
+import { ler } from '../../src/conversa.js';
+import { chaveDaFala } from '../../src/falas.js';
+import * as estranhos from '../../src/historia/estranhos.js';
+import { PAPO } from '../../src/historia/papo.js';
+import { PESSOAS } from '../../src/historia/pessoas.js';
+import * as principal from '../../src/historia/principal.js';
+import * as tesouros from '../../src/historia/tesouros.js';
+
+const falas = new Map();
+const por = (q, t, de) => { const k = chaveDaFala(q, t); if (/\p{L}/u.test(t) && !falas.has(k)) falas.set(k, { k, q: q || 'narrador', t, de }); };
+const blocos = (l, de) => { for (const n of l) { if (n.op) for (const o of n.op) { por('eu', o.t, de); blocos(o.corpo, de); } else if (n.t) por(n.q, n.t, de); } };
+const andar = (o, de) => {
+  if (typeof o === 'string') { if (!/^\s*(\[[^\]]*\]\s*)?\w*: /m.test(o) || !o.includes('\n')) return; try { const l = ler(o); if (l.every((n) => n.op || n.pede || !n.q || n.q === 'eu' || PESSOAS[n.q])) blocos(l, de); } catch { /* nao e conversa */ } return; }
+  if (Array.isArray(o)) return o.forEach((x) => andar(x, de)); if (o && typeof o === 'object') for (const v of Object.values(o)) andar(v, o.id || de);
+};
+for (const m of [principal, estranhos, tesouros]) andar({ ...m }, '');
+for (const [q, p] of Object.entries(PAPO)) for (const l of Object.values(p)) for (const t of l) por(q, t, 'papo');
+const lista = [...falas.values()];
+if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(lista, null, 1));
+const c = {}; for (const f of lista) { const x = (c[f.q] ||= [0, 0]); x[0]++; x[1] += f.t.split(/\s+/).length; }
+console.log(lista.length, 'falas', lista.reduce((a, f) => a + f.t.split(/\s+/).length, 0), 'palavras');
+console.log(Object.entries(c).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, w]]) => `${k} ${n}/${w}`).join('  '));

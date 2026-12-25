@@ -47,30 +47,48 @@ export const GOLPES = {
 Object.assign(GOLPES, { corte: GOLPES.h, corte2: GOLPES.salto, estoque: GOLPES.est, arco: GOLPES.tiro });
 
 const JUNTA = { bD: 'bracoD', bE: 'bracoE', aD: 'antebracoD', aE: 'antebracoE', mD: 'maoD', mE: 'maoE', pD: 'coxaD', pE: 'coxaE', kD: 'canelaD', kE: 'canelaE', t: 'tronco', q: 'quadril', c: 'cabeca' };
-// Pre-calcula uma trilha por junta: [[tempo, valor, chicote], ...]
+// Gestos de quem esta parado. Rodam devagar, por cima da respiracao.
+const calmo = (k, dura) => G(1, k, { avanca: 0, dura });
+Object.assign(GOLPES, {
+  cocar: calmo([[0, {}], [0.25, { bE: [-2.5, 0, 0.15], aE: [-1.9, 0, -0.35], c: [0.12, 0.1, -0.16], t: [0.03, 0.08, 0.04] }], [0.38, { bE: [-2.55, 0, 0.05], aE: [-2.05, 0, -0.5], c: [0.14, 0.1, -0.2] }], [0.5, { bE: [-2.45, 0, 0.2], aE: [-1.85, 0, -0.3], c: [0.1, 0.1, -0.14] }], [0.62, { bE: [-2.55, 0, 0.05], aE: [-2.05, 0, -0.5], c: [0.14, 0.05, -0.2] }], [1, { bE: [0, 0, 0.1], aE: [-0.3, 0, 0], c: [0, 0, 0], t: [0, 0, 0] }]], 2.8),
+  espreguicar: calmo([[0, {}], [0.3, { bD: [-2.6, 0, -0.5], bE: [-2.6, 0, 0.5], aD: [-1.2, 0, 0], aE: [-1.2, 0, 0], t: [-0.12, 0, 0], c: [-0.2, 0, 0] }], [0.55, { bD: [-3.0, 0, -0.35], bE: [-3.0, 0, 0.35], aD: [-0.25, 0, 0], aE: [-0.25, 0, 0], t: [-0.24, 0.05, 0.06], c: [-0.32, 0, 0.05] }], [0.7, { bD: [-3.0, 0, -0.45], bE: [-3.0, 0, 0.45], aD: [-0.2, 0, 0], aE: [-0.2, 0, 0], t: [-0.24, -0.05, -0.06], c: [-0.3, 0, -0.05] }], [1, { bD: [0, 0, -0.1], bE: [0, 0, 0.1], aD: [-0.3, 0, 0], aE: [-0.3, 0, 0], t: [0, 0, 0], c: [0, 0, 0] }]], 3.2),
+  olhar: calmo([[0, {}], [0.2, { c: [-0.05, 0.75, 0.05], t: [0, 0.22, 0] }], [0.42, { c: [-0.08, 0.8, 0.05], t: [0, 0.25, 0] }], [0.65, { c: [-0.02, -0.75, -0.05], t: [0, -0.22, 0] }], [0.82, { c: [-0.05, -0.8, -0.05], t: [0, -0.24, 0] }], [1, { c: [0, 0, 0], t: [0, 0, 0] }]], 4.2),
+  bracos: calmo([[0, {}], [0.16, { bD: [-0.75, 0, 0.45], bE: [-0.7, 0, -0.45], aD: [-1.75, 0, 0.6], aE: [-1.6, 0, -0.6], t: [-0.05, 0, 0] }], [0.5, { bD: [-0.75, 0, 0.45], bE: [-0.7, 0, -0.45], aD: [-1.78, 0, 0.6], aE: [-1.62, 0, -0.6], c: [0.02, 0.25, 0], t: [-0.06, 0.05, 0.02] }], [0.84, { bD: [-0.75, 0, 0.45], bE: [-0.7, 0, -0.45], aD: [-1.75, 0, 0.6], aE: [-1.6, 0, -0.6], c: [0, -0.2, 0], t: [-0.05, 0, 0] }], [1, { bD: [0, 0, -0.1], bE: [0, 0, 0.1], aD: [-0.3, 0, 0], aE: [-0.3, 0, 0], c: [0, 0, 0] }]], 5.5),
+});
+// O quadril puxa, a mao chega por ultimo: e o atraso entre as juntas que da peso ao golpe.
+const ATRASO = { q: 0.03, t: 0.018, c: -0.012, aD: -0.012, aE: -0.012, mD: -0.026, mE: -0.026 };
+// Pre-calcula uma trilha por junta: [[tempo, valor, chicote, inclinacao], ...]
 for (const g of new Set(Object.values(GOLPES))) {
   g.trilhas = {};
-  for (const [t, pose, rapido] of g.k) for (const k in pose) (g.trilhas[k] ||= []).push([t, pose[k], rapido]);
+  for (const [t, pose, rapido] of g.k) for (const k in pose) (g.trilhas[k] ||= []).push([t, [].concat(pose[k]), rapido]);
+  for (const tr of Object.values(g.trilhas)) tr.forEach((q, n) => {
+    const a = tr[n - 1], b = tr[n + 1];
+    q[3] = q[1].map((v, i) => { if (!a || !b || q[2] || b[2]) return 0; const s0 = (v - a[1][i]) / (q[0] - a[0] || 1), s1 = (b[1][i] - v) / (b[0] - q[0] || 1); return s0 * s1 <= 0 ? 0 : (2 * s0 * s1) / (s0 + s1); });
+  });
 }
-const amostra = (tr, t, i) => {
-  let a = tr[0]; const v = (x) => (i === undefined ? x[1] : x[1][i]);
-  if (t <= a[0]) return v(a);
+/** Curva que passa pelas poses sem parar em cada uma e nunca passa do ponto. */
+const amostra = (tr, t, i = 0) => {
+  let a = tr[0]; if (t <= a[0]) return a[1][i];
   for (let n = 1; n < tr.length; n++) {
     const b = tr[n];
-    if (t <= b[0]) { let k = (t - a[0]) / (b[0] - a[0] || 1); k = b[2] ? 1 - (1 - k) ** 2.6 : k * k * (3 - 2 * k); return v(a) + (v(b) - v(a)) * k; }
+    if (t <= b[0]) {
+      const L = b[0] - a[0] || 1, k = (t - a[0]) / L, va = a[1][i], vb = b[1][i]; if (b[2]) return va + (vb - va) * (1 - (1 - k) ** 2.6);
+      const k2 = k * k, k3 = k2 * k; return (2 * k3 - 3 * k2 + 1) * va + (k3 - 2 * k2 + k) * L * a[3][i] + (3 * k2 - 2 * k3) * vb + (k3 - k2) * L * b[3][i];
+    }
     a = b;
   }
-  return v(a);
+  return a[1][i];
 };
-/** Mistura o golpe por cima da pose de andar. `duas` faz a mao esquerda acompanhar a direita. */
-export function aplicarGolpe(b, nome, t, duas) {
-  const g = GOLPES[nome]; if (!g) return;
-  const w = Math.min(1, t / 0.1, nome === 'carregar' || nome === 'mirar' ? 1 : (1 - t) / 0.2), tr = g.trilhas, j = b.j;
+/** Mistura o golpe por cima da pose de andar. `duas` faz a mao esquerda acompanhar a direita. Devolve o peso do golpe e a altura do salto. */
+export function aplicarGolpe(b, nome, t, duas, suave = 0.1) {
+  const g = GOLPES[nome]; if (!g) return null;
+  let w = Math.min(1, t / suave, nome === 'carregar' || nome === 'mirar' ? 1 : (1 - t) / (suave * 2)), salto = 0; w = w * w * (3 - 2 * w); const tr = g.trilhas, j = b.j;
   for (const k in tr) {
-    if (k === 'y') b.corpo.position.y += amostra(tr.y, t) * w;
+    if (k === 'y') salto = amostra(tr.y, t) * w;
     else if (k === 'z') b.corpo.position.z += amostra(tr.z, t) * w;
     else if (k === 'g') b.corpo.rotation.y += amostra(tr.g, t);
-    else if (JUNTA[k]) { const r = j[JUNTA[k]].rotation; r.set(r.x + (amostra(tr[k], t, 0) - r.x) * w, r.y + (amostra(tr[k], t, 1) - r.y) * w, r.z + (amostra(tr[k], t, 2) - r.z) * w); }
+    else if (JUNTA[k]) { const r = j[JUNTA[k]].rotation, u = Math.max(0, Math.min(1, t + (ATRASO[k] || 0))); r.set(r.x + (amostra(tr[k], u, 0) - r.x) * w, r.y + (amostra(tr[k], u, 1) - r.y) * w, r.z + (amostra(tr[k], u, 2) - r.z) * w); }
   }
   if (duas && !tr.aE && tr.bD) { const z = amostra(tr.bD, t, 2), r = j.bracoE.rotation; r.set(r.x + (amostra(tr.bD, t, 0) - 0.1 - r.x) * w, 0, r.z + (z * 0.8 - 0.42 - r.z) * w); if (tr.aD) j.antebracoE.rotation.x += (amostra(tr.aD, t, 0) - 0.15 - j.antebracoE.rotation.x) * w; }
+  return { w, salto, pernas: !!(tr.pD || tr.pE) };
 }

@@ -35,31 +35,37 @@ export class Criatura {
     this.fase = Math.random() * 6; this.t = Math.random() * 9; this.vel = 0;
   }
   animar(dt, s) {
-    const { sin, cos, abs, min, PI } = Math;
-    this.t += dt; this.vel += ((s.vel || 0) - this.vel) * min(1, dt * 10);
-    const m = min(1.2, this.vel / 4); this.fase += dt * (1.5 + this.vel * 2.2);
-    const f = this.fase, a = s.acao ? sin(min(1, s.acao.t) * PI) : 0;
-    this.corpo.rotation.set(0, 0, 0); this.corpo.position.set(0, 0, 0); this.corpo.scale.set(1, 1, 1);
-    if (this.rig === 'slime') {
-      const h = m > 0.05 ? abs(sin(f * 0.8)) : 0, q = m > 0.05 ? 0.82 + h * 0.36 : 1 + sin(this.t * 3) * 0.05;
-      this.corpo.position.y = h * 0.4 * m; this.corpo.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q));
-      if (a) { this.corpo.position.z = a * 0.6; this.corpo.position.y = a * 0.5; }
+    const { sin, cos, abs, min, max, PI } = Math, d = min(dt, 0.05), M = (this.m ||= { empina: [0, 0], deita: [0, 0], amassa: [0, 0], cauda: [0, 0], olha: [0, 0] });
+    const mola = (m, alvo, forca, freio) => { m[1] += ((alvo - m[0]) * forca - m[1] * freio) * d; m[0] += m[1] * d; return m[0]; };
+    const antes = this.vel; this.t += dt; this.vel += ((s.vel || 0) - this.vel) * (1 - Math.exp(-dt * 9)); const v = this.vel, m = min(1.2, v / 4), t = this.t, galope = min(1, max(0, (v - 3.2) / 2));
+    this.fase += dt * (v > 0.05 ? 3 + v * 2.1 : 0); const f = this.fase;
+    // ataque: recua, salta para a frente e volta. Nada de senoide simetrica.
+    const q = s.acao ? min(1, s.acao.t) : 0, a = !s.acao ? 0 : q < 0.34 ? -0.42 * (1 - (1 - q / 0.34) ** 2) : q < 0.52 ? -0.42 + 1.42 * (1 - (1 - (q - 0.34) / 0.18) ** 3) : 1 - ((q - 0.52) / 0.48) ** 2 * (3 - 2 * ((q - 0.52) / 0.48)), bote = max(0, a), junta = max(0, -a);
+    const giro = this.grupo.rotation.y; let dg = giro - (this.giroAntes ?? giro); this.giroAntes = giro; dg = Math.atan2(sin(dg), cos(dg));
+    const curva = max(-3, min(3, dg / max(dt, 0.004))), deita = mola(M.deita, -curva * 0.045 * min(1, v / 3), 80, 14), empina = mola(M.empina, -(v - antes) / max(dt, 0.004) * 0.008 - (s.rampa?.[0] || 0) * 0.75, 70, 13), cauda = mola(M.cauda, -curva * 0.28, 40, 6);
+    this.corpo.rotation.set(empina, 0, deita); this.corpo.position.set(0, 0, 0); this.corpo.scale.set(1, 1, 1); const resp = sin(t * 2.1) * 0.012;
+    if (this.rig === 'slime') { // pulo de geleia: achata, estica no ar e balanca ao cair
+      const c = (f * 0.16) % 1, anda = min(1, v * 1.6), ar = c > 0.28 && c < 0.82 ? sin(((c - 0.28) / 0.54) * PI) : 0, prep = c < 0.28 ? sin((c / 0.28) * PI) : c > 0.82 ? sin(((c - 0.82) / 0.18) * PI) * 0.8 : 0;
+      const k = 1 + (sin(t * 3) * 0.045) * (1 - anda) + (ar * 0.24 - prep * 0.26) * anda - junta * 0.75 + (s.acao && q < 0.52 && a > 0 ? a * 0.3 : 0) + (q >= 0.52 ? -sin((q - 0.52) * 14) * 0.22 * (1 - q) * 2 : 0);
+      this.corpo.position.y = ar * 0.42 * anda + (s.acao ? sin(min(1, max(0, (q - 0.3) / 0.3)) * PI) * 0.55 : 0); this.corpo.position.z = a * 0.6; this.corpo.scale.set(1 / Math.sqrt(k), k, 1 / Math.sqrt(k)); this.corpo.rotation.z += sin(t * 2.3) * 0.03;
     } else {
-      let i = 0;
-      for (const { nome, g, x } of this.partes) {
-        if (nome === 'corpo') continue;
-        if (nome === 'cabeca') g.rotation.set(sin(this.t * 1.4) * 0.06 + a * 0.5 - m * 0.05, sin(this.t * 0.6) * 0.15 * (1 - min(1, m)), 0);
-        else if (nome === 'cauda') g.rotation.set(this.rig === 'dragao' ? sin(this.t * 1.1) * 0.08 : 0.2, sin(this.t * (this.rig === 'lobo' ? 5 : 1.6)) * 0.3, 0);
-        else if (nome === 'asa' && this.rig === 'galinha') g.rotation.z = Math.sign(x) * (0.1 + (m > 0.5 ? abs(sin(this.t * 24)) * 1.3 : abs(sin(this.t * 1.3)) * 0.08));
-        else if (nome === 'pescoco') g.rotation.set(sin(this.t * 1.2) * 0.05 + a * 0.55, sin(this.t * 0.7) * 0.14, 0);
-        else if (nome === 'asa') g.rotation.z = Math.sign(x) * (0.15 + sin(this.t * (s.voa ? 9 : 1.8)) * (s.voa ? 0.7 : 0.14) + a * 0.5);
-        else if (this.rig === 'aranha') { const lado = x > 0 ? 0 : PI, k = Math.floor(i / 2) * 0.42 - 0.62, par = (i % 2) ^ (Math.floor(i / 2) % 2); g.rotation.set(0, lado + (x > 0 ? k : -k) + sin(f * 1.6 + par * PI) * 0.28 * m, (abs(sin(f * 1.6 + par * PI)) * 0.22 * m) + (i < 2 ? a * 0.6 : 0)); i++; }
-        else { const par = (i % 2) ^ (i > 1 ? 1 : 0); g.rotation.x = sin(f + par * PI) * 0.7 * m; i++; }
+      let i = 0; const olha = mola(M.olha, s.olha ? max(-0.9, min(0.9, s.olha[0])) : sin(t * 0.6) * 0.16 * (1 - min(1, m)), 50, 12), quica = galope * sin(f), trote = abs(cos(f)) * (1 - galope);
+      for (const { nome, g, x, z } of this.partes) {
+        if (nome === 'corpo') { g.scale.set(1 + resp, 1 + resp, 1); continue; }
+        if (nome === 'cabeca') g.rotation.set(sin(t * 1.4) * 0.05 + bote * 0.45 - junta * 0.55 - empina * 0.6 + cos(f - 0.6) * 0.1 * m * (this.rig === 'galinha' ? 2.6 : 1), olha + deita, sin(t * 0.8) * 0.03);
+        else if (nome === 'cauda') g.rotation.set(this.rig === 'dragao' ? sin(t * 1.1) * 0.08 - bote * 0.2 : 0.2 - galope * 0.35 + cos(f - 1) * 0.12 * m, cauda + sin(t * (this.rig === 'lobo' ? 4.4 : 1.6)) * 0.26, 0);
+        else if (nome === 'asa' && this.rig === 'galinha') g.rotation.z = Math.sign(x) * (0.1 + (m > 0.5 ? abs(sin(t * 24)) * 1.3 : abs(sin(t * 1.3)) * 0.08));
+        else if (nome === 'pescoco') g.rotation.set(sin(t * 1.2) * 0.06 + bote * 0.6 - junta * 0.5, sin(t * 0.7) * 0.14 + deita, sin(t * 0.9) * 0.04);
+        else if (nome === 'asa') { const bat = t * (s.voa ? 9 : 1.8); g.rotation.z = Math.sign(x) * (0.15 + (sin(bat) + sin(bat * 2 - 0.7) * 0.22) * (s.voa ? 0.68 : 0.13) + bote * 0.5 + junta * 0.9); g.rotation.x = cos(bat) * (s.voa ? 0.16 : 0.03); }
+        else if (this.rig === 'aranha') { const lado = x > 0 ? 0 : PI, k = Math.floor(i / 2) * 0.42 - 0.62, par = ((i % 2) ^ (Math.floor(i / 2) % 2)) * PI + Math.floor(i / 2) * 0.22, erg = max(0, sin(f * 1.6 + par)); g.rotation.set(0, lado + (x > 0 ? k : -k) - cos(f * 1.6 + par) * 0.3 * m, erg * 0.32 * m + sin(t * 1.7 + i) * 0.025 + (i < 2 ? bote * 0.5 + junta * 1.1 : 0)); i++; }
+        else { // trote em diagonal; correndo, as patas da frente e as de tras vao juntas
+          const frente = i < 2, par = ((i % 2) ^ (i > 1 ? 1 : 0)) * PI * (1 - galope) + galope * (frente ? 0 : PI * 0.85) + (i % 2) * galope * 0.35, p = f + par; g.rotation.x = (sin(p) + sin(p * 2) * 0.16) * (0.58 + galope * 0.26) * m - (frente ? junta * 0.5 - bote * 0.85 : -junta * 0.3 + bote * 0.35); g.rotation.z = -deita; g.position.y = (g.userData.y ??= g.position.y) + max(0, cos(p)) * 0.045 * m; i++;
+        }
       }
-      this.corpo.position.y = abs(cos(f)) * 0.05 * m; this.corpo.position.z = a * 0.35;
-      if (a && this.rig !== 'aranha') this.corpo.rotation.x = -a * 0.16;
+      this.corpo.position.y = trote * 0.045 * m + galope * (0.05 + sin(f + 0.5) * 0.06) - junta * 0.07 + sin(min(1, max(0, (q - 0.3) / 0.35)) * PI) * (s.acao ? 0.16 : 0); this.corpo.position.z = a * 0.42; this.corpo.rotation.x += quica * 0.11 - (this.rig !== 'aranha' ? bote * 0.14 - junta * 0.12 : 0);
     }
-    if (s.morto) { this.queda = min(1, (this.queda || 0) + dt * 2.6); this.corpo.rotation.z = this.rig === 'slime' ? 0 : (PI / 2) * this.queda ** 2; if (this.rig === 'slime') this.corpo.scale.set(1 + this.queda * 0.5, 1 - this.queda * 0.9, 1 + this.queda * 0.5); }
+    const am = max(-0.25, min(0.25, mola(M.amassa, 0, 220, 14))); this.corpo.scale.y *= 1 + am; this.corpo.scale.x *= 1 - am * 0.5; this.corpo.scale.z *= 1 - am * 0.5;
+    if (s.morto) { const q0 = (this.queda = min(1, (this.queda || 0) + dt * 2.1)), k = q0 < 0.75 ? (q0 / 0.75) ** 2 : 1 - sin(((q0 - 0.75) / 0.25) * PI) * 0.06; this.corpo.rotation.set(0, 0, this.rig === 'slime' ? 0 : (PI / 2) * k); if (this.rig === 'slime') this.corpo.scale.set(1 + k * 0.6, max(0.08, 1 - k * 0.92), 1 + k * 0.6); else this.corpo.position.set(0, sin(k * PI) * 0.12, 0); } else this.queda = 0;
   }
   limpar() {}
 }

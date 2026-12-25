@@ -60,6 +60,9 @@ export class Cena {
   quadro(real) {
     const a = this.ativa; if (!a || this.opcoes || this.pede || !this.texto) return; if (this.k < this.texto.length) { const antes = Math.floor(this.k), c = this.texto[antes]; this.k += real * LETRAS * (/[.!?…]/.test(c) ? 0.16 : c === ',' ? 0.35 : 1); if (Math.floor(this.k) !== antes) { this._escreve(); if (++this.som % 3 === 0 && a.fala.q && /\S/.test(c)) murmurio(a.fala.q === 'eu' ? 1.05 / Math.sqrt(this.j.heroi.aparencia.altura || 1) : PESSOAS[a.fala.q]?.voz || 1); } }
   }
+  /** Esta falando agora? Serve para os gestos e para a boca. */
+  falaDe(id) { return !!this.ativa && !this.opcoes && this.ativa.fala?.q === id && this.k < (this.texto?.length || 0); }
+  volume(id) { if (!this.falaDe(id)) return 0; const t = this.j.t; return Math.max(0, Math.sin(t * 17) * 0.5 + Math.sin(t * 27.3) * 0.35 + 0.35); }
   /** Camera por cima do ombro, trocando de lado conforme quem fala. */
   camera(cam, dt) {
     const a = this.ativa, j = this.j, e = j.eu, q = a.quem, f = a.fala?.q; let alvo = e, outro = q, h = 1;

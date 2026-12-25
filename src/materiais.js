@@ -1,6 +1,7 @@
 // Materiais do jogo: textura por material sem precisar de UV (projecao em tres planos),
 // relevo, metal, luz de contorno, folhas translucidas, sombra de nuvem e neblina com sol.
 import * as THREE from 'three';
+import { LAGO } from './dados.js';
 
 export const tempo = { value: 0 };
 /** Alvo da camera: o que ficar entre ela e o heroi some em pontilhado. */
@@ -10,7 +11,7 @@ export const U = {
   uTempo: tempo, uDir: recorte.dir, uDist: recorte.dist,
   uSolM: v3(0, 1, 0), uSolV: v3(0, 1, 0), uSolCor: cor('#fff0d2'), uHoriz: cor('#cfe6f2'), uCeuCor: cor('#4a96dc'),
   uNevoa: { value: new THREE.Vector4(60, 140, 0.35, 0) },      // perto, longe, bruma baixa, dentro de casa
-  uNuvem: { value: 0.45 }, uContorno: { value: 0.35 },
+  uHeroi: v3(0, -99, 0), uNuvem: { value: 0.45 }, uContorno: { value: 0.35 },
   uObjetos: { value: null }, uChao: { value: null }, uChaoN: { value: null }, uNeveNoChao: { value: 0 },
 };
 
@@ -24,7 +25,7 @@ const MAT = {
 const DO_NOME = {
   pele: 'pele', pele2: 'pele', sombra: 'pele', cabelo: 'cabelo', roupa1: 'tecido', roupa2: 'tecido', roupa3: 'tecido', couro: 'couro', metal: 'metal', metal2: 'metal', ouro: 'metal', madeira: 'madeira', madeira2: 'madeira', olho: 'olho', preto: 'olho',
   osso: 'osso', pelo: 'pelo', pelo2: 'pelo', escuro: 'pelo', gosma: 'gosma', gelo: 'gelo', gelo2: 'gelo', pedra: 'rocha', pedra2: 'rocha', tronco: 'casca', tronco2: 'casca', folha: 'folhas', folha2: 'folhas', pinho: 'folhas', verde: 'folhas', neve: 'neve',
-  parede: 'reboco', telhado: 'telha', tecido: 'tecido', tecido2: 'tecido', terra: 'rocha', lente: 'olho', escama: 'escama', escama2: 'escama',
+  palha: 'pelo', parede: 'reboco', telhado: 'telha', tecido: 'tecido', tecido2: 'tecido', terra: 'rocha', lente: 'olho', escama: 'escama', escama2: 'escama',
 };
 /** `troca` deixa uma especie usar outra textura no mesmo nome: dragao com escama no lugar de pelo. */
 export function dadosDoMaterial(nome, troca) {
@@ -38,18 +39,19 @@ export const uTabela = { value: null };
   uTabela.value = Array.from({ length: 16 }, (_, i) => new THREE.Vector4(...t.slice(i * 4, i * 4 + 4)));
 }
 
-async function emCamadas(url, quadros, lado, espacoCor) {
+async function emCamadas(url, quadros, lado, espacoCor, anis = 4) {
   const img = await new THREE.ImageLoader().loadAsync(url), cv = document.createElement('canvas');
   cv.width = cv.height = lado;
   const g = cv.getContext('2d', { willReadFrequently: true }), dados = new Uint8Array(lado * lado * 4 * quadros);
-  for (let i = 0; i < quadros; i++) { g.drawImage(img, (i % 4) * 512, Math.floor(i / 4) * 512, 512, 512, 0, 0, lado, lado); dados.set(g.getImageData(0, 0, lado, lado).data, i * lado * lado * 4); }
+  for (let i = 0; i < quadros; i++) { const q = img.width / 4; g.drawImage(img, (i % 4) * q, Math.floor(i / 4) * q, q, q, 0, 0, lado, lado); dados.set(g.getImageData(0, 0, lado, lado).data, i * lado * lado * 4); }
   const t = new THREE.DataArrayTexture(dados, lado, lado, quadros);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 4; t.colorSpace = espacoCor || THREE.NoColorSpace; t.needsUpdate = true;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = anis; t.colorSpace = espacoCor || THREE.NoColorSpace; t.needsUpdate = true;
   return t;
 }
 export async function carregarTexturas(lado = 512) {
   const b = `${import.meta.env.BASE_URL}texturas/`;
-  [U.uObjetos.value, U.uChao.value, U.uChaoN.value] = await Promise.all([emCamadas(`${b}objetos.webp`, 16, lado), emCamadas(`${b}chao.webp`, 6, lado), emCamadas(`${b}chao_n.webp`, 6, lado)]);
+  const g = lado >= 512; // no computador o chao vem com o dobro de detalhe
+  [U.uObjetos.value, U.uChao.value, U.uChaoN.value] = await Promise.all([emCamadas(`${b}objetos.webp`, 16, lado), emCamadas(`${b}chao${g ? '_g' : ''}.webp`, 8, g ? 1024 : lado, null, g ? 8 : 4), emCamadas(`${b}chao_${g ? 'g' : ''}n.webp`, 8, g ? 1024 : lado, null, g ? 8 : 4)]);
 }
 
 const COMUM = /* glsl */`
@@ -64,10 +66,10 @@ const COMUM = /* glsl */`
     return mix(c, n, a); }
 `;
 /** opcoes: vento, recorta, chao, contorno (0..1), folha */
-export function preparar(mat, { vento = false, recorta = false, chao = false, contorno = 0.5, luz = false } = {}) {
+export function preparar(mat, { vento = false, recorta = false, chao = false, contorno = 0.5, luz = false, cartao = false, capim = false } = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, { uTabela, uForcaContorno: { value: contorno } });
-    s.vertexShader = `uniform float uTempo; attribute vec3 aMat; varying vec3 vMat, vPosO, vPosM; varying float vAltura, vTom;
+    s.vertexShader = `uniform float uTempo; uniform vec3 uHeroi; attribute vec3 aMat; varying vec3 vMat, vPosO, vPosM; varying float vAltura, vTom;
       ${chao ? 'attribute vec4 aPiso; varying vec4 vPiso;' : 'varying mat3 vGira;'}\n${s.vertexShader}`
       .replace('#include <begin_vertex>', `#include <begin_vertex>
         vPosO = position; vMat = aMat; vAltura = 1.; vTom = 1.;
@@ -78,7 +80,10 @@ export function preparar(mat, { vento = false, recorta = false, chao = false, co
           ${vento ? `float forca = min(position.y * position.y * .012, .16) + min(max(position.y, 0.), .5) * .07;
           float rajada = .6 + .4 * sin(uTempo * .5 + fase * .3);
           transformed.x += (sin(uTempo * 1.6 + fase) + sin(uTempo * 3.7 + fase * 2.1 + position.y * 2.) * .35) * forca * rajada;
-          transformed.z += cos(uTempo * 1.25 + fase) * forca * .6 * rajada;` : ''}
+          transformed.z += cos(uTempo * 1.25 + fase) * forca * .6 * rajada;
+          ${cartao ? 'transformed += normal * sin(uTempo * 3.1 + position.x * 5. + position.z * 4. + fase) * .035 * rajada;' : `// o mato abre para quem passa
+          vec2 foge = instanceMatrix[3].xz - uHeroi.xz; float df = length(foge), abre = smoothstep(1.15, .15, df) * smoothstep(1.4, .3, abs(instanceMatrix[3].y - uHeroi.y)) * min(position.y, .5) * 1.25;
+          vec3 fora = transpose(mat3(instanceMatrix)) * vec3(foge.x, 0., foge.y); transformed.xz += normalize(fora.xz + 1e-4) * abre; transformed.y -= abre * .55;`}` : ''}
         #endif`)
       .replace('#include <project_vertex>', `#include <project_vertex>
         vec4 pm = vec4(transformed, 1.);
@@ -100,9 +105,9 @@ export function preparar(mat, { vento = false, recorta = false, chao = false, co
     if (!luz) {
       f = f.replace('#include <color_fragment>', `#include <color_fragment>
         vec3 relevoV = vec3(0.); float brilhoNeve = 0.;
-        ${chao ? CHAO : OBJETO}`)
+        ${chao ? CHAO : capim ? 'float translucido = .7, desenho = .5;' : cartao ? 'float translucido = 1., desenho = .5; diffuseColor.rgb *= (.86 + vTom * .28); diffuseColor.r *= .92 + fract(vTom * 7.3) * .2;' : OBJETO}`)
         .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
-        normal = normalize(normal + relevoV);`)
+        normal = ${cartao || capim ? 'normalize(vNormal)' : 'normalize(normal + relevoV)'};`)
         .replace('#include <roughnessmap_fragment>', chao ? 'float roughnessFactor = asperoChao;' : 'float roughnessFactor = clamp(vMat.y + (.5 - desenho) * .35, .06, 1.);')
         .replace('#include <metalnessmap_fragment>', chao ? 'float metalnessFactor = 0.;' : 'float metalnessFactor = vMat.z;')
         .replace('#include <lights_fragment_begin>', LUZES)
@@ -117,7 +122,7 @@ export function preparar(mat, { vento = false, recorta = false, chao = false, co
     s.fragmentShader = f.replace('#include <tonemapping_fragment>', 'gl_FragColor.rgb = nevoar(gl_FragColor.rgb, length(vPosM - cameraPosition));\n#include <tonemapping_fragment>').replace('#include <fog_fragment>', '');
   };
   mat.fog = false;
-  mat.customProgramCacheKey = () => `${vento}${recorta}${chao}${luz}`;
+  mat.customProgramCacheKey = () => `${vento}${recorta}${chao}${luz}${cartao}${capim}`;
   return mat;
 }
 // Luz direta com sombra de nuvem, transicao mais macia e folhas que deixam a luz passar.
@@ -160,9 +165,12 @@ const CHAO = /* glsl */`
     if (pt > .01) { t = mix(t, CAMADA(2.), pt * (1. - pn * .45)); n = mix(n, NORMAL(2.), pt * (1. - pn * .3)); corBase = mix(corBase, mix(vec3(.40, .265, .15), vec3(.45, .53, .62), pn), pt * .92); }
     if (pr > .01) { vec2 w = abs(nM.x) > abs(nM.z) ? vPosM.zy : vPosM.xy; vec3 r1 = texture(uChao, vec3(w * .13, 4.)).rgb, r2 = texture(uChao, vec3(u * .8, 4.)).rgb; float ing = smoothstep(.55, .85, nM.y);
       t = mix(t, mix(r1, r2, ing), pr); n = mix(n, mix(texture(uChaoN, vec3(w * .13, 4.)).rgb, texture(uChaoN, vec3(u * .8, 4.)).rgb, ing), pr); corBase = mix(corBase, mix(vec3(.26, .25, .235), vec3(.30, .34, .40), pn), pr * .95); }
+    { // praca e ruas da vila calcadas de pedra; areia na beira do lago
+      float cal = pt * (1. - smoothstep(24., 31., length(q) + borda * 6.)) * (1. - pn); if (cal > .01) { vec3 uc = vec3(q * .30, 6.); vec3 nc = texture(uChaoN, uc).rgb; float junta = smoothstep(.0, .5, cal * 1.5 - .5 + (nc.b - .45) * 1.1); t = mix(t, texture(uChao, uc).rgb, junta); n = mix(n, nc, junta); corBase = mix(corBase, vec3(.36, .335, .30), junta * .95); }
+      float ar = (1. - smoothstep(-.35, .45, vPosM.y + borda * .5)) * step(distance(q, vec2(${LAGO.x.toFixed(1)}, ${LAGO.z.toFixed(1)})), ${(LAGO.raio + 34).toFixed(1)}) * (1. - pn); if (ar > .01) { vec3 ua = vec3(q * .16, 7.); t = mix(t, texture(uChao, ua).rgb, ar); n = mix(n, texture(uChaoN, ua).rgb, ar); corBase = mix(corBase, mix(vec3(.60, .47, .29), vec3(.34, .27, .17), smoothstep(-1.05, -1.5, vPosM.y)), ar); } }
     float macro = .84 + .32 * onda(q * .021 + 3.) ;
     diffuseColor.rgb = corBase * t * 2. * macro;
-    relevoV = (viewMatrix * vec4(n.x - .5, 0., .5 - n.y, 0.)).xyz * mix(1.5, 1.9, pt);
+    relevoV = (viewMatrix * vec4(n.x - .5, 0., .5 - n.y, 0.)).xyz * mix(1.7, 2.1, pt); diffuseColor.rgb *= mix(1., smoothstep(-.1, .55, n.b), .55);
     asperoChao = mix(.96, .62, pn); 
     if (vPiso.w > .01) { float pl = smoothstep(.3, .6, vPiso.w + borda * .7); vec3 lv = texture(uChao, vec3(u * .8 + vec2(uTempo * .004, 0.), 5.)).rgb; float br = smoothstep(.28, .75, lv.r - lv.b * .6);
       diffuseColor.rgb = mix(diffuseColor.rgb, lv * lv * vec3(.5, .42, .42), pl); brilhoNeve = 0.; totalEmissiveRadiance += pl * br * vec3(3.2, .62, .06) * (.75 + .35 * sin(uTempo * 1.3 + g1 * 20.)); }
@@ -176,6 +184,8 @@ export const matLuz = preparar(new THREE.MeshBasicMaterial({ vertexColors: true 
 export const matCenario = preparar(P(), { recorta: true, contorno: 0.35 });
 export const matLuzCenario = preparar(new THREE.MeshBasicMaterial({ vertexColors: true }), { recorta: true, luz: true });
 export const matVento = preparar(P({ side: THREE.DoubleSide }), { vento: true, recorta: true, contorno: 0.45 });
+export const matCapim = preparar(P({ side: THREE.DoubleSide }), { vento: true, recorta: true, contorno: 0.2, capim: true });
+export const matFolhas = preparar(P({ side: THREE.DoubleSide, alphaTest: 0.4 }), { vento: true, recorta: true, contorno: 0.3, cartao: true });
 export const matChao = preparar(P(), { chao: true, contorno: 0.12 });
 matLuz.color.setScalar(1.9); matLuzCenario.color.setScalar(1.7);
 

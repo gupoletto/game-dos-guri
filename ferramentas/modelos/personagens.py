@@ -13,11 +13,11 @@ from kit import Kit
 CORES = {
     "pele": "#e0a884", "pele2": "#c98d6c", "cabelo": "#4a2f1e", "roupa1": "#3f7f4f", "roupa2": "#8a5a34",
     "roupa3": "#d8c49a", "metal": "#aab2bd", "metal2": "#6d7683", "ouro": "#e0b040", "couro": "#6b4428",
-    "madeira": "#7d5433", "preto": "#1d1a1f", "branco": "#f4f1ea", "olho": "#3b2a20", "boca": "#a04a44",
+    "madeira": "#7d5433", "preto": "#1d1a1f", "branco": "#f4f1ea", "olho": "#3b2a20", "boca": "#a04a44", "boca2": "#571f26", "lingua": "#dd7c80",
     "brilho": "#7fe0ff", "osso": "#e8e0c8",
     "sombra": "#b07f62", "estampa": "#1d1a1f", "estampa2": "#c8452f", "lente": "#dfeef5", "tinta": "#4a5560",
 }
-k = Kit(CORES)
+k = Kit(CORES, 1.6)
 
 HC, HR = (0, 0, 0.27), (0.29, 0.27, 0.28)  # centro e raios da cabeca
 
@@ -103,6 +103,12 @@ with k.peca("boca_aberta") as p:
     x, y, z = rosto(0, 0.128, 0.012)
     p.esfera("boca", (x, y, z), (0.05, 0.016, 0.03), seg=10)
     p.caixa("branco", (x, y - 0.012, z + 0.016), (0.062, 0.01, 0.014), bisel=0.003)
+
+# boca usada enquanto a pessoa fala: o jogo estica conforme a voz
+with k.peca("boca_fala") as p:
+    x, y, z = rosto(0, 0.13, 0.013)
+    p.esfera("boca2", (x, y, z), (0.042, 0.014, 0.034), seg=12)
+    p.esfera("lingua", (x, y - 0.007, z - 0.016), (0.026, 0.009, 0.014), seg=8)
 
 # ---------------------------------------------------------------- cabelos
 def touca(p, folga=0.022, testa=0.37, nuca=0.12, mat="cabelo", esp=0.02):

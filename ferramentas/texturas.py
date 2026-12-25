@@ -2,12 +2,14 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy", "pillow", "scipy"]
 # ///
-"""Monta as texturas do jogo a partir de arte/texturas/*.png e de padroes feitos por conta.
+"""Monta as texturas do jogo.
 
-Saida (em public/texturas), cada uma uma grade 4x4 de quadros de 512 que se repetem sem emenda:
-  objetos.webp  R = claro/escuro do material, G e B = relevo (normal x e y)
-  chao.webp     cor do chao dividida pela media (o jogo aplica o tom de cada lugar)
-  chao_n.webp   R e G = relevo, B = altura
+Fontes: arte/texturas/polyhaven/*.jpg (Poly Haven, licenca CC0; `_h` e a altura), arte/texturas/*.png e
+padroes feitos por conta. Saida (em public/texturas), grades de 4 colunas com quadros que se repetem sem emenda:
+  objetos.webp           R = claro/escuro do material, G e B = relevo (normal x e y); quadros de 512
+  chao.webp, chao_n.webp cor do chao dividida pela media (o jogo aplica o tom de cada lugar) e relevo + altura; 512
+  chao_g*.webp           as mesmas duas com quadros de 1024, para computador
+Uso: uv run --script ferramentas/texturas.py
 """
 import math
 from concurrent.futures import ProcessPoolExecutor
@@ -20,7 +22,8 @@ from scipy.ndimage import gaussian_filter, zoom
 RAIZ = Path(__file__).resolve().parent.parent
 T = 512
 OBJETOS = ["liso", "tecido", "couro", "metal", "madeira", "casca", "folhas", "rocha", "pelo", "telha", "reboco", "pedras", "pele", "cabelo", "escama", "gelo"]
-CHAO = ["grama", "mata", "terra", "neve", "rocha", "lava"]
+CHAO = ["grama", "mata", "terra", "neve", "rocha_chao", "lava", "calcada", "areia"]
+PH = RAIZ / "arte/texturas/polyhaven"
 rng = np.random.default_rng(3)
 borra = lambda a, s: gaussian_filter(a, s, mode="wrap")
 g = np.stack(np.meshgrid(np.arange(T) / T, np.arange(T) / T, indexing="xy"), 0)
@@ -135,9 +138,18 @@ def feita(nome):
         return norm(h, 0.10), h, 2.2
 
 
+def ph(nome, altura, lado):
+    m = "L" if altura else "RGB"
+    return np.asarray(Image.open(PH / f"{nome}{'_h' if altura else ''}.jpg").convert(m).resize((lado, lado), Image.LANCZOS), dtype=np.float32) / 255
+
+
 def quadro_objeto(nome):
     global rng
     rng = np.random.default_rng(3 + OBJETOS.index(nome))
+    if (PH / f"{nome}.jpg").exists():
+        a, h = aplainar(ph(nome, False, T), 90).mean(2), ph(nome, True, T)
+        nx, ny = relevo(norm(h, 0.2), {"tecido": 1.6, "couro": 1.8, "reboco": 1.5, "madeira": 2.0}.get(nome, 2.6))
+        return np.stack([norm(a, {"tecido": 0.09, "reboco": 0.08, "madeira": 0.13, "couro": 0.12}.get(nome, 0.17)), nx * 0.5 + 0.5, ny * 0.5 + 0.5], 2)
     f = RAIZ / "arte/texturas" / f"{nome}.png"
     if f.exists():
         a = aplainar(sem_emenda(carregar(nome))).mean(2)
@@ -148,33 +160,38 @@ def quadro_objeto(nome):
     return np.stack([r, nx * 0.5 + 0.5, ny * 0.5 + 0.5], 2)
 
 
+def quadro_chao(par):
+    """Cor e relevo de uma camada do chao, no tamanho pedido."""
+    n, lado = par
+    pronto = (PH / f"{n}.jpg").exists()
+    b = ph(n, False, lado) if pronto else np.asarray(Image.fromarray((np.clip(sem_emenda(carregar(n)), 0, 1) * 255).astype(np.uint8)).resize((lado, lado), Image.LANCZOS), dtype=np.float32) / 255
+    if n == "lava":
+        cor, h = b, borra(-b[..., 0], 1.2 * lado / T)
+    else:
+        a = aplainar(b, 90 * lado / T)
+        a = a / a.reshape(-1, 3).mean(0)
+        cor = np.clip((a * 0.72 + a.mean(2, keepdims=True) * 0.28) * 0.5, 0, 1)
+        h = ph(n, True, lado) if pronto else borra(a.mean(2), 1.2)
+    h = norm(h, 0.2)
+    nx, ny = relevo(h, {"neve": 2.6, "areia": 2.2, "grama": 1.7, "mata": 1.7, "lava": 2.6}.get(n, 2.4) * lado / T)
+    return cor, np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, h], 2)
+
+
 def grade(quadros, nome, qual):
-    o = np.full((T * math.ceil(len(quadros) / 4), T * 4, 3), 0.5, dtype=np.float32)
+    t = quadros[0].shape[0]
+    o = np.full((t * math.ceil(len(quadros) / 4), t * 4, 3), 0.5, dtype=np.float32)
     for i, q in enumerate(quadros):
-        o[(i // 4) * T:(i // 4 + 1) * T, (i % 4) * T:(i % 4 + 1) * T] = q
+        o[(i // 4) * t:(i // 4 + 1) * t, (i % 4) * t:(i % 4 + 1) * t] = q
     s = RAIZ / "public/texturas" / nome
     s.parent.mkdir(parents=True, exist_ok=True)
-    Image.fromarray((np.clip(o, 0, 1) * 255 + 0.5).astype(np.uint8)).save(s, quality=qual, method=6)
-    print(s.relative_to(RAIZ), f"{s.stat().st_size / 1024:.0f} kB")
+    Image.fromarray((np.clip(o, 0, 1) * 255 + 0.5).astype(np.uint8)).save(s, quality=qual, method=5)
+    print(s.relative_to(RAIZ), f"{s.stat().st_size / 1024:.0f} kB", flush=True)
 
 
 if __name__ == "__main__":
     with ProcessPoolExecutor(3) as ex:
-        grade(list(ex.map(quadro_objeto, OBJETOS)), "objetos.webp", 86)
-    cores, normais = [], []
-    for n in CHAO:
-        a = aplainar(sem_emenda(carregar(n)), 90 if n != "lava" else 200)
-        media = a.reshape(-1, 3).mean(0)
-        if n == "lava":
-            b = sem_emenda(carregar(n))
-            cores.append(b)
-            lum = -b[..., 0]
-        else:
-            cinza = (a / media).mean(2, keepdims=True)
-            cores.append(np.clip((a / media * 0.65 + cinza * 0.35) * (0.5 if n != "neve" else 0.5), 0, 1))
-            lum = a.mean(2)
-        h = borra(lum, 1.2)
-        nx, ny = relevo(h, {"neve": 5.0, "grama": 2.0}.get(n, 2.6))
-        normais.append(np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, norm(borra(lum, 2.0), 0.2)], 2))
-    grade(cores, "chao.webp", 84)
-    grade(normais, "chao_n.webp", 82)
+        obj = ex.map(quadro_objeto, OBJETOS)
+        pq, gr = list(ex.map(quadro_chao, [(n, 512) for n in CHAO])), list(ex.map(quadro_chao, [(n, 1024) for n in CHAO]))
+        feito = [ex.submit(grade, *x) for x in ((list(obj), "objetos.webp", 88), ([c for c, _ in pq], "chao.webp", 84), ([n for _, n in pq], "chao_n.webp", 82), ([c for c, _ in gr], "chao_g.webp", 80), ([n for _, n in gr], "chao_gn.webp", 78))]
+        for f in feito:
+            f.result()

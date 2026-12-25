@@ -12,8 +12,14 @@ from mathutils import Euler, Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 
+# Pedaços que aparecem aos milhares no mapa ficam com menos lados.
+LEVES = ("arvore", "pinheiro", "grama", "flor", "capim", "arbusto", "mato", "folhagem", "tufo", "galho", "toco", "junco", "samambaia", "tronco_caido", "cogumelao", "nenufar", "girassol", "canteiro", "vaso")
+FACETADO = {"gelo", "gelo2", "brilho", "vidro"}  # cristal bonito tem quina
+
+
 class Kit:
-    def __init__(self, cores):
+    def __init__(self, cores, detalhe=1.0):
+        self.detalhe = detalhe
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.indice = {}
         for i, (nome, cor) in enumerate(cores.items()):
@@ -37,6 +43,8 @@ class Kit:
                                   export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
         tris = sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons)
         print(f"{caminho}: {len(bpy.data.objects)} pecas, {tris} triangulos")
+        conta = sorted(((sum(len(p.vertices) - 2 for p in o.data.polygons), o.name) for o in bpy.data.objects), reverse=True)
+        print("  mais pesadas:", ", ".join(f"{n} {t}" for t, n in conta[:12]))
 
 
 class Peca:
@@ -47,6 +55,12 @@ class Peca:
         self.bm = bmesh.new()
         self.rng = random.Random(nome)
         self.angulo = 0.7
+        self.leve = nome.startswith(LEVES)
+
+    def lados(self, seg, mat):
+        """Mais lados deixam a curva lisa; formas de 3 e 4 lados sao assim de proposito."""
+        d = 1 + (self.kit.detalhe - 1) * (0.3 if mat == "cabelo" else 1)  # cabelo ja tem dezenas de mechas
+        return seg if seg <= 4 or self.leve or mat in FACETADO else round(seg * d)
 
     def __enter__(self):
         return self
@@ -81,6 +95,7 @@ class Peca:
 
     def esfera(self, mat, pos, raio, rot=(0, 0, 0), seg=12, corte=None, espessura=0.0, **k):
         bm = bmesh.new()
+        seg = self.lados(seg, mat)
         bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(5, seg * 2 // 3), radius=1)
         r = (raio,) * 3 if isinstance(raio, (int, float)) else raio
         bm.transform(Matrix.Diagonal((*r, 1)))
@@ -100,7 +115,7 @@ class Peca:
         bm.transform(Matrix.Diagonal((*r, 1)))
         self._junta(bm, mat, pos, rot, **k)
 
-    def caixa(self, mat, pos, tam, rot=(0, 0, 0), bisel=0.02, topo=(1, 1), **k):
+    def caixa(self, mat, pos, tam, rot=(0, 0, 0), bisel=0.028, topo=(1, 1), **k):
         bm = bmesh.new()
         bmesh.ops.create_cube(bm, size=1)
         for v in bm.verts:
@@ -109,20 +124,28 @@ class Peca:
                 v.co.y *= topo[1]
         bm.transform(Matrix.Diagonal((*tam, 1)))
         if bisel:
-            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bisel, min(tam) * 0.45), segments=1,
-                            profile=0.5, affect="EDGES")
+            redondo = 1 if self.leve or mat in FACETADO else 3
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bisel * (1.35 if redondo > 1 else 1), min(tam) * 0.45),
+                            segments=redondo, profile=0.5, affect="EDGES")
         self._junta(bm, mat, pos, rot, **k)
 
     def cone(self, mat, pos, r1, r2, alt, rot=(0, 0, 0), seg=10, esc=(1, 1), **k):
         """Tronco de cone centrado em `pos`, ao longo de Z: r1 embaixo, r2 em cima."""
         bm = bmesh.new()
+        seg = self.lados(seg, mat)
         bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=max(r2, 0.0), depth=alt)
+        if not self.leve and mat not in FACETADO and seg > 4:  # amacia a beira das tampas
+            for r, z in ((r1, -alt / 2), (r2, alt / 2)):
+                beira = [e for e in bm.edges if all(abs(v.co.z - z) < 1e-5 for v in e.verts)]
+                if r > 0.012 and beira:
+                    bmesh.ops.bevel(bm, geom=beira, offset=min(0.03, r * 0.28, alt * 0.22), segments=2, profile=0.5, affect="EDGES")
         bm.transform(Matrix.Diagonal((*esc, 1, 1)))
         self._junta(bm, mat, pos, rot, **k)
 
     def torno(self, mat, perfil, seg=14, esc=(1, 1), pos=(0, 0, 0), rot=(0, 0, 0), arco=None, **k):
         """Gira um perfil [(raio, z), ...] em volta de Z. `arco` abre uma fresta, em graus."""
         bm = bmesh.new()
+        seg = self.lados(seg, mat)
         total = math.radians(360 - (arco or 0))
         n = seg + 1 if arco else seg
         ini = -math.pi / 2 + math.radians((arco or 0) / 2)  # fresta virada para a frente
@@ -147,7 +170,8 @@ class Peca:
         a, b, r2 = Vector(a), Vector(b), r1 if r2 is None else r2
         d = b - a
         bm = bmesh.new()
-        passos = 3
+        seg = self.lados(seg, mat)
+        passos = 3 if self.leve or self.kit.detalhe < 1.4 else 4
         perfil = [(r1 * math.cos(t), r1 * math.sin(t)) for t in
                   (-math.pi / 2 * (1 - i / passos) for i in range(passos + 1))]
         perfil += [(r2 * math.cos(t), d.length + r2 * math.sin(t)) for t in

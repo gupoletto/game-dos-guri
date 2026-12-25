@@ -11,7 +11,7 @@ k = Kit({
     "pelo": "#6f7280", "pelo2": "#c9c6bd", "escuro": "#23212a", "olho": "#ffcf3f", "osso": "#efe6cf",
     "gosma": "#58c26a", "madeira": "#6a4a31", "madeira2": "#4a3323", "folha": "#5d8f3c", "gelo": "#9bd4ee",
     "gelo2": "#5fa9d6", "pedra": "#7f8794", "boca": "#8f2f35", "brilho": "#8ff0ff",
-})
+}, 1.7)
 
 with k.peca("slime_corpo") as p:
     p.torno("gosma", [(0.36, 0.0), (0.46, 0.08), (0.44, 0.26), (0.32, 0.46), (0.14, 0.58), (0.0, 0.6)], seg=18)

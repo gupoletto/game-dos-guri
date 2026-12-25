@@ -12,14 +12,14 @@ k = Kit({
     "telhado": "#a4483a", "madeira": "#8a5c38", "madeira2": "#5b3b25", "vidro": "#ffd98a", "metal": "#9aa3ae",
     "ouro": "#e3b341", "tecido": "#a83a44", "tecido2": "#efe3c8", "terra": "#6b4c33", "vermelho": "#cf3b3b",
     "azul": "#4d7fd6", "roxo": "#8f56c9", "amarelo": "#f2cb4a", "rosa": "#e88bb0", "preto": "#26242b",
-    "brilho": "#86efff", "fogo": "#ff9a3c", "verde": "#69d17c",
-})
+    "brilho": "#86efff", "fogo": "#ff9a3c", "verde": "#69d17c", "palha": "#d8b45c",
+}, 1.4)
 R = math.radians
 
 # ---------------------------------------------------------------- natureza
 def pinheiro(nome, neve):
     with k.peca(nome) as p:
-        p.angulo = 0.5
+        p.angulo = 3
         p.cone("tronco", (0, 0, 0.7), 0.2, 0.13, 1.5, seg=7)
         for i in range(4):
             r, z = 1.45 - i * 0.32, 1.5 + i * 0.95
@@ -29,21 +29,21 @@ def pinheiro(nome, neve):
 pinheiro("arvore_pinheiro", False)
 pinheiro("arvore_pinheiro_neve", True)
 with k.peca("arvore_carvalho") as p:
-    p.angulo = 0.45
+    p.angulo = 3
     p.cone("tronco", (0, 0, 1.0), 0.3, 0.18, 2.1, seg=8)
     p.capsula("tronco", (0, 0, 1.6), (0.75, 0.1, 2.5), 0.13, 0.07, seg=6)
     p.capsula("tronco", (0, 0, 1.5), (-0.65, 0.2, 2.4), 0.12, 0.07, seg=6)
     for x, y, z, r in ((0, 0, 3.3, 1.25), (0.95, 0.1, 2.8, 0.85), (-0.85, 0.25, 2.75, 0.85), (0.1, -0.8, 2.75, 0.8), (0.1, 0.85, 2.95, 0.8)):
         p.pedra("folha" if r > 0.82 else "folha2", (x, y, z), (r, r, r * 0.82), div=2, ruido=0.09)
 with k.peca("arvore_betula") as p:
-    p.angulo = 0.45
+    p.angulo = 3
     p.cone("tronco2", (0, 0, 1.4), 0.13, 0.08, 2.9, seg=7)
     for z in (0.5, 1.1, 1.6):
         p.cone("preto", (0.0, 0, z), 0.128, 0.122, 0.05, seg=7)
     for x, y, z, r in ((0, 0, 3.4, 0.8), (0.35, 0.15, 2.7, 0.65), (-0.35, -0.1, 2.85, 0.62)):
         p.pedra("folha2", (x, y, z), (r, r, r * 1.05), div=2, ruido=0.09)
 with k.peca("arvore_sombria") as p:
-    p.angulo = 0.45
+    p.angulo = 3
     p.capsula("tronco", (0, 0, -0.1), (0.15, 0, 1.6), 0.32, 0.2, seg=8)
     p.capsula("tronco", (0.15, 0, 1.6), (-0.1, 0.1, 2.9), 0.2, 0.1, seg=7)
     for a, b in (((0.12, 0, 1.5), (1.1, 0.2, 2.5)), ((0.1, 0, 1.7), (-0.9, -0.3, 2.6)), ((0, 0, 2.4), (0.4, 0.8, 3.3))):
@@ -51,7 +51,7 @@ with k.peca("arvore_sombria") as p:
         p.pedra("pinho", b, (0.75, 0.75, 0.5), div=2, ruido=0.14)
     p.pedra("pinho", (-0.1, 0.1, 3.2), (0.95, 0.95, 0.65), div=2, ruido=0.13)
 with k.peca("arvore_seca") as p:
-    p.angulo = 0.45
+    p.angulo = 3
     p.capsula("tronco", (0, 0, -0.1), (0.12, 0, 1.5), 0.24, 0.15, seg=8)
     p.capsula("tronco", (0.12, 0, 1.5), (-0.15, 0.1, 3.0), 0.15, 0.03, seg=7)
     for a, b, c in (((0.1, 0, 1.3), (0.8, 0.15, 2.0), (1.0, 0.1, 2.7)), ((0.1, 0, 1.6), (-0.7, -0.3, 2.2), (-0.8, -0.5, 2.9)), ((0, 0, 2.2), (0.3, 0.6, 2.8), (0.25, 0.7, 3.3)), ((0.1, 0, 0.9), (-0.45, 0.35, 1.4), (-0.7, 0.4, 1.4))):
@@ -80,7 +80,7 @@ with k.peca("cristal_gelo") as p:
         p.cone("gelo", (x, y, h * 0.4), 0.2, 0.13, h * 0.8, rot=(0, a, 0), seg=6)
         p.cone("gelo", (x + math.sin(R(a)) * h * 0.52, y, h * 0.4 + math.cos(R(a)) * h * 0.52), 0.13, 0.0, h * 0.24, rot=(0, a, 0), seg=6)
 with k.peca("arbusto") as p:
-    p.angulo = 0.45
+    p.angulo = 3
     for x, y, r in ((0, 0, 0.5), (0.42, 0.1, 0.35), (-0.38, 0.15, 0.38)):
         p.pedra("folha", (x, y, r * 0.7), (r, r, r * 0.85), div=2, ruido=0.12)
 with k.peca("capim") as p:
@@ -246,6 +246,116 @@ with k.peca("cerca") as p:
         p.caixa("madeira", (x, 0, 0.45), (0.13, 0.13, 1.05), bisel=0.03)
     for z in (0.35, 0.72):
         p.caixa("madeira", (0, -0.03, z), (2.15, 0.07, 0.13), bisel=0.02)
+# ---------------------------------------------------------------- enfeites da vila e da mata
+def florzinhas(p, pontos, cores, h0, h1, r=0.05):
+    for i, (x, y) in enumerate(pontos):
+        h, c = h0 + (h1 - h0) * ((i * 7) % 5) / 4, cores[i % len(cores)]
+        p.capsula("folha", (x, y, 0.1), (x + 0.015 * (i % 3 - 1), y, h), 0.011, seg=4)
+        for q in range(5):
+            t = 2 * math.pi * q / 5 + i
+            p.esfera(c, (x + r * math.cos(t), y + r * math.sin(t), h + 0.01), (r * 0.72, r * 0.72, r * 0.36), seg=6)
+        p.esfera("amarelo" if c != "amarelo" else "tronco", (x, y, h + 0.03), r * 0.5, seg=6)
+with k.peca("canteiro") as p:
+    p.caixa("madeira", (0, 0, 0.16), (1.7, 0.56, 0.32), bisel=0.04)
+    p.caixa("terra", (0, 0, 0.29), (1.54, 0.42, 0.1), bisel=0.02)
+    for x in (-0.6, -0.2, 0.2, 0.6):
+        p.esfera("folha2", (x, 0.02, 0.36), (0.22, 0.2, 0.13), seg=8)
+    florzinhas(p, [(-0.7 + i * 0.2, 0.1 * (1 if i % 2 else -1)) for i in range(8)], ("rosa", "amarelo", "tecido2", "roxo"), 0.5, 0.64, 0.055)
+with k.peca("vaso") as p:
+    p.torno("telhado", [(0.0, 0.0), (0.15, 0.0), (0.21, 0.2), (0.2, 0.32), (0.235, 0.34), (0.235, 0.39), (0.18, 0.39), (0.17, 0.34), (0, 0.34)], seg=12)
+    p.esfera("folha", (0, 0, 0.46), (0.23, 0.23, 0.17), seg=8)
+    florzinhas(p, [(0.12 * math.cos(i * 1.256), 0.12 * math.sin(i * 1.256)) for i in range(5)], ("rosa", "tecido2", "vermelho"), 0.6, 0.7, 0.05)
+with k.peca("banco") as p:
+    for y in (-0.13, 0.05, 0.23):
+        p.caixa("madeira", (0, y - 0.05, 0.42), (1.5, 0.15, 0.06), bisel=0.02)
+    for z in (0.62, 0.8):
+        p.caixa("madeira", (0, 0.27, z), (1.5, 0.05, 0.13), rot=(-10, 0, 0), bisel=0.02)
+    for x in (-0.6, 0.6):
+        p.caixa("madeira2", (x, 0, 0.2), (0.09, 0.42, 0.4), bisel=0.02)
+        p.caixa("madeira2", (x, 0.25, 0.6), (0.08, 0.07, 0.62), rot=(-10, 0, 0), bisel=0.02)
+with k.peca("barril") as p:
+    p.torno("madeira", [(0, 0), (0.24, 0), (0.3, 0.18), (0.32, 0.38), (0.3, 0.58), (0.24, 0.76), (0.215, 0.76), (0.215, 0.72), (0, 0.72)], seg=14)
+    for z, r in ((0.13, 0.292), (0.38, 0.328), (0.63, 0.292)):
+        p.torno("metal", [(r - 0.02, z - 0.03), (r + 0.006, z - 0.03), (r + 0.006, z + 0.03), (r - 0.02, z + 0.03)], seg=14)
+with k.peca("caixotes") as p:
+    for x, y, z, l, r in ((0, 0, 0.3, 0.6, 8), (0.68, 0.06, 0.25, 0.5, -14), (0.2, 0.02, 0.82, 0.44, 30)):
+        p.caixa("madeira", (x, y, z), (l * 0.92, l * 0.92, l * 0.92), rot=(0, 0, r), bisel=0.015)
+        for a in (0, 90):
+            for d in (-1, 1):
+                t = R(r + a)
+                ox, oy = d * l * 0.46 * -math.sin(t), d * l * 0.46 * math.cos(t)
+                for zz in (-0.42, 0.42):
+                    p.caixa("madeira2", (x + ox, y + oy, z + zz * l), (l, 0.04, l * 0.15), rot=(0, 0, r + a), bisel=0.01)
+    for i, c in enumerate(("vermelho", "vermelho", "folha2", "vermelho", "amarelo")):
+        p.esfera(c, (0.68 + 0.12 * math.cos(i * 1.3), 0.06 + 0.12 * math.sin(i * 1.3), 0.53), 0.085, seg=8)
+with k.peca("lenha") as p:
+    for linha, n in ((0, 4), (1, 3), (2, 2)):
+        for i in range(n):
+            x, z = (i - (n - 1) / 2) * 0.27, 0.14 + linha * 0.235
+            p.cone("tronco", (x, 0, z), 0.13, 0.13, 0.95, rot=(90, 0, 0), seg=8)
+            for y in (-0.48, 0.48):
+                p.cone("tecido2", (x, y, z), 0.105, 0.105, 0.02, rot=(90, 0, 0), seg=8)
+with k.peca("feno") as p:
+    p.cone("palha", (0, 0, 0.55), 0.55, 0.55, 0.95, rot=(0, 90, 0), seg=16)
+    for x in (-0.25, 0.25):
+        p.torno("madeira2", [(0.55, x - 0.02), (0.565, x - 0.02), (0.565, x + 0.02), (0.55, x + 0.02)], seg=16, pos=(0, 0, 0.55), rot=(0, 90, 0))
+with k.peca("varal") as p:  # 10 m de bandeirinhas, de um poste a outro
+    n, cores = 24, ("vermelho", "amarelo", "azul", "tecido2", "verde", "rosa")
+    f = lambda i: (-5 + 10 * i / n, 0, 2.45 - 0.62 * (1 - (2 * i / n - 1) ** 2))
+    for i in range(n):
+        p.capsula("madeira2", f(i), f(i + 1), 0.012, seg=4)
+        x, _, z = f(i + 0.5)
+        p.placa(cores[i % 6], [(-0.15, 0), (0.15, 0), (0.15, -0.3), (0, -0.2), (-0.15, -0.3)], 0.012, pos=(x, 0, z - 0.01))
+with k.peca("samambaia") as p:
+    p.angulo = 3
+    for i in range(9):
+        a, cai = i * 40 + (i % 2) * 12, 38 + (i % 3) * 14
+        for q in range(7):
+            t = q / 7
+            r, z, w = 0.06 + 0.62 * t, 0.12 + math.sin(t * 2.6) * (0.42 - 0.1 * (i % 3)), 0.26 * (1 - t) ** 0.7 + 0.03
+            for lado in (-1, 1):
+                p.placa("folha", [(0, -0.05), (lado * w * 0.6, -0.03), (lado * w, 0.05), (0, 0.06)], 0.004, pos=(r * math.cos(R(a)), r * math.sin(R(a)), z), rot=(90 - cai * t, 0, a - 90))
+with k.peca("cogumelao") as p:
+    for x, y, h, r, c in ((0, 0, 0.62, 0.42, "vermelho"), (0.42, 0.18, 0.36, 0.25, "vermelho"), (-0.3, 0.28, 0.24, 0.17, "amarelo")):
+        p.capsula("tecido2", (x, y, 0), (x + 0.03, y, h), r * 0.3, r * 0.22, seg=8)
+        p.torno(c, [(a, b * r) for a, b in ((0, 0.62), (0.4, 0.52), (0.8, 0.28), (1.0, 0.0), (0.9, -0.06), (0.3, 0.02), (0, 0.04))][::-1], seg=14, esc=(r, r), pos=(x + 0.03, y, h - r * 0.05))
+        for i in range(6):
+            t, d = i * 1.1 + x, 0.35 + 0.4 * (i % 2)
+            p.esfera("neve", (x + 0.03 + r * d * math.cos(t), y + r * d * math.sin(t), h + r * (0.55 - 0.5 * d * d)), (r * 0.13, r * 0.13, r * 0.07), seg=6)
+with k.peca("tronco_caido") as p:
+    p.cone("tronco", (0, 0, 0.26), 0.32, 0.25, 2.3, rot=(0, 90, 6), seg=10, ruido=0.02)
+    p.cone("tecido2", (-1.15, -0.12, 0.26), 0.25, 0.25, 0.03, rot=(0, 90, 6), seg=10)
+    p.capsula("tronco", (0.2, 0.05, 0.4), (0.5, 0.35, 0.85), 0.08, 0.05, seg=6)
+    for x, y, r in ((-0.6, -0.05, 0.3), (0.1, 0.05, 0.36), (0.75, 0.1, 0.26)):
+        p.esfera("folha2", (x, y, 0.47), (r, 0.2, 0.09), seg=8)
+    for i in range(4):
+        p.esfera("tecido2", (-0.3 + i * 0.16, -0.27, 0.3 + 0.05 * (i % 2)), (0.09, 0.07, 0.025), seg=8)
+with k.peca("nenufar") as p:
+    for x, y, r, g in ((0, 0, 0.42, 20), (0.7, 0.25, 0.3, 140), (0.25, -0.62, 0.34, 250), (-0.62, 0.35, 0.26, 80)):
+        p.placa("folha2", [(r * math.cos(R(a + g)), r * math.sin(R(a + g))) for a in range(0, 331, 22)] + [(0, 0)], 0.015, pos=(x, y, 0.012), rot=(90, 0, 0))
+    for q in range(12):
+        t, d, h = q * 60 + (30 if q > 5 else 0), 0.12 if q < 6 else 0.07, 0.07 if q < 6 else 0.12
+        p.esfera("rosa" if q < 6 else "tecido2", (d * math.cos(R(t)), d * math.sin(R(t)), h), (0.09, 0.045, 0.028), rot=(0, -38 if q < 6 else -62, t), seg=6)
+    p.esfera("amarelo", (0, 0, 0.09), 0.045, seg=6)
+with k.peca("junco") as p:
+    p.angulo = 3
+    for i in range(13):
+        t, r = i * 2.4, 0.05 + 0.06 * (i % 5)
+        h, x, y = 0.9 + 0.14 * (i % 4), r * math.cos(t), r * math.sin(t)
+        if i % 3 == 0:
+            p.capsula("folha2", (x, y, 0), (x * 1.5, y * 1.5, h + 0.2), 0.013, seg=4)
+            p.capsula("tronco", (x * 1.45, y * 1.45, h), (x * 1.5, y * 1.5, h + 0.2), 0.035, seg=6)
+        else:
+            p.placa("folha", [(-0.022, 0), (0.022, 0), (0.018, h * 0.6), (0.03, h)], 0.004, pos=(x, y, 0), rot=(8 + 4 * (i % 3), 0, i * 137))
+with k.peca("girassol") as p:
+    for x, y, h in ((0, 0, 1.35), (0.34, 0.12, 1.1), (-0.3, 0.15, 1.2)):
+        p.capsula("folha", (x, y, 0), (x, y - 0.04, h), 0.024, 0.018, seg=5)
+        for z, s in ((h * 0.35, 1), (h * 0.55, -1)):
+            p.esfera("folha", (x + s * 0.13, y, z), (0.14, 0.02, 0.07), rot=(0, s * -25, 0), seg=6)
+        for q in range(11):
+            t = 2 * math.pi * q / 11
+            p.esfera("amarelo", (x + 0.15 * math.cos(t), y - 0.08, h + 0.15 * math.sin(t)), (0.075, 0.016, 0.034), rot=(0, -math.degrees(t), 0), seg=6)
+        p.esfera("madeira2", (x, y - 0.085, h), (0.1, 0.045, 0.1), seg=10)
 with k.peca("lampiao") as p:
     p.capsula("madeira2", (0, 0, 0), (0, 0, 2.5), 0.07, 0.055, seg=7)
     p.capsula("madeira2", (0, 0, 2.4), (0.5, 0, 2.5), 0.045, seg=6)

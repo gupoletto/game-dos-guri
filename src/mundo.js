@@ -1,24 +1,26 @@
 // Desenha o mundo: chao, agua, ceu, luz, arvores, predios, colheita, casas por dentro.
 import * as THREE from 'three';
 import { noFundo } from './historia/lugares.js';
-import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, NATUREZA, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, ruido } from './terreno.js';
+import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, ENFEITES, NATUREZA, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, ruido } from './terreno.js';
 import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
 import { ajustarTom } from './imagem.js';
-import { criarObjeto, geometrias, matCenario, matChao, matLuz, matLuzCenario, matVento, tempo } from './modelos.js';
+import { FLORES, cartoes, flor, texturaFolhas, tufo } from './folhagem.js';
+import { criarObjeto, geometrias, matCapim, matCenario, matChao, matFolhas, matLuz, matLuzCenario, matVento, tempo } from './modelos.js';
 import { U, criarAgua, criarCeu } from './materiais.js';
 import { limitar } from './regras.js';
+import { Vida } from './vida.js';
 
 export const QUALIDADES = {
-  baixa: { nome: 'Leve', longe: 85, sombra: 0, capim: 300, neve: 250, pixel: 1, luzes: 1, imagem: 0 },
-  media: { nome: 'Média', longe: 125, sombra: 1024, capim: 1100, neve: 600, pixel: 1.35, luzes: 2, imagem: 1 },
-  alta: { nome: 'Alta', longe: 185, sombra: 2048, capim: 2600, neve: 1200, pixel: 1.75, luzes: 4, imagem: 2 },
+  baixa: { nome: 'Leve', longe: 85, sombra: 0, capim: 420, neve: 250, pixel: 1, luzes: 1, imagem: 0, folhas: 0 },
+  media: { nome: 'Média', longe: 125, sombra: 1024, capim: 2600, neve: 600, pixel: 1.35, luzes: 2, imagem: 1, folhas: 52 },
+  alta: { nome: 'Alta', longe: 185, sombra: 2048, capim: 5600, neve: 1200, pixel: 1.75, luzes: 4, imagem: 2, folhas: 95 },
 };
 const cor = (h) => new THREE.Color(h);
-const C = { grama: cor('#728c48'), grama2: cor('#5a7a3e'), mata: cor('#43602f'), terra: cor('#b08d5f'), praca: cor('#b9a484'), areia: cor('#d9c48f'), pedra: cor('#83837f'), neve: cor('#f1f6fb'), neve2: cor('#cfe1ee'), trilhaNeve: cor('#b3bfcb'), fundo: cor('#7d7a55'), cinza: cor('#4a4340'), lava: cor('#ff7a24') };
+const C = { grama: cor('#769a4a'), grama2: cor('#5c8a40'), mata: cor('#466c34'), terra: cor('#b08d5f'), praca: cor('#b9a484'), areia: cor('#d9c48f'), pedra: cor('#83837f'), neve: cor('#f1f6fb'), neve2: cor('#cfe1ee'), trilhaNeve: cor('#b3bfcb'), fundo: cor('#7d7a55'), cinza: cor('#4a4340'), lava: cor('#ff7a24') };
 const suave = (a, b, v) => { const t = limitar((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 const LUZ = [ // hora: ceu alto, horizonte, sol, forca do sol, forca do ambiente
-  [0, '#0a1330', '#1c2f58', '#8fb0ff', 1.0, 0.55], [0.2, '#16244f', '#4b4a78', '#a9b6ff', 0.9, 0.6], [0.265, '#4a74bd', '#ffb27a', '#ffb06a', 3.0, 0.85], [0.36, '#2f7fd0', '#b9d8ea', '#ffedc8', 4.6, 1.15],
-  [0.64, '#2c78cc', '#bcdaea', '#ffedc8', 4.6, 1.15], [0.735, '#4a5cac', '#ff8d55', '#ff9a55', 3.3, 0.85], [0.8, '#182450', '#5a4a80', '#a9b6ff', 0.9, 0.6], [1, '#0a1330', '#1c2f58', '#8fb0ff', 1.0, 0.55],
+  [0, '#0a1330', '#1c2f58', '#8fb0ff', 1.0, 0.55], [0.2, '#16244f', '#4b4a78', '#a9b6ff', 0.9, 0.6], [0.265, '#4a74bd', '#ffb27a', '#ffb06a', 3.0, 0.85], [0.36, '#2a86e0', '#b4e0f6', '#fff0cc', 5.0, 1.2],
+  [0.64, '#2780dc', '#b8e0f4', '#ffeec6', 5.0, 1.2], [0.735, '#4a5cac', '#ff8d55', '#ff9a55', 3.3, 0.85], [0.8, '#182450', '#5a4a80', '#a9b6ff', 0.9, 0.6], [1, '#0a1330', '#1c2f58', '#8fb0ff', 1.0, 0.55],
 ].map(([h, a, b, s, f, m]) => ({ h, alto: cor(a), horizonte: cor(b), sol: cor(s), forca: f, amb: m }));
 export const DIA_MS = 18 * 60e3;
 
@@ -53,7 +55,7 @@ export class Mundo {
     this.casas = CASAS.map((c, i) => { const g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.r; this.fora.add(g); this.predios.push(g); return { g, i }; });
     CASAS.forEach((_, i) => this.pintarCasa(i, null));
     this.objBaus = BAUS.map((b) => { const o = criarObjeto('movel_bau'); o.position.set(b.x, altura(b.x, b.z), b.z); o.rotation.y = b.r; this.fora.add(o); this.predios.push(o); return o; });
-    this._perto(); yield 1;
+    this._perto(); this.vida = new Vida(this.fora); yield 1;
   }
 
   _pedaco(ci, cj) {
@@ -74,25 +76,26 @@ export class Mundo {
   }
 
   _natureza() {
-    const grupos = new Map(), P = 56;
-    for (const n of NATUREZA) { const k = `${n.peca}|${Math.floor(n.x / P)}|${Math.floor(n.z / P)}`; grupos.has(k) ? grupos.get(k).push(n) : grupos.set(k, [n]); }
-    const geo = new Map(), o = new THREE.Object3D(); this.matas = [];
+    const grupos = new Map(), P = 56, MIUDO = /samambaia|nenufar|junco|cogumelao|tronco_caido|vaso|canteiro|girassol/;
+    for (const n of [...NATUREZA, ...ENFEITES]) { const k = `${n.peca}|${Math.floor(n.x / P)}|${Math.floor(n.z / P)}`; grupos.has(k) ? grupos.get(k).push(n) : grupos.set(k, [n]); }
+    const geo = new Map(), o = new THREE.Object3D(); this.matas = []; matFolhas.map = texturaFolhas();
     for (const [k, lista] of grupos) {
       const peca = k.split('|')[0];
-      if (!geo.has(peca)) geo.set(peca, geometrias([{ peca }]));
-      const g = geo.get(peca), verde = /arvore|arbusto/.test(peca);
-      for (const [geom, mat] of [[g.fosco, verde ? matVento : matCenario], [g.luz, matLuz]]) if (geom) {
+      if (!geo.has(peca)) geo.set(peca, { ...geometrias([{ peca }]), folhas: /arvore|arbusto/.test(peca) ? cartoes(peca) : null });
+      const g = geo.get(peca), verde = /arvore|arbusto|samambaia|junco|girassol/.test(peca), miudo = MIUDO.test(peca);
+      for (const [geom, mat] of [[g.fosco, verde ? matVento : matCenario], [g.luz, matLuz], [g.folhas, matFolhas]]) if (geom) {
         const im = new THREE.InstancedMesh(geom, mat, lista.length);
         lista.forEach((n, i) => { o.position.set(n.x, n.y, n.z); o.rotation.set(0, n.rot, 0); o.scale.setScalar(n.esc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
-        im.castShadow = mat !== matLuz; im.receiveShadow = mat !== matLuz; im.computeBoundingSphere();
+        im.castShadow = mat !== matLuz && mat !== matFolhas; im.receiveShadow = mat !== matLuz; im.computeBoundingSphere(); im.userData.folhas = mat === matFolhas; im.userData.miudo = miudo; if (miudo && peca !== 'canteiro') im.castShadow = false;
         im.matrixAutoUpdate = false; this.fora.add(im); this.matas.push(im);
       }
     }
   }
   /** Capim, flores e colheita so existem perto do heroi. */
   _perto() {
-    const cria = (peca, n, mat) => { const g = geometrias([{ peca, cores: peca === 'capim' ? { folha2: '#6f8a45' } : null }]); if (peca === 'capim') { const nn = g.fosco.attributes.normal; for (let i = 0; i < nn.count; i++) nn.setXYZ(i, nn.getX(i) * 0.25, 1, nn.getZ(i) * 0.25); } return [[g.fosco, mat], [g.luz, matLuz]].filter(([x]) => x).map(([geom, m]) => { const im = new THREE.InstancedMesh(geom, m, n); im.frustumCulled = false; im.count = 0; im.receiveShadow = m !== matLuz; this.fora.add(im); return im; }); };
-    this.capim = cria('capim', 2600, matVento); this.flores = cria('flor', 220, matVento);
+    const cria = (peca, n, mat) => { const g = geometrias([{ peca }]); return [[g.fosco, mat], [g.luz, matLuz]].filter(([x]) => x).map(([geom, m]) => solto(geom, m, n)); };
+    const solto = (geom, m, n, cores) => { const im = new THREE.InstancedMesh(geom, m, n); im.frustumCulled = false; im.count = 0; im.receiveShadow = m !== matLuz; if (cores) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.fora.add(im); return im; };
+    this.capim = solto(tufo(), matCapim, 5600, true); this.flores = FLORES.map((_, i) => solto(flor(i), matVento, 90));
     this.ervas = {};
     for (const t of ['erva_vida', 'erva_mana', 'erva_vento', 'erva_gelida', 'cogumelo', 'erva_fogo', 'raiz_tita', 'minerio']) this.ervas[t] = cria(t, 60, t === 'minerio' ? matCenario : matVento);
   }
@@ -100,16 +103,18 @@ export class Mundo {
     const u = this._ultimoCapim;
     if (u && Math.hypot(p.x - u.x, p.z - u.z) < 5 && !this.colheitaMudou) return;
     this._ultimoCapim = { x: p.x, z: p.z }; this.colheitaMudou = false;
-    const o = new THREE.Object3D(), alcance = this.q.capim > 2000 ? 27 : this.q.capim > 500 ? 21 : 14, cel = this.q.capim > 500 ? 0.86 : 1.2;
-    let n = 0, f = 0;
-    for (let j = Math.floor((p.z - alcance) / cel); j < (p.z + alcance) / cel && n < this.q.capim; j++) for (let i = Math.floor((p.x - alcance) / cel); i < (p.x + alcance) / cel && n < this.q.capim; i++) {
-      const s = ruido(i * 7.31 + 0.5, j * 5.17 + 0.5), x = i * cel + s * 1.1, z = j * cel + ruido(i * 3.7, j * 9.1) * 1.1;
-      const moita = ruido(x * 0.16 + 50, z * 0.16); if (s < 0.72 - moita * 0.75 || Math.hypot(x - p.x, z - p.z) > alcance || Math.hypot(x, z) < 15 || neveEm(x, z) > 0.35 || cinzaEm(x, z) > 0.3) continue;
-      const y = altura(x, z); if (y < AGUA + 0.5 || distEstrada(x, z) < 2.6 || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio) continue;
-      o.position.set(x, y - 0.03, z); o.rotation.set(0, s * 50, 0); o.scale.set(0.8 + s * 0.6, 0.55 + s * 0.6 + moita * 0.55, 0.8 + s * 0.6); o.updateMatrix();
-      if (s > 0.9 && f < 220) { for (const m of this.flores) m.setMatrixAt(f, o.matrix); f++; } else { for (const m of this.capim) m.setMatrixAt(n, o.matrix); n++; }
+    const o = new THREE.Object3D(), cheio = this.q.capim, alcance = cheio > 4000 ? 27 : cheio > 1000 ? 21 : 13, cel = cheio > 4000 ? 0.62 : cheio > 1000 ? 0.7 : 1.1, cor = new THREE.Color(), piso = [0, 0, 0, 0], nf = FLORES.map(() => 0);
+    let n = 0;
+    for (let j = Math.floor((p.z - alcance) / cel); j < (p.z + alcance) / cel && n < cheio; j++) for (let i = Math.floor((p.x - alcance) / cel); i < (p.x + alcance) / cel && n < cheio; i++) {
+      const s = ruido(i * 7.31 + 0.5, j * 5.17 + 0.5), s2 = ruido(i * 3.7, j * 9.1), x = i * cel + s * cel * 1.3, z = j * cel + s2 * cel * 1.3, d = Math.hypot(x - p.x, z - p.z); if (d > alcance) continue;
+      const moita = ruido(x * 0.16 + 50, z * 0.16), dc = Math.hypot(x, z); if (s < 0.52 - moita * 0.7 || dc < 13 || neveEm(x, z) > 0.4 || cinzaEm(x, z) > 0.3) continue;
+      const y = altura(x, z); if (y < AGUA + 0.75 || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio) continue; const trilha = distEstrada(x, z); if (trilha < 2.1) continue;
+      const some = Math.min(1, (alcance - d) / 5) * Math.min(1, (trilha - 1.7) / 1.4) * Math.min(1, (dc - 11.5) / 4), alto = (0.55 + s * 0.45 + moita * 0.75) * some; if (alto < 0.2) continue;
+      o.position.set(x, y - 0.03, z); o.rotation.set(0, s * 50, 0); o.scale.set(0.95 + s * 0.5, alto, 0.95 + s * 0.5); o.updateMatrix();
+      if (s2 > 0.8 && moita > 0.42) { const q = Math.floor(ruido(x * 0.07 + 9, z * 0.07) * 7.99) % FLORES.length; if (nf[q] < 90) { o.scale.setScalar(0.75 + s * 0.6 * some); o.updateMatrix(); this.flores[q].setMatrixAt(nf[q]++, o.matrix); } }
+      corBase(cor, x, z, y); pisoDe(piso, 0, x, z, y, 1); cor.multiplyScalar(1.12 + (s2 - 0.5) * 0.4); cor.r *= 0.96 + moita * 0.22; this.capim.setMatrixAt(n, o.matrix); this.capim.setColorAt(n++, cor);
     }
-    for (const m of this.capim) { m.count = n; m.instanceMatrix.needsUpdate = true; } for (const m of this.flores) { m.count = f; m.instanceMatrix.needsUpdate = true; }
+    this.capim.count = n; this.capim.instanceMatrix.needsUpdate = this.capim.instanceColor.needsUpdate = true; this.flores.forEach((m, i) => { m.count = nf[i]; m.instanceMatrix.needsUpdate = true; });
     const agora = Date.now(), conta = {};
     this.colheitaPerto = COLHEITA.filter((c) => Math.abs(c.x - p.x) < 75 && Math.abs(c.z - p.z) < 75 && !((this.colhidos.get(c.id) || 0) > agora));
     for (const c of this.colheitaPerto) {
@@ -202,7 +207,7 @@ export class Mundo {
     }
     U.uSolV.value.copy(this.solM).transformDirection(camera.matrixWorldInverse);
     const longe = this.q.longe, manha = Math.max(0, 1 - Math.abs(hora - 0.29) * 11);
-    U.uNevoa.value.set(longe * (0.4 - neve * 0.16), longe * (1 - neve * 0.1), dentro ? 0 : 0.10 + manha * 0.4 + noite * 0.12 + brasa * 0.25, dentro ? 1 : 0); U.uNuvem.value = 0.5 * (1 - noite) * (1 - brasa * 0.6);
+    U.uNevoa.value.set(longe * (0.5 - neve * 0.2), longe * (1 - neve * 0.1), dentro ? 0 : 0.06 + manha * 0.4 + noite * 0.12 + brasa * 0.25, dentro ? 1 : 0); U.uNuvem.value = 0.5 * (1 - noite) * (1 - brasa * 0.6);
     // Reflexo do ceu: refeito de tempos em tempos, porque custa um pouco.
     const passoAmb = this.q.imagem ? 0.012 : 0.06, chaveAmb = Math.round(hora / passoAmb) + Math.round(neve * 3) * 1000 + Math.round(brasa * 3) * 9000;
     if (!dentro && chaveAmb !== this._horaAmb) { this._horaAmb = chaveAmb; this.chaoAmb.material.color.copy(this.amb.groundColor).multiplyScalar(0.9); const novo = this.pmrem.fromScene(this.cenaAmb, 0.03, 0.1, 100); this.ambAtual?.dispose(); this.ambAtual = novo; this.cena.environment = novo.texture; }
@@ -216,9 +221,10 @@ export class Mundo {
     matLuzCenario.color.setScalar(dentro ? 1.3 : 0.95 + noite * 1.05);
     if (dentro) return;
     const u = this.uNeve; u.centro.value.copy(camera.position); u.centro.value.y = p.y + 2; u.neve.value = neve > 0.05 ? neve : 0; u.noite.value = noite; u.brasa.value = brasa > 0.1 ? brasa : 0; u.escala.value = alturaTela;
-    this._atualizarPerto(p);
+    this._atualizarPerto(p); this.vida?.atualizar(dt, p, noite, neve, brasa, this.q.imagem);
     for (const o of this.predios) o.visible = Math.hypot(o.position.x - p.x, o.position.z - p.z) < longe;
-    for (const m of this.matas) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < longe; }
+    for (const m of this.matas) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < (m.userData.folhas ? this.q.folhas : m.userData.miudo ? longe * 0.42 : longe); }
+    U.uHeroi.value.set(p.x, p.y, p.z);
   }
 }
 const _c = new THREE.Color(), _b = new THREE.Color('#ffffff'), _fundo = new THREE.Color('#2a211c'), _poco = new THREE.Color('#0a0610');

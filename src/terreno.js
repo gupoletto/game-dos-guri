@@ -34,6 +34,9 @@ export const ESTRADAS = [
   [[15, -44], [50, -56], [86, -58]],
   [[40, -140], [-40, -172], [-110, -205], [-158, -242]],
   [[90, -6], [168, 44], [226, 98], [268, 132]],
+  // ruas da vila: guilda, lojas e a rua das casas
+  [[0, 0], [0, -26]], [[0, 0], [-15.5, -11]], [[0, 0], [16.5, -12.5]], [[0, 0], [-20.5, 0.5]],
+  Array.from({ length: 13 }, (_, i) => { const a = ((2 + i * 14.6) * Math.PI) / 180; return [26.5 * Math.cos(a), 26.5 * Math.sin(a)]; }),
 ];
 export function distEstrada(x, z) {
   let menor = 1e9;
@@ -80,6 +83,11 @@ export const malha = { CEL, N, LIM, alturas };
 
 export const dentroDeCasa = (x) => x > 1000 && !noFundo(x);
 /** Altura exata do triangulo desenhado, para ninguem flutuar nem afundar. */
+/** Inclinacao do chao para quem olha na direcao r: [subida para a frente, subida para a esquerda]. */
+export function rampaDe(x, z, r) {
+  if (x > 1000) return [0, 0]; const s = Math.sin(r) * 0.4, c = Math.cos(r) * 0.4, lim = (v) => Math.max(-0.6, Math.min(0.6, v / 0.8));
+  return [lim(altura(x + s, z + c) - altura(x - s, z - c)), lim(altura(x + c, z - s) - altura(x - c, z + s))];
+}
 export function altura(x, z) {
   if (x > 1000) return 0;
   const fx = Math.max(0, Math.min(N - 0.001, (x + LIM) / CEL)), fz = Math.max(0, Math.min(N - 0.001, (z + LIM) / CEL));
@@ -198,6 +206,28 @@ export const NATUREZA = [];
     NATUREZA.push({ peca, x, z, y: y - 0.12, rot, esc: arv ? 0.95 + e * 0.75 : 0.8 + e * 0.5, raio: peca === 'arbusto' ? 0 : arv ? 0.3 : 0.4 });
   }
   for (const n of NATUREZA) if (n.raio) registrar({ x: n.x, z: n.z, raio: n.raio * n.esc });
+}
+/** So para ficar bonito: nada aqui muda regra nem precisa ser igual entre versoes. */
+export const ENFEITES = [];
+{
+  const rng = semente(4242), por = (peca, x, z, rot = 0, esc = 1, raio = 0, dy = 0) => { ENFEITES.push({ peca, x, z, y: altura(x, z) + dy, rot, esc }); if (raio) registrar({ x, z, raio: raio * esc }); };
+  const junto = (c, lx, lz) => { const s = Math.sin(c.r), k = Math.cos(c.r); return [c.x + lx * k + lz * s, c.z - lx * s + lz * k]; };
+  CASAS.forEach((c, i) => {
+    for (const lado of [-1, 1]) por('canteiro', ...junto(c, lado * 1.95, 2.85), c.r);
+    por('vaso', ...junto(c, -0.95, 3.1), i); if (i % 2) por('vaso', ...junto(c, 0.95, 3.1), i + 2);
+    const canto = [['barril', 0.34], ['lenha', 0.6], ['caixotes', 0.6], ['feno', 0.6]][i % 4]; por(canto[0], ...junto(c, 3.6, 0.9), c.r + i, 1, canto[1]);
+    if (i % 3 === 0) por('girassol', ...junto(c, -3.5, 0.4), c.r); if (i % 3 === 1) por('banco', ...junto(c, -3.6, 1.4), c.r + 0.3, 1, 0.55);
+  });
+  for (const x of [-3.5, 3.5]) por('canteiro', x, -26.3); for (const x of [-2.1, 2.1]) por('vaso', x, -26.4, x, 1.2);
+  for (const [x, z] of [[-7.4, 8.9], [6.2, 9.6], [-9.6, -5.2], [10.4, -3.6]]) por('banco', x, z, olharCentro(x, z), 1, 0.6);
+  por('varal', 0, -14); por('varal', 0.5, 20, 0, 0.92);
+  for (const [n, x, z, l] of [['loja_mercador', 2.6, 0.5, ['caixotes', 'barril']], ['loja_ferreiro', 2.7, 0.4, ['lenha', 'barril']], ['loja_alquimia', 2.6, 0.4, ['barril', 'vaso']]]) { const c = CONSTRUCOES.find((q) => q.peca === n); por(l[0], ...junto(c, x, z), c.r, 1, 0.55); por(l[1], ...junto(c, -x, z), c.r + 1, 1, 0.34); }
+  for (let gz = -404; gz < 404; gz += 5.2) for (let gx = -404; gx < 404; gx += 5.2) { // mata baixa e beira do lago
+    const x = gx + rng() * 5, z = gz + rng() * 5, q = rng(), e = rng(), rot = rng() * 6.283, y = altura(x, z), dl = Math.hypot(x - LAGO.x, z - LAGO.z);
+    if (dl < LAGO.raio + 26 && y < AGUA + 0.5) { if (y < AGUA - 0.35 && y > AGUA - 1.7 && q < 0.42) ENFEITES.push({ peca: 'nenufar', x, z, y: AGUA + 0.015, rot, esc: 0.8 + e * 0.8 }); else if (y > AGUA - 0.55 && q > 0.35) ENFEITES.push({ peca: 'junco', x, z, y: y - 0.05, rot, esc: 0.8 + e * 0.6 }); continue; }
+    if (y < AGUA + 0.9 || neveEm(x, z) > 0.35 || cinzaEm(x, z) > 0.25 || !livre(x, z, 0) || distEstrada(x, z) < 2.6 || naClareira(x, z)) continue;
+    const mata = fbm(x * 0.02 + 70, z * 0.02); if (q < mata * 0.5) ENFEITES.push({ peca: 'samambaia', x, z, y: y - 0.03, rot, esc: 0.8 + e * 0.9 }); else if (q > 0.988) ENFEITES.push({ peca: 'cogumelao', x, z, y: y - 0.04, rot, esc: 0.7 + e }); else if (q > 0.978 && mata > 0.4) ENFEITES.push({ peca: 'tronco_caido', x, z, y: y - 0.06, rot, esc: 0.9 + e * 0.4 });
+  }
 }
 export const COLHEITA = [];
 {

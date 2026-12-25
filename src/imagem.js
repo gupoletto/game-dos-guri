@@ -32,13 +32,13 @@ export class Imagem {
     this.borraAO = passe({ t: T(), px: T(new THREE.Vector2()) }, 'uniform sampler2D t; uniform vec2 px; void main(){ float c = 0.; for (int i = -2; i < 2; i++) for (int j = -2; j < 2; j++) c += texture2D(t, u + (vec2(i, j) + .5) * px).r; gl_FragColor = vec4(vec3(c / 16.), 1.); }');
     this.raios = passe({ t: T(), z: T(), sol: T(new THREE.Vector2()), f: T(0) }, `uniform sampler2D t, z; uniform vec2 sol; uniform float f;
       void main(){ vec2 d = (sol - u) / 22.; vec2 q = u + d * fract(52.98 * fract(dot(gl_FragCoord.xy, vec2(.0671, .00583)))); vec3 c = vec3(0.); float p = 1.; for (int i = 0; i < 22; i++) { q += d; float ceu = step(.99999, texture2D(z, clamp(q, 0., 1.)).r); c += min(texture2D(t, q).rgb, vec3(3.)) * ceu * p; p *= .94; } gl_FragColor = vec4(c / 22. * f * smoothstep(1.1, .1, distance(sol, u)), 1.); }`);
-    this.fim = passe({ t: T(), brilho: T(), ao: T(), raios: T(), usaAO: T(0), usaR: T(0), fb: T(0.55), exposicao: T(1), tempo: T(0), ...this.efeito }, `uniform sampler2D t, brilho, ao, raios; uniform float usaAO, usaR, fb, exposicao, tempo, dor, fogo, gelo, foco, neve, noite;
+    this.fim = passe({ t: T(), brilho: T(), ao: T(), raios: T(), usaAO: T(0), usaR: T(0), fb: T(0.55), exposicao: T(1.08), tempo: T(0), ...this.efeito }, `uniform sampler2D t, brilho, ao, raios; uniform float usaAO, usaR, fb, exposicao, tempo, dor, fogo, gelo, foco, neve, noite;
       vec3 tom(vec3 c){ c *= exposicao; ${CURVA} }
       void main(){ vec2 m = u - .5; float r = dot(m, m); vec3 c;
         if (dor + foco > .001) { vec2 d = m * r * (dor * .02 + foco * .014); c = vec3(texture2D(t, u + d).r, texture2D(t, u).g, texture2D(t, u - d).b); } else c = texture2D(t, u).rgb;
         if (usaAO > .5) c *= mix(vec3(texture2D(ao, u).r), vec3(1.), .12); c += texture2D(brilho, u).rgb * fb; if (usaR > .5) c += texture2D(raios, u).rgb;
-        c = clamp(tom(c), 0., 1.); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.16 - noite * .14); c = mix(c * mix(vec3(.90, .97, 1.10), vec3(1.05, 1.01, .95), smoothstep(.05, .75, l)), c, .35); c = mix(c, c * c * (3. - 2. * c), .28); c = mix(c, c * vec3(.95, 1., 1.06), neve * .6);
-        c *= 1. - r * .62; c = mix(c, vec3(.55, .02, .02), clamp(dor * smoothstep(.08, .55, r) * 1.15, 0., .85)); c = mix(c, vec3(1., .42, .08), clamp(fogo * smoothstep(.10, .6, r + .04 * sin(tempo * 9. + u.x * 30.)), 0., .6)); c = mix(c, vec3(.72, .9, 1.), clamp(gelo * smoothstep(.10, .5, r), 0., .65));
+        c = clamp(tom(c), 0., 1.); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.22 - noite * .16); c = mix(c * mix(vec3(.90, .97, 1.10), vec3(1.05, 1.01, .95), smoothstep(.05, .75, l)), c, .35); c = mix(c, c * c * (3. - 2. * c), .28); c = mix(c, c * vec3(.95, 1., 1.06), neve * .6);
+        c *= 1. - r * .44; c = mix(c, vec3(.55, .02, .02), clamp(dor * smoothstep(.08, .55, r) * 1.15, 0., .85)); c = mix(c, vec3(1., .42, .08), clamp(fogo * smoothstep(.10, .6, r + .04 * sin(tempo * 9. + u.x * 30.)), 0., .6)); c = mix(c, vec3(.72, .9, 1.), clamp(gelo * smoothstep(.10, .5, r), 0., .65));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
       }`, { toneMapped: false });
