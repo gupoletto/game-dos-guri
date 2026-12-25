@@ -1,6 +1,16 @@
 # Game dos Guri
 
-RPG 3D de mundo aberto que roda no navegador, no computador e no celular. Dá para jogar sozinho ou com os amigos. Tudo feito com ferramentas gratuitas: sem assinatura, sem servidor pago e sem créditos.
+RPG 3D de mundo aberto, com história completa, que roda no navegador, no computador e no celular. Dá para jogar sozinho ou com os amigos. Tudo feito com ferramentas gratuitas: sem assinatura, sem servidor pago e sem créditos.
+
+## A história
+
+Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais compridas, e a mesa da vila tem sete cadeiras onde todo mundo jura que sempre foram seis. A lenda é inspirada no Boitatá e em outras do Sul do Brasil.
+
+- **Prólogo e 7 capítulos**, com escolhas e três finais. As missões ligadas à história também são obrigatórias: são elas que explicam quem era cada chefe.
+- **Estranhos e doidos**: 21 missões de gente esquisita sem nenhuma relação com a história, só por XP, ouro e risada. Procure o `?` roxo no mapa.
+- **Caça ao tesouro**: 5 mapas rasgados. O jogo não marca o lugar: compare o desenho com o mundo e cave.
+- **12 folhas de um caderno** voando pelo mundo. Quem junta metade descobre um final a mais.
+- **Diário e bestiário** com as fraquezas de cada inimigo. Bater com o que dói causa 40% a mais.
 
 ## O que tem
 
@@ -8,7 +18,7 @@ RPG 3D de mundo aberto que roda no navegador, no computador e no celular. Dá pa
 - **Seis classes** e a opção de inventar a sua, com atributos, arma e quatro habilidades à escolha.
 - **20 armas**, de espada, facão e machado a arco, besta, katana, foice e garras. Cada uma tem sequência de golpes e ataque carregado próprios.
 - **Mundo aberto** de floresta, neve e uma cratera de lava, com dia e noite. O nível dos inimigos é do lugar: volte mais forte e fica mais fácil.
-- **Seis chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
+- **Sete chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
 - **Alquimia**: junte de 2 a 4 ingredientes e descubra poções de força, à prova de fogo, de gigante, de invisibilidade e outras.
 - **Casa própria** para mobiliar, **guilda** com missões, ferreiro, loja, baú e viagem por portais.
 - Sangue ajustável em *Ajustes*: muito, pouco ou desligado.
@@ -26,11 +36,22 @@ Abra o endereço que aparecer. No celular, use o endereço "Network" com o apare
 
 ## Publicar na Vercel (grátis)
 
-1. Entre em [vercel.com/new](https://vercel.com/new) com a sua conta do GitHub, no plano Hobby.
-2. Importe o repositório `game-dos-guri`. A Vercel reconhece o Vite sozinha; não precisa mudar nada.
-3. Clique em **Deploy** e mande o endereço para os amigos.
+O `vercel.json` já traz a configuração. Escolha um dos dois jeitos, sempre no plano Hobby.
+
+**Pelo site**, que publica sozinho a cada mudança no GitHub:
+
+1. Entre em [vercel.com/new](https://vercel.com/new) com a sua conta do GitHub.
+2. Importe o repositório `game-dos-guri`, clique em **Deploy** e mande o endereço para os amigos.
 
 A Vercel publica a branch principal do repositório. As outras branches ganham um endereço de teste.
+
+**Pelo terminal**, com a CLI:
+
+```bash
+npx vercel login      # só na primeira vez
+npx vercel link       # liga a pasta ao projeto, só na primeira vez
+npm run publicar      # manda para o ar
+```
 
 ## Jogar com os amigos
 
@@ -49,23 +70,34 @@ O personagem fica salvo no navegador de cada um. Para levar para outro aparelho,
 | Atacar / ataque carregado | clique / C | botão vermelho / estrela |
 | Esquivar | espaço | botão do vento |
 | Habilidades / poções | 1 a 4 / Q, R, T | botões |
-| Interagir | F | tocar no aviso |
+| Interagir e conversar | F | tocar no aviso |
+| Diário / mapa / mochila | J / M / I | botões |
+
+Tudo isso pode mudar em *Ajustes → Controles*:
+
+- **No computador**, cada ação aceita duas teclas, botões do mouse ou a roda. Dá para inverter a câmera e prender o mouse para mirar sem segurar botão.
+- **No celular**, arraste cada botão para onde quiser, mude o tamanho e a opacidade, espelhe para canhotos ou deixe a alavanca nascer onde o dedo tocar. A posição é guardada separada para o aparelho em pé e deitado.
+- **Macros** (nos dois): até 6 sequências de até 8 ações, com tecla ou botão próprio.
 
 ## Como o código está dividido
 
 | Arquivo | Cuida de |
 |---|---|
 | `src/dados.js`, `src/regras.js` | Armas, inimigos, classes, contas de dano, itens e poções (sem tela; testados) |
+| `src/missoes.js`, `src/conversa.js` | Regras das missões, XP e leitura dos diálogos (sem tela; testados) |
+| `src/historia/` | Todo o texto: história, estranhos, tesouros, pessoas e lugares |
+| `src/aventura.js`, `src/cena.js`, `src/telas.js`, `src/diario.js` | A história dentro do mundo: pessoas, objetos, câmera das conversas, telas e diário |
 | `src/simulacao.js` | Inimigos, chefes e hordas; roda em quem manda na sala |
 | `src/jogo.js` | Jogador, combate, câmera e mensagens da rede |
 | `src/personagem.js`, `src/golpes.js`, `src/amigos.js` | Bonecos, animações de ataque e os seis guris |
 | `src/mundo.js`, `src/terreno.js`, `src/materiais.js`, `src/imagem.js` | Mundo, luz, sombra, texturas e shaders |
 | `src/ui.js`, `src/paineis.js`, `src/inicio.js`, `src/editor.js` | Telas |
+| `src/controles.js`, `src/ajusteControles.js` | Teclado, mouse, toque, macros e a tela de ajustes deles |
 | `src/rede.js` | Salas |
 | `ferramentas/modelos/` | Scripts que modelam tudo no Blender |
 
 ```bash
-npm test                 # regras, simulação e terreno
+npm test                 # regras, simulação, terreno e história
 npm run build            # confere se compila
 node testes/relay.mjs    # ponto de encontro local, para testar salas sem internet
 VITE_RELAY=ws://localhost:8787 npm run dev

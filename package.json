@@ -7,7 +7,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "test": "node --test testes/*.test.js"
+    "test": "node --test testes/*.test.js",
+    "publicar": "npx vercel deploy --prod"
   },
   "dependencies": {
     "@fontsource-variable/baloo-2": "^5.3.1",

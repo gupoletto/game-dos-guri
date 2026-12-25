@@ -1,0 +1,9 @@
+# O que a Vercel nao precisa para montar o jogo
+.env*
+.claude
+arte
+dist
+ferramentas
+fotos
+node_modules
+testes

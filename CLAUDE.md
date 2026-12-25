@@ -15,12 +15,18 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas` e `mundo`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo` e `historia`). A cor vem do nome do material.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
+
+## História
+- O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
+- Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela) e `tesouro`.
+- `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
 ## Jogo
 - `npm run dev` abre, `npm test` testa regras e simulação, `npm run build` confere se compila.
 - O README explica a divisão dos arquivos. Números de equilíbrio ficam em `src/dados.js` e `src/regras.js`.
 - Tudo que chega de outro jogador precisa ser conferido (`itemValido`, `esc`).
+- Tecla nunca aparece escrita à mão no código: use `etiqueta('acao')`, porque a pessoa pode trocar.
 - Para testar sem placa de vídeo: `guri.parado = true` e `guri.avancar(segundos)` no console. Salas: `node testes/relay.mjs` e `VITE_RELAY=ws://localhost:8787 npm run dev`.
 - Precisa funcionar com toque e com mouse, em tela de celular (em pé e deitado) e de computador.

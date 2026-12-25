@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { som, clima } from './audio.js';
 import { Aventura } from './aventura.js';
+import { etiqueta } from './controles.js';
 import { criarInimigo } from './criaturas.js';
 import { ARENA, CORES_TIRO, ELEMENTOS, HABILIDADES, INIMIGOS, LUGARES, MATERIAIS, MOVEIS, RARIDADES, TIPO_ARMA } from './dados.js';
 import { GOLPES } from './golpes.js';
@@ -299,7 +300,7 @@ export class Jogo {
 
   // ================================================================ habilidades
   usarHab(k) {
-    const e = this.eu, h = this.heroi, id = h.barra[k], def = HABILIDADES[id]; if (!def || !e.vivo || e.dash || e.rola) return; if (!abriuEspaco(h, k)) return this.ui.aviso(`Libera no nível ${[1, 3, 6, 10][k]}`, 'ruim'); const rank = h.habilidades[id]; if (!rank) return this.ui.aviso('Aprenda esta habilidade primeiro (tecla K)', 'ruim');
+    const e = this.eu, h = this.heroi, id = h.barra[k], def = HABILIDADES[id]; if (!def || !e.vivo || e.dash || e.rola) return; if (!abriuEspaco(h, k)) return this.ui.aviso(`Libera no nível ${[1, 3, 6, 10][k]}`, 'ruim'); const rank = h.habilidades[id]; if (!rank) return this.ui.aviso(`Aprenda esta habilidade primeiro${etiqueta('habilidades') && !this.ui.toque ? ` (tecla ${etiqueta('habilidades')})` : ''}`, 'ruim');
     if ((e.recargas[id] || 0) > this.t || (e.acao && !e.acao.basico && e.acao.t < 0.7)) return; if (e.mana < def.mana) { som('erro'); return this.ui.aviso('Mana insuficiente', 'ruim'); }
     if (!(this.ficha.poderes.has('eco') && random() < 0.2)) e.mana -= def.mana; e.recargas[id] = this.t + def.recarga * (1 - 0.04 * (rank - 1)); this._executar(def, multHabilidade(id, rank), id);
   }
