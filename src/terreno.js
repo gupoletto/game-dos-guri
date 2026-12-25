@@ -115,7 +115,10 @@ export const CASAS = Array.from({ length: 8 }, (_, i) => {
 });
 /** Onde ficam os tres melhores da semana. */
 export const PODIO = { x: 10.4, z: -15.6, r: olharCentro(10.4, -15.6) };
+export const ESTABULO = { x: -30, z: -11.5, r: olharCentro(-30, -11.5) };
+const noEstabulo = (l, f) => ({ x: ESTABULO.x + Math.cos(ESTABULO.r) * l + Math.sin(ESTABULO.r) * f, z: ESTABULO.z - Math.sin(ESTABULO.r) * l + Math.cos(ESTABULO.r) * f, r: ESTABULO.r });
 export const CONSTRUCOES = [
+  { peca: 'estabulo', id: 'estabulo', ...ESTABULO, caixa: [4.2, 2.1] }, { peca: 'cerca', ...noEstabulo(5.4, 0.9), caixa: [1.05, 0.15] }, { peca: 'cerca', ...noEstabulo(-5.4, 0.9), caixa: [1.05, 0.15] },
   { peca: 'guilda', x: 0, z: -31, r: 0, caixa: [5.7, 4.2] },
   { peca: 'mural', x: 6.8, z: -22.5, r: 0, caixa: [1.1, 0.3] },
   { peca: 'sino', x: -7.5, z: -22, r: 0, caixa: [1.3, 0.4] },
@@ -140,6 +143,7 @@ export const NPCS = [
   { id: 'alquimista', nome: 'Seu Bento', papel: 'Alquimista', x: -18, z: -13, r: olharCentro(-18, -13), painel: 'alquimia', recuo: 0.1 },
   { id: 'ferreiro', nome: 'Dona Brasa', papel: 'Ferreira', x: 19, z: -15, r: olharCentro(19, -15), painel: 'ferreiro', recuo: 0.1 },
   { id: 'mercador', nome: 'Zé do Saco', papel: 'Mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), painel: 'loja', recuo: 0.1 },
+  { id: 'cota', nome: 'Dona Cota', papel: 'Montarias', ...noEstabulo(-1.7, 4), painel: 'montarias' },
   { id: 'treinador', nome: 'Capitão Tonho', papel: 'Treinador', x: 8, z: -8, r: -0.6, painel: 'treinador' },
 ];
 // Quem trabalha na vila tambem conta historia: o lugar de cada um vale para as missoes.

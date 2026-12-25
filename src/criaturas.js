@@ -12,17 +12,20 @@ const RIGS = {
   urso: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 1.08, 0.64], ['cauda', 0, 0.95, -0.76], ['perna', 0.25, 0.7, 0.4], ['perna', -0.25, 0.7, 0.4], ['perna', 0.25, 0.7, -0.42], ['perna', -0.25, 0.7, -0.42]] },
   aranha: { partes: [['corpo', 0, 0, 0], ...[0.2, 0.08, -0.05, -0.18].flatMap((z) => [['perna', 0.18, 0.5, z], ['perna', -0.18, 0.5, z]])] },
   dragao: { partes: [['corpo', 0, 0, 0], ['pescoco', 0, 1.42, 0.8], ['asa', 0.38, 1.6, 0.25], ['asa', -0.38, 1.6, 0.25, true], ['perna', 0.42, 1.02, 0.45], ['perna', -0.42, 1.02, 0.45, true], ['perna', 0.42, 1.02, -0.5], ['perna', -0.42, 1.02, -0.5, true], ['cauda', 0, 1.15, -0.8]] },
+  cavalo: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 1.12, 0.46], ['cauda', 0, 1.14, -0.64], ['perna', 0.17, 0.81, 0.34], ['perna', -0.17, 0.81, 0.34], ['perna', 0.17, 0.81, -0.4], ['perna', -0.17, 0.81, -0.4]] },
+  capivara: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.66, 0.42], ['cauda', 0, 0.62, -0.62], ['perna', 0.18, 0.32, 0.3], ['perna', -0.18, 0.32, 0.3], ['perna', 0.19, 0.32, -0.34], ['perna', -0.19, 0.32, -0.34]] },
+  guara: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 1.12, 0.4], ['cauda', 0, 1.02, -0.5], ['perna', 0.13, 0.87, 0.3], ['perna', -0.13, 0.87, 0.3], ['perna', 0.12, 0.87, -0.34], ['perna', -0.12, 0.87, -0.34]] },
   galinha: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.42, 0.2], ['asa', 0.16, 0.36, 0], ['asa', -0.16, 0.36, 0, true], ['perna', 0.08, 0.19, 0.02], ['perna', -0.08, 0.19, 0.02]] },
 };
 const cache = new Map();
 
 export class Criatura {
-  constructor(tipo) {
-    const d = INIMIGOS[tipo] || { rig: tipo };
+  constructor(tipo, cores = null) {
+    const d = cores ? { rig: tipo, cores } : INIMIGOS[tipo] || { rig: tipo };
     this.rig = d.rig;
     this.grupo = new THREE.Group(); this.corpo = new THREE.Group(); this.grupo.add(this.corpo);
     this.partes = RIGS[d.rig].partes.map(([nome, x, y, z, esp]) => {
-      const chave = `${tipo}_${nome}`;
+      const chave = `${tipo}_${nome}${cores ? JSON.stringify(cores) : ''}`;
       if (!cache.has(chave)) cache.set(chave, geometrias([{ peca: `${d.rig}_${nome}`, cores: d.rig === 'dragao' ? { ...d.cores, _texturas: { pelo: 'escama', pelo2: 'escama', escuro: 'escama' } } : d.cores }]));
       const g = new THREE.Group(), { fosco, luz } = cache.get(chave);
       g.position.set(x, y, z);
@@ -38,7 +41,7 @@ export class Criatura {
     const { sin, cos, abs, min, max, PI } = Math, d = min(dt, 0.05), M = (this.m ||= { empina: [0, 0], deita: [0, 0], amassa: [0, 0], cauda: [0, 0], olha: [0, 0] });
     const mola = (m, alvo, forca, freio) => { m[1] += ((alvo - m[0]) * forca - m[1] * freio) * d; m[0] += m[1] * d; return m[0]; };
     const antes = this.vel; this.t += dt; this.vel += ((s.vel || 0) - this.vel) * (1 - Math.exp(-dt * 9)); const v = this.vel, m = min(1.2, v / 4), t = this.t, galope = min(1, max(0, (v - 3.2) / 2));
-    this.fase += dt * (v > 0.05 ? 3 + v * 2.1 : 0); const f = this.fase;
+    this.fase += dt * (v > 0.05 ? 3 + v * 2.1 : 0) * (this.ritmo || 1); const f = this.fase;
     // ataque: recua, salta para a frente e volta. Nada de senoide simetrica.
     const q = s.acao ? min(1, s.acao.t) : 0, a = !s.acao ? 0 : q < 0.34 ? -0.42 * (1 - (1 - q / 0.34) ** 2) : q < 0.52 ? -0.42 + 1.42 * (1 - (1 - (q - 0.34) / 0.18) ** 3) : 1 - ((q - 0.52) / 0.48) ** 2 * (3 - 2 * ((q - 0.52) / 0.48)), bote = max(0, a), junta = max(0, -a);
     const giro = this.grupo.rotation.y; let dg = giro - (this.giroAntes ?? giro); this.giroAntes = giro; dg = Math.atan2(sin(dg), cos(dg));

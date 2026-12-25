@@ -209,12 +209,12 @@ export class Boneco {
     if (g > 0.01 && !s.acao) this._guarda(g, t); else if (this.duas && !s.acao) { j.maoD.rotation.x = -0.75; j.antebracoD.rotation.x = -0.55 - corre * 0.5; j.bracoD.rotation.z = -0.24; }
     if (s.noAr) { const cai = limite((s.sobe ?? 0) * 0.14, -1, 1); this._dobrar('D', 0.13, alto - 0.36 - cai * 0.04, alto, 0.35); this._dobrar('E', -0.12, alto - 0.42 - cai * 0.05, alto, 0.6); j.bracoD.rotation.set(-0.3 - max(0, cai) * 0.7, 0, -1.05 + cai * 0.35); j.bracoE.rotation.set(-0.3 - max(0, cai) * 0.7, 0, 1.05 - cai * 0.35); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.6; j.tronco.rotation.x += 0.12 - cai * 0.12; j.cabeca.rotation.x -= 0.1 - cai * 0.1; }
     // ---- gestos de quem espera, de quem conversa e dancinhas
-    const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto;
+    const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto && !s.monta;
     if (!livre || s.emote || s.falando || g > 0.5) { this.ocio = null; this.espera = max(this.espera, 4); }
     else if (this.ocio) { this.ocio.t += dt / (GOLPES[this.ocio.nome].dura || 3); if (this.ocio.t >= 1) { this.ocio = null; this.espera = 7 + Math.random() * 10; } else aplicarGolpe(this, this.ocio.nome, this.ocio.t, false, 0.12); }
     else if ((this.espera -= dt) < 0) this.ocio = { nome: GESTOS[Math.floor(Math.random() * GESTOS.length)], t: 0 };
     if (s.falando && livre) this._gesticular(t);
-    if (s.emote && anda < 0.1) this._emote(s.emote);
+    if (s.monta) this._montado(s.monta, t); else if (s.emote && anda < 0.1) this._emote(s.emote);
     let golpe = null; this._ferramenta(s.acao && GOLPES[s.acao.anim]?.ferr || null);
     if (s.acao) {
       golpe = aplicarGolpe(this, s.acao.anim, min(1, s.acao.t), GOLPES[s.acao.anim]?.ferr ? GOLPES[s.acao.anim].duas : this.duas);
@@ -229,7 +229,7 @@ export class Boneco {
     if (this.noArAntes && !s.noAr) M.amassa[1] -= 2.6; else if (!this.noArAntes && s.noAr) M.amassa[1] += 1.6; this.noArAntes = !!s.noAr;
     const am = limite(mola(M.amassa, 0, 260, 17, d), -0.2, 0.16); this.corpo.scale.set(this.base.x * (1 - am * 0.55), this.base.y * (1 + am), this.base.z * (1 - am * 0.55));
     // ---- troca de pose sem tranco
-    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
+    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.monta ? 'mt' : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
     if (novo) this.modo = modo; else if (modo !== this.modo || volta) { this.modo = modo; this.de.set(this.pose); this.mistura = 0; this.dura = s.acao ? 0.09 : s.rola ? 0.06 : s.noAr ? 0.12 : 0.2; }
     if (s.morto) this._cair(dt); else if (this.queda) { this.queda = 0; this.mistura = 1; }
     this._misturar(dt); this._rosto(dt, s);
@@ -265,6 +265,13 @@ export class Boneco {
     const j = this.j; this.queda = Math.min(1, (this.queda || 0) + dt * 1.75); const q = this.queda, joelho = macio(0, 0.42, q), tomba = macio(0.26, 0.8, q), quica = q > 0.8 ? Math.sin(((q - 0.8) / 0.2) * Math.PI) * 0.05 : 0;
     for (const l of ['D', 'E']) { const e = l === 'D' ? -1 : 1; j[`coxa${l}`].rotation.set(-0.95 * joelho * (1 - tomba * 0.75), 0, e * 0.16 * tomba); j[`canela${l}`].rotation.x = 1.75 * joelho * (1 - tomba * 0.7); j[`pe${l}`].rotation.x = 0.35 * tomba; j[`braco${l}`].rotation.set(-0.5 * joelho * (1 - tomba), 0, e * (0.2 + 1.0 * tomba)); j[`antebraco${l}`].rotation.x = -0.6 + 0.35 * tomba; }
     j.quadril.position.y = QUADRIL - 0.17 * joelho * (1 - tomba); j.tronco.rotation.set(0.35 * joelho * (1 - tomba), 0.1 * tomba, 0); j.cabeca.rotation.set(0.3 * joelho * (1 - tomba) - 0.12 * tomba, 0.35 * tomba, 0); this.corpo.rotation.x = (-Math.PI / 2) * tomba * tomba; this.corpo.rotation.z = 0; this.corpo.position.y = 0.15 * tomba + quica;
+  }
+  /** Sentado na montaria: pernas abertas, mao esquerda na redea e o corpo que acompanha o galope. */
+  _montado(m, t) {
+    const j = this.j, c = m.corre, on = Math.sin(t * (4 + c * 9)) * 0.04 * c; j.quadril.position.set(0, QUADRIL, 0); j.quadril.rotation.set(0, 0, 0);
+    for (const [l, q] of [['D', -1], ['E', 1]]) { j[`coxa${l}`].rotation.set(-0.98 - c * 0.12, 0, q * m.abre); j[`canela${l}`].rotation.set(0.95 + c * 0.25 + on, 0, -q * m.abre * 0.45); j[`pe${l}`].rotation.set(0.05 - c * 0.1, 0, 0); }
+    j.tronco.rotation.set(0.06 + c * 0.26 + on + (m.ar ? 0.14 : 0), 0, 0); j.cabeca.rotation.x = -0.05 - c * 0.2 - on; j.cabeca.rotation.y = this.m.olhaY[0] * 0.8;
+    j.bracoE.rotation.set(-0.62 - c * 0.15 + on * 2, 0, -0.06); j.antebracoE.rotation.set(-0.72 + on * 2, 0, -0.32); if (this.arma) { j.bracoD.rotation.set(0.16 + c * 0.16 + on, 0, -0.34); j.antebracoD.rotation.set(-0.45, 0, 0); } else { j.bracoD.rotation.set(-0.62 - c * 0.15 + on * 2, 0, 0.06); j.antebracoD.rotation.set(-0.72 + on * 2, 0, 0.32); }
   }
   _emote(e) {
     const max0 = (x) => Math.max(0, x);

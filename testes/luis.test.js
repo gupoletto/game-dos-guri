@@ -6,13 +6,14 @@ import { COLETA, MATERIAIS } from '../src/dados.js';
 import { desenho, imagemDe, temDesenho } from '../src/desenhos.js';
 import { GOLPES } from '../src/golpes.js';
 import { IMOVEIS, casasValidas, casaValida, comprarCasa, guardarTudo, imovelDoLote, impede, loteDoImovel, portaDe, vagasDoBau } from '../src/casas.js';
+import { MONTARIAS, comprarMontaria, escolherMontaria, impedeMontaria, montariaDaRede, montariaEmUso, montariaParaRede, montariasValidas } from '../src/montarias.js';
 import { MARCOS } from '../src/historia/lugares.js';
 import { PESSOAS } from '../src/historia/pessoas.js';
 import { LOCAIS, RESGATES } from '../src/historia/resgates.js';
 import { lugarDe, visivel } from '../src/missoes.js';
 import { criarItem, novoHeroi, semente } from '../src/regras.js';
 import { Simulacao } from '../src/simulacao.js';
-import { AGUA, COLHEITA, altura, colidir, mover } from '../src/terreno.js';
+import { AGUA, COLHEITA, ESTABULO, NPCS, altura, colidir, mover } from '../src/terreno.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
 
@@ -77,4 +78,20 @@ test('casas ficam em chao firme, com a porta livre, e cada uma tem o seu lote', 
 test('casa que vem de outro jogador passa pela conferencia', () => {
   const c = casaValida({ parede: 'url(x)', telhado: '#112233', moveis: [{ t: 'cama', x: 99, z: 'a', r: 1 }, { t: '__proto__' }, { t: 'bomba' }, null, ...Array(50).fill({ t: 'mesa', x: 0, z: 0, r: 0 })] }); assert.equal(c.parede, '#e6d9bd'); assert.equal(c.telhado, '#112233'); assert.deepEqual(c.moveis[0], { t: 'cama', x: 4.6, z: 0, r: 1 }); assert.equal(c.moveis.length, 24);
   assert.deepEqual(Object.keys(casasValidas({ lago: {}, castelo: {}, __proto__: { torre: {} } })), ['lago']); assert.deepEqual(casasValidas(null), {});
+});
+
+// ------------------------------------------------------------------ montarias
+test('montarias: nivel, ouro, dragao vencido e pelagem', () => {
+  const h = heroi(2), [cap] = MONTARIAS; h.ouro = 1e5; assert.equal(montariaEmUso(h), null); assert.equal(montariaParaRede(h), null); assert.match(impedeMontaria(h, cap), /nível 3/); assert.equal(comprarMontaria(h, cap.id), false);
+  h.nivel = 3; h.ouro = cap.ouro - 1; assert.match(impedeMontaria(h, cap), /ouro/); h.ouro = 1e5; assert.ok(comprarMontaria(h, cap.id)); assert.equal(h.ouro, 1e5 - cap.ouro); assert.equal(montariaEmUso(h), cap); assert.equal(comprarMontaria(h, cap.id), false);
+  h.nivel = 40; assert.match(impedeMontaria(h, MONTARIAS.at(-1)), /Dragão/); assert.equal(comprarMontaria(h, 'dragao'), false); h.chefes.dragao = 1; assert.ok(comprarMontaria(h, 'dragao')); assert.ok(escolherMontaria(h, 'dragao', '2')); assert.deepEqual(montariaParaRede(h), ['dragao', 2]); assert.ok(escolherMontaria(h, 'dragao', 99)); assert.equal(h.montarias.tem.dragao, 2); assert.equal(escolherMontaria(h, 'urso'), false); assert.equal(montariaEmUso(h).id, 'dragao');
+  for (let i = 1; i < MONTARIAS.length; i++) assert.ok(MONTARIAS[i].nivel > MONTARIAS[i - 1].nivel && MONTARIAS[i].ouro > MONTARIAS[i - 1].ouro); for (const m of MONTARIAS) assert.ok(m.vel >= 30 && m.vel <= 100 && m.pelos.length > 1, m.id);
+});
+test('montaria do jogo salvo e dos amigos passa pela conferencia', () => {
+  assert.deepEqual(montariasValidas({ usa: 'unicornio', tem: { cavalo: 99, unicornio: 1, urso: 'x' } }), { usa: 'cavalo', tem: { cavalo: 4, urso: 0 } }); assert.deepEqual(montariasValidas(undefined), { usa: null, tem: {} }); assert.equal(montariasValidas({ usa: '__proto__', tem: {} }).usa, null);
+  assert.equal(montariaDaRede(['__proto__', 0]), null); assert.equal(montariaDaRede('cavalo'), null); assert.equal(montariaDaRede([{ id: 'cavalo' }, 0]), null); const q = montariaDaRede(['cavalo', -5]); assert.equal(q.m.id, 'cavalo'); assert.equal(q.pelo, 0);
+});
+test('o estabulo e a Dona Cota ficam em lugar que da para chegar', () => {
+  const c = NPCS.find((n) => n.id === 'cota'), p = { x: 0, z: 6 }; assert.ok(Math.hypot(c.x - ESTABULO.x, c.z - ESTABULO.z) < 6); const q = colidir({ x: c.x, z: c.z }, 0.3); assert.ok(Math.hypot(q.x - c.x, q.z - c.z) < 0.05);
+  for (let k = 0; k < 400 && Math.hypot(p.x - c.x, p.z - c.z) > 2; k++) { const a = Math.atan2(c.x - p.x, c.z - p.z); mover(p, p.x + Math.sin(a) * 0.3, p.z + Math.cos(a) * 0.3, 0.35); } assert.ok(Math.hypot(p.x - c.x, p.z - c.z) <= 2.2);
 });

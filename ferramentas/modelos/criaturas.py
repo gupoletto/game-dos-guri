@@ -11,6 +11,7 @@ k = Kit({
     "pelo": "#6f7280", "pelo2": "#c9c6bd", "escuro": "#23212a", "olho": "#ffcf3f", "osso": "#efe6cf",
     "gosma": "#58c26a", "madeira": "#6a4a31", "madeira2": "#4a3323", "folha": "#5d8f3c", "gelo": "#9bd4ee",
     "gelo2": "#5fa9d6", "pedra": "#7f8794", "boca": "#8f2f35", "brilho": "#8ff0ff",
+    "sela": "#6b4226", "manta": "#a83a44", "ouro": "#e8b84a", "metal": "#b9c0c9", "fruta": "#f08a2c",
 }, 1.7)
 
 with k.peca("slime_corpo") as p:
@@ -187,5 +188,63 @@ with k.peca("dragao_cauda") as p:
         p.capsula("gelo2", a, b, 0.36 - i * 0.085, 0.275 - i * 0.08, seg=10)
         p.cone("gelo", (0, b[1], b[2] + 0.3 - i * 0.05), 0.07, 0.0, 0.24, rot=(-25, 0, 0), seg=5, esc=(0.5, 1))
     p.placa("gelo", [(-0.02, 0), (0.24, 0.28), (0, 0.62), (-0.24, 0.28)], 0.05, pos=(0, 2.35, -0.25), rot=(-82, 0, 0))
+
+# ---- montarias: mesmas regras dos quadrupedes (patas, cabeca e cauda na articulacao)
+with k.peca("cavalo_corpo") as p:
+    p.capsula("pelo", (0, -0.34, 1.0), (0, 0.4, 0.97), 0.3, 0.29, seg=14)
+    p.pedra("pelo", (0, -0.42, 0.98), (0.27, 0.24, 0.31), div=2, ruido=0.03); p.pedra("pelo", (0, 0.44, 1.0), (0.29, 0.26, 0.29), div=2, ruido=0.03)
+with k.peca("cavalo_cabeca") as p:
+    p.capsula("pelo", (0, 0.06, -0.12), (0, -0.2, 0.42), 0.23, 0.15, seg=12)
+    p.esfera("pelo", (0, -0.27, 0.52), (0.165, 0.19, 0.17), seg=12)
+    p.capsula("pelo", (0, -0.34, 0.48), (0, -0.56, 0.33), 0.125, 0.1, seg=11)
+    p.capsula("pelo2", (0, -0.56, 0.34), (0, -0.66, 0.27), 0.112, 0.1, seg=11)
+    p.esfera("escuro", (0.05, -0.74, 0.3), (0.018, 0.02, 0.024), seg=6, esp=True)
+    p.cone("pelo", (0.085, -0.2, 0.72), 0.052, 0.0, 0.17, rot=(4, 12, 0), seg=6, esp=True)
+    p.esfera("olho", (0.142, -0.37, 0.54), (0.03, 0.04, 0.05), seg=9, esp=True); p.esfera("brilho", (0.163, -0.395, 0.56), 0.012, seg=5, esp=True)
+    for i in range(7):  # crina
+        u = i / 6
+        p.pedra("escuro", (0.02 * (-1) ** i, 0.02 + 0.1 * (1 - u) - 0.2 * u, 0.1 + 0.58 * u), (0.075, 0.11, 0.12), rot=(-28, 0, 0), div=1, ruido=0.06)
+    p.pedra("escuro", (0.02, -0.38, 0.66), (0.07, 0.11, 0.06), rot=(35, 0, 0), div=1, ruido=0.06)
+    p.torno("sela", [(0.128, -0.014), (0.14, 0), (0.128, 0.014), (0.128, -0.014)], seg=12, pos=(0, -0.5, 0.375), rot=(56, 0, 0))  # cabresto
+    p.capsula("sela", (0.128, -0.47, 0.42), (0.15, -0.28, 0.52), 0.014, seg=5, esp=True)
+    p.capsula("sela", (0.135, -0.46, 0.36), (0.2, 0.3, 0.32), 0.011, seg=5, esp=True)  # redeas
+with k.peca("cavalo_perna") as p:
+    p.capsula("pelo", (0, 0, 0.04), (0, 0.01, -0.34), 0.125, 0.072, seg=9)
+    p.capsula("pelo", (0, 0.01, -0.34), (0, 0, -0.64), 0.066, 0.058, seg=9)
+    p.capsula("pelo2", (0, 0, -0.56), (0, 0, -0.68), 0.068, 0.075, seg=9); p.cone("escuro", (0, -0.01, -0.765), 0.092, 0.075, 0.09, seg=10)
+with k.peca("cavalo_cauda") as p:
+    p.capsula("escuro", (0, 0, 0), (0, 0.14, -0.1), 0.05, 0.08); p.capsula("escuro", (0, 0.14, -0.1), (0, 0.2, -0.52), 0.085, 0.02)
+with k.peca("capivara_corpo") as p:
+    p.capsula("pelo", (0, -0.26, 0.56), (0, 0.32, 0.55), 0.31, 0.34, seg=14); p.pedra("pelo", (0, 0.3, 0.6), (0.33, 0.33, 0.31), div=2, ruido=0.05)
+with k.peca("capivara_cabeca") as p:
+    p.capsula("pelo", (0, 0.06, -0.02), (0, -0.22, 0.12), 0.23, 0.19, seg=12)
+    p.caixa("pelo", (0, -0.37, 0.1), (0.29, 0.36, 0.3), bisel=0.1); p.caixa("pelo2", (0, -0.53, 0.08), (0.25, 0.08, 0.22), bisel=0.035)
+    p.esfera("escuro", (0.06, -0.575, 0.14), (0.02, 0.012, 0.028), seg=6, esp=True); p.capsula("escuro", (-0.05, -0.575, 0.03), (0.05, -0.575, 0.03), 0.009, seg=5)
+    p.esfera("olho", (0.15, -0.3, 0.2), (0.022, 0.035, 0.028), seg=8, esp=True); p.caixa("pelo", (0.152, -0.3, 0.232), (0.05, 0.1, 0.03), bisel=0.01, esp=True)  # palpebra: sempre com soninho
+    p.esfera("pelo2", (0.14, -0.08, 0.3), (0.05, 0.03, 0.06), seg=8, esp=True)
+    p.esfera("fruta", (0, -0.2, 0.37), (0.1, 0.1, 0.09), seg=12); p.esfera("folha", (0.02, -0.2, 0.465), (0.05, 0.025, 0.01), rot=(0, -20, 0), seg=6)  # a tangerina
+with k.peca("capivara_perna") as p:
+    p.capsula("pelo", (0, 0, 0.02), (0, 0, -0.2), 0.115, 0.075); p.esfera("escuro", (0, -0.04, -0.275), (0.085, 0.11, 0.045), seg=8)
+with k.peca("capivara_cauda") as p:
+    p.esfera("pelo2", (0, 0, 0), 0.05, seg=6)
+with k.peca("guara_corpo") as p:
+    p.capsula("pelo", (0, -0.3, 1.02), (0, 0.36, 0.98), 0.235, 0.19, seg=12); p.pedra("pelo", (0, -0.34, 1.0), (0.22, 0.2, 0.26), div=2, ruido=0.06)
+    for i in range(4):  # crina preta
+        p.pedra("escuro", (0, -0.42 + i * 0.13, 1.22 - i * 0.012), (0.075, 0.1, 0.075), div=1, ruido=0.08)
+with k.peca("guara_cabeca") as p:
+    p.capsula("pelo", (0, 0.05, -0.08), (0, -0.14, 0.24), 0.18, 0.13); p.esfera("pelo", (0, -0.2, 0.34), (0.165, 0.18, 0.15), seg=12)
+    p.capsula("pelo", (0, -0.3, 0.31), (0, -0.5, 0.26), 0.085, 0.05); p.pedra("pelo2", (0, -0.16, 0.14), (0.12, 0.12, 0.12), div=2, ruido=0.06); p.esfera("escuro", (0, -0.55, 0.275), 0.034, seg=8); p.capsula("escuro", (0, -0.46, 0.262), (0, -0.52, 0.25), 0.046, 0.036, seg=8)
+    p.cone("pelo", (0.125, -0.12, 0.56), 0.092, 0.012, 0.3, rot=(6, 20, 0), seg=7, esc=(1, 0.6), esp=True); p.cone("pelo2", (0.128, -0.155, 0.55), 0.058, 0.006, 0.22, rot=(6, 20, 0), seg=6, esc=(1, 0.4), esp=True)
+    p.esfera("olho", (0.09, -0.345, 0.375), (0.026, 0.02, 0.026), seg=7, esp=True)
+    p.pedra("escuro", (0, 0.04, 0.2), (0.07, 0.09, 0.15), rot=(-30, 0, 0), div=1, ruido=0.08)
+with k.peca("guara_perna") as p:  # pernas compridas, de meia preta
+    p.capsula("pelo", (0, 0, 0.03), (0, 0.02, -0.28), 0.095, 0.06); p.capsula("escuro", (0, 0.02, -0.28), (0, 0, -0.78), 0.056, 0.042); p.esfera("escuro", (0, -0.04, -0.83), (0.058, 0.09, 0.045), seg=8)
+with k.peca("guara_cauda") as p:
+    p.capsula("pelo", (0, 0, 0), (0, 0.22, -0.16), 0.055, 0.09); p.capsula("pelo2", (0, 0.22, -0.16), (0, 0.32, -0.34), 0.085, 0.02)
+with k.peca("sela") as p:  # origem onde a pessoa senta; a manta desce dos dois lados
+    p.torno("manta", [(0.27, -0.3), (0.29, -0.3), (0.29, 0.3), (0.27, 0.3)], seg=16, arco=150, pos=(0, 0.02, -0.275), rot=(90, 0, 0))
+    p.torno("ouro", [(0.285, -0.31), (0.3, -0.31), (0.3, -0.275), (0.285, -0.275)], seg=16, arco=150, pos=(0, 0.02, -0.275), rot=(90, 0, 0)); p.torno("ouro", [(0.285, 0.275), (0.3, 0.275), (0.3, 0.31), (0.285, 0.31)], seg=16, arco=150, pos=(0, 0.02, -0.275), rot=(90, 0, 0))
+    p.esfera("sela", (0, 0.02, 0.02), (0.17, 0.24, 0.06), seg=12); p.pedra("sela", (0, 0.22, 0.09), (0.16, 0.06, 0.11), div=2, ruido=0.0); p.capsula("sela", (0, -0.2, 0.03), (0, -0.22, 0.15), 0.045, 0.035); p.esfera("sela", (0, -0.225, 0.17), 0.05, seg=8)
+    p.capsula("sela", (0.24, -0.06, -0.02), (0.33, -0.1, -0.3), 0.016, seg=5, esp=True); p.torno("metal", [(0.05, -0.02), (0.062, -0.02), (0.062, 0.02), (0.05, 0.02), (0.05, -0.02)], seg=10, pos=(0.335, -0.1, -0.35), rot=(90, 0, 0), esp=True)
 
 k.exportar(sys.argv[1])

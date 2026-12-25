@@ -717,6 +717,34 @@ with k.peca("placa_venda") as p:
     for x in (0.24, 0.8):
         p.capsula("metal", (x, 0, 1.42), (x, 0, 1.58), 0.02, seg=5)
     p.casco("amarelo", [(0.3, -0.05, 1.1), (0.74, -0.05, 1.1), (0.52, -0.05, 1.33), (0.3, -0.07, 1.1), (0.74, -0.07, 1.1), (0.52, -0.07, 1.33)]); p.caixa("tecido2", (0.52, -0.055, 1.0), (0.34, 0.04, 0.22), bisel=0.01); p.caixa("vermelho", (0.52, -0.08, 0.97), (0.1, 0.03, 0.15), bisel=0)
+with k.peca("estabulo") as p:  # galpao de tres baias aberto para a frente (-Y), com o letreiro da ferradura
+    p.caixa("terra", (0, 0.1, 0.03), (8.2, 4.2, 0.08), bisel=0.02)
+    for x in (-3.9, -1.3, 1.3, 3.9):
+        for y, h in ((-1.8, 2.75), (1.9, 2.75)):
+            p.caixa("madeira2", (x, y, h / 2), (0.22, 0.22, h), bisel=0.03)
+        p.caixa("madeira", (x, 0.7, 0.75), (0.1, 2.4, 0.13), bisel=0.02); p.caixa("madeira", (x, 0.7, 1.25), (0.1, 2.4, 0.13), bisel=0.02)
+        for s_ in (-1, 1):
+            if abs(x + s_ * 0.4) < 4: p.capsula("madeira2", (x, -1.8, 2.2), (x + s_ * 0.5, -1.8, 2.72), 0.06, seg=6)
+    for i in range(11):  # fundo de tabuas
+        p.caixa("madeira" if i % 3 else "madeira2", (-3.68 + i * 0.736, 1.98, 1.35), (0.7, 0.09, 2.6 + (i % 4) * 0.05), bisel=0.02)
+    for s_ in (-1, 1):
+        for i in range(5):
+            p.caixa("madeira", (s_ * 3.98, -1.45 + i * 0.78, 0.72), (0.08, 0.74, 1.4), bisel=0.02)
+    p.caixa("madeira2", (0, -1.8, 2.8), (8.3, 0.2, 0.2), bisel=0.03); p.caixa("madeira2", (0, 1.9, 2.8), (8.3, 0.2, 0.2), bisel=0.03)
+    telhado(p, 8.4, 4.2, 2.88, 1.55, beiral=0.5)
+    p.placa("madeira", [(-0.85, 0), (0.85, 0), (0.85, 0.8), (0, 1.15), (-0.85, 0.8)], 0.1, pos=(0, -2.5, 2.95))
+    p.torno("ouro", [(0.2, -0.05), (0.31, -0.05), (0.31, 0.05), (0.2, 0.05), (0.2, -0.05)], seg=14, arco=100, pos=(0, -2.6, 3.45), rot=(-90, 0, 0))
+    for x, y in ((-2.6, 1.35), (2.6, 1.35), (0, 1.35)):  # cocho com feno
+        p.caixa("madeira2", (x, y, 0.5), (1.5, 0.5, 0.36), bisel=0.04); p.pedra("palha", (x, y, 0.72), (0.66, 0.22, 0.2), div=2, ruido=0.16)
+    for x, y, r in ((3.2, -2.5, 0.42), (3.75, -2.2, 0.34)):  # rolos de feno na frente
+        p.cone("palha", (x, y, r), r, r, 0.7, rot=(0, 90, 24), seg=14)
+    for x, y, a in ((-2.9, 0.1, 10), (-2.1, -0.6, 60), (0.3, -0.4, 30), (2.5, 0.2, 80), (-0.6, 0.4, 120)):
+        p.pedra("palha", (x, y, 0.08), (0.6, 0.35, 0.05), rot=(0, 0, a), div=1, ruido=0.2)
+    p.cone("madeira", (-3.45, -2.35, 0.24), 0.2, 0.25, 0.48, seg=12); p.torno("metal", [(0.245, -0.02), (0.262, -0.02), (0.262, 0.02), (0.245, 0.02), (0.245, -0.02)], seg=12, pos=(-3.45, -2.35, 0.36)); p.cone("azul", (-3.45, -2.35, 0.45), 0.21, 0.21, 0.03, seg=12)
+    for x in (-1.3, 1.3):
+        p.capsula("preto", (x, -2.0, 2.5), (x, -2.12, 2.42), 0.02, seg=5); p.cone("vidro", (x, -2.12, 2.26), 0.1, 0.08, 0.22, seg=8); p.cone("preto", (x, -2.12, 2.4), 0.13, 0.03, 0.08, seg=8)
+    p.capsula("tronco", (-3.7, -1.95, 1.7), (-3.35, -1.95, 1.7), 0.03, seg=5)
+    p.torno("tecido2", [(0.13, -0.02), (0.17, -0.02), (0.17, 0.02), (0.13, 0.02), (0.13, -0.02)], seg=12, pos=(-3.9, -1.98, 1.55), rot=(90, 0, 0))
 # enfeites que so existem dentro de cada casa comprada: ficam na parede do fundo (y = 3.9) e nos cantos
 with k.peca("decor_lago") as p:
     for g in (-38, 38):  # remos cruzados
