@@ -15,7 +15,7 @@ from texto import falavel
 
 a = argparse.ArgumentParser()
 for x in ("lang", "falas", "refs", "saida"): a.add_argument(x)
-a.add_argument("--so"); a.add_argument("--semente", type=int, default=1); a.add_argument("--modelo", default="Qwen/Qwen3-TTS-12Hz-1.7B-Base"); a.add_argument("--lote", type=int, default=24); a.add_argument("--fila", action="store_true")
+a.add_argument("--so"); a.add_argument("--folga", type=float, default=1.35); a.add_argument("--semente", type=int, default=1); a.add_argument("--modelo", default="Qwen/Qwen3-TTS-12Hz-1.7B-Base"); a.add_argument("--lote", type=int, default=24); a.add_argument("--fila", action="store_true")
 a = a.parse_args(); torch.set_num_threads(4); torch.manual_seed(a.semente)
 saida = Path(a.saida); saida.mkdir(parents=True, exist_ok=True); H = [f"h{i}" for i in range(1, 8)]
 
@@ -45,8 +45,10 @@ def ref(v):
 # (4 s) dao o mesmo som (diferenca medida: 0,4 dB no espectro) em metade do tempo. Com 25 ja muda (1,1 dB).
 QUADRO, CONTEXTO, tam_ref, _decode = 1920, 50, [], m.model.speech_tokenizer.decode
 def decode(lista, *r, **k):
-    corte = [max(0, n - CONTEXTO) for n in tam_ref]
-    w, sr = _decode([{"audio_codes": c["audio_codes"][n:]} for c, n in zip(lista, corte, strict=True)], *r, **k)
+    """De 8 em 8, para nao encher a memoria."""
+    t = time.time(); corte = [max(0, n - CONTEXTO) for n in tam_ref]; c = [{"audio_codes": x["audio_codes"][n:]} for x, n in zip(lista, corte, strict=True)]; w = []
+    for i in range(0, len(c), 8): x, sr = _decode(c[i:i + 8], *r, **k); w += x
+    decode.t = time.time() - t
     return [np.concatenate([np.zeros(n * QUADRO, x.dtype), x]) for x, n in zip(w, corte)], sr
 m.model.speech_tokenizer.decode = decode
 feito = 0.0; t0 = time.time()
@@ -54,8 +56,8 @@ while itens:
     lote, itens = itens[:a.lote], itens[a.lote:]; t1 = time.time()
     vozes = [ref(i[2]) for i in lote]; tam_ref[:] = [v.ref_code.shape[0] for v in vozes]
     with torch.inference_mode():
-        w, sr = m.generate_voice_clone(text=[i[3] for i in lote], language=[nome] * len(lote), voice_clone_prompt=vozes, max_new_tokens=int(40 + max(len(i[3]) for i in lote) * 1.9))
+        w, sr = m.generate_voice_clone(text=[i[3] for i in lote], language=[nome] * len(lote), voice_clone_prompt=vozes, max_new_tokens=int(20 + max(len(i[3]) for i in lote) * a.folga))
     s = 0
     for i, x in zip(lote, w): sf.write(saida / f"{i[1]}.wav", x, sr); s += len(x) / sr
-    feito += s; print(f"{len(itens)} faltam | lote {s:.0f} s de fala em {time.time() - t1:.0f} s (x{(time.time() - t1) / s:.2f}) | total {feito / 60:.1f} min em {(time.time() - t0) / 60:.1f}", flush=True)
+    feito += s; print(f"{len(itens)} faltam | lote {s:.0f} s de fala em {time.time() - t1:.0f} s, {decode.t:.0f} no audio (x{(time.time() - t1) / s:.2f}) | total {feito / 60:.1f} min em {(time.time() - t0) / 60:.1f}", flush=True)
 print("fim", flush=True)

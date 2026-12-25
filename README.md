@@ -21,7 +21,7 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Sete chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
 - **Alquimia**: junte de 2 a 4 ingredientes e descubra poções de força, à prova de fogo, de gigante, de invisibilidade e outras.
 - **Casa própria** para mobiliar, **guilda** com missões, ferreiro, loja, baú e viagem por portais.
-- **Vozes gravadas** em português para a história inteira, com sete vozes para o seu herói e a boca acompanhando a fala.
+- **Vozes gravadas** em português para a história inteira, com sete vozes para o seu herói e a boca acompanhando a fala. Em *Ajustes* dá para trocar o idioma das falas para inglês e fazer as falas passarem sozinhas.
 - **Ranking online** semanal, com divisões, vantagens e pódio na praça da vila.
 - Sangue ajustável em *Ajustes*: muito, pouco ou desligado.
 
@@ -137,6 +137,8 @@ python gera.py pt falas.json ../../arte/vozes wav   # grava só o que falta
 python confere.py pt falas.json wav small ruins.txt # ouve e aponta as que saíram erradas
 python empacota.py pt wav ../../public/vozes        # mp3 e lista para o jogo
 ```
+
+O inglês fica em `ferramentas/vozes/ingles.json`, com a mesma chave de cada fala. Para gravar nele, troque `pt` por `en` e passe `falas.json` também no último passo, para a lista levar o texto traduzido. `npm test` avisa se faltar tradução ou sobrar gravação.
 
 ## Criar modelos
 

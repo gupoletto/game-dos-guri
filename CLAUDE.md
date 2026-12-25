@@ -26,7 +26,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
 ## Vozes
-- Cada fala gravada é achada pelo texto exato e por quem fala (`src/falas.js`). Mudou o texto, a gravação antiga deixa de valer: refaça com `ferramentas/vozes/` (passos no README).
+- Cada fala gravada é achada pelo texto exato e por quem fala (`src/falas.js`). Mudou o texto, a gravação antiga deixa de valer: refaça com `ferramentas/vozes/` (passos no README). Atualize também a tradução em `ferramentas/vozes/ingles.json`; `testes/vozes.test.js` confere.
 - As vozes são inventadas por descrição. Nunca clonar a voz de uma pessoa real.
 
 ## Ranking
