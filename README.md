@@ -1,5 +1,7 @@
 # Game dos Guri
 
+**Jogue em https://game-dos-guri.vercel.app**
+
 RPG 3D de mundo aberto, com história completa, que roda no navegador, no computador e no celular. Dá para jogar sozinho ou com os amigos. Tudo feito com ferramentas gratuitas: sem assinatura, sem servidor pago e sem créditos.
 
 ## A história
