@@ -11,12 +11,18 @@ lang, wavs, fora = sys.argv[1], Path(sys.argv[2]), Path(sys.argv[3])
 pasta = fora / lang; pasta.mkdir(parents=True, exist_ok=True)
 CORTA = "silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.04,areverse,silenceremove=start_periods=1:start_threshold=-46dB:start_silence=0.12,areverse"
 
+def dura(arq):
+    return float(subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", arq], capture_output=True, text=True).stdout)
+
 def um(w):
     s = pasta / f"{w.stem}.mp3"
     if not s.exists() or s.stat().st_mtime < w.stat().st_mtime:
-        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", w, "-af", f"{CORTA},loudnorm=I=-17:TP=-1.5:LRA=9,aresample=24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "7", s], check=True)
-    d = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", s], capture_output=True, text=True).stdout
-    return w.stem, round(float(d), 2)
+        # Em duas passadas: cortar o silencio e nivelar o volume juntos trava o ffmpeg 6.1 em alguns audios e deixa a fala pela metade
+        corte = subprocess.run(["ffmpeg", "-nostdin", "-v", "error", "-i", w, "-af", CORTA, "-f", "wav", "-"], check=True, timeout=60, capture_output=True).stdout
+        subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", "-", "-af", "loudnorm=I=-17:TP=-1.5:LRA=9,aresample=24000", "-ac", "1", "-c:a", "libmp3lame", "-q:a", "7", s], input=corte, check=True, timeout=60)
+        inteiro = (len(corte) - 78) / 48000  # segundos: 24 kHz, 16 bits, um canal
+        if (tem := dura(s)) < inteiro - 0.05: s.unlink(); raise SystemExit(f"{w.stem} saiu cortada: {tem:.2f} s de {inteiro:.2f} s")
+    return w.stem, round(dura(s), 2)
 
 with ThreadPoolExecutor(3) as e: lista = {k: [d] for k, d in e.map(um, sorted(wavs.glob("*.wav"))) if d > 0.15}
 if lang != "pt" and len(sys.argv) > 4:
