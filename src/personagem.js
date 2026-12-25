@@ -260,7 +260,7 @@ export class Boneco {
   }
   _emote(e) {
     const j = this.j, t = this.t, { sin, cos, abs } = Math;
-    if (e === 'acenar') { const n = sin(t * 8.5); j.bracoD.rotation.set(-0.15, 0, -2.45 + n * 0.08); j.antebracoD.rotation.set(0, 0, n * 0.5 - 0.1); j.maoD.rotation.z = sin(t * 8.5 - 0.6) * 0.3; j.tronco.rotation.z += 0.07; j.cabeca.rotation.z -= 0.12; j.quadril.position.y -= 0.008 * (1 + n); }
+    if (e === 'acenar') { const n = sin(t * 8.5), L = this.arma && this.arma !== 'arco' ? 'E' : 'D', q = L === 'D' ? 1 : -1; j[`braco${L}`].rotation.set(-0.15, 0, q * (-2.45 + n * 0.08)); j[`antebraco${L}`].rotation.set(0, 0, q * (n * 0.5 - 0.1)); if (j[`mao${L}`]) j[`mao${L}`].rotation.z = q * sin(t * 8.5 - 0.6) * 0.3; j.tronco.rotation.z += q * 0.07; j.cabeca.rotation.z -= q * 0.12; j.quadril.position.y -= 0.008 * (1 + n); }
     if (e === 'dancar') {
       const k = t * 6, b = abs(sin(k / 2)); this._dobrar('D', 0.02 + sin(k / 2) * 0.05, SOLA + Math.max(0, sin(k / 2)) * 0.09, QUADRIL - 0.03 - b * 0.05, 0.1); this._dobrar('E', 0.02 - sin(k / 2) * 0.05, SOLA + Math.max(0, -sin(k / 2)) * 0.09, QUADRIL - 0.03 - b * 0.05, 0.1);
       j.quadril.position.set(sin(k / 2) * 0.05, QUADRIL - 0.03 - b * 0.05, 0); j.quadril.rotation.set(0, sin(k / 4) * 0.45, sin(k / 2) * 0.13); j.tronco.rotation.set(0.05, -sin(k / 4) * 0.3, -sin(k / 2) * 0.2); j.cabeca.rotation.set(sin(k) * 0.07, 0, sin(k / 2) * 0.16);
