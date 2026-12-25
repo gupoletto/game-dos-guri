@@ -16,6 +16,8 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
 - Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo` e `historia`). A cor vem do nome do material.
+- Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
+- Nomes dos guris: Meira, Gusta, Cezinha, Luiz, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## História
@@ -23,10 +25,18 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela) e `tesouro`.
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
+## Vozes
+- Cada fala gravada é achada pelo texto exato e por quem fala (`src/falas.js`). Mudou o texto, a gravação antiga deixa de valer: refaça com `ferramentas/vozes/` (passos no README).
+- As vozes são inventadas por descrição. Nunca clonar a voz de uma pessoa real.
+
+## Ranking
+- Só vai para a internet quem aceitou no painel, e só apelido, classe, nível, pontos e aparência. Tudo que chega passa por `placarValido`.
+- Vantagens e pontos ficam em `src/pontos.js`; `testes/ranking.test.js` confere os limites.
+
 ## Jogo
 - `npm run dev` abre, `npm test` testa regras e simulação, `npm run build` confere se compila.
 - O README explica a divisão dos arquivos. Números de equilíbrio ficam em `src/dados.js` e `src/regras.js`.
 - Tudo que chega de outro jogador precisa ser conferido (`itemValido`, `esc`).
 - Tecla nunca aparece escrita à mão no código: use `etiqueta('acao')`, porque a pessoa pode trocar.
-- Para testar sem placa de vídeo: `guri.parado = true` e `guri.avancar(segundos)` no console. Salas: `node testes/relay.mjs` e `VITE_RELAY=ws://localhost:8787 npm run dev`.
+- Para testar sem placa de vídeo: `guri.parado = true` e `guri.avancar(segundos)` no console. Salas: `node testes/relay.mjs` e `VITE_RELAY=ws://localhost:8787 npm run dev`. Ranking: `node testes/nostr.mjs` e `VITE_RANKING=ws://localhost:8788`.
 - Precisa funcionar com toque e com mouse, em tela de celular (em pé e deitado) e de computador.

@@ -21,6 +21,8 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Sete chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
 - **Alquimia**: junte de 2 a 4 ingredientes e descubra poções de força, à prova de fogo, de gigante, de invisibilidade e outras.
 - **Casa própria** para mobiliar, **guilda** com missões, ferreiro, loja, baú e viagem por portais.
+- **Vozes gravadas** em português para a história inteira, com sete vozes para o seu herói e a boca acompanhando a fala.
+- **Ranking online** semanal, com divisões, vantagens e pódio na praça da vila.
 - Sangue ajustável em *Ajustes*: muito, pouco ou desligado.
 
 ## Rodar no seu computador
@@ -61,6 +63,17 @@ Redes de empresa ou escola podem bloquear essa conexão direta. Nesse caso, use 
 
 O personagem fica salvo no navegador de cada um. Para levar para outro aparelho, use *Ajustes → Copiar personagem* e cole em *Importar*, na tela inicial.
 
+## Ranking e vantagens
+
+Inimigos, missões, tesouros e ondas da horda dão pontos. A semana vira toda segunda-feira, à meia-noite de Brasília.
+
+- **Divisões** (Bronze, Prata, Ouro, Diamante e Lenda) dependem só dos seus pontos e valem até sem internet. Dão mais XP, ouro e sorte, e um prêmio quando a semana fecha.
+- **Os dez primeiros** do ranking online ganham dano, vida, velocidade e desconto na loja. Os três primeiros aparecem no pódio da praça e usam coroa.
+
+Só entra quem tocar em *Entrar no ranking*. Vão para a internet, visíveis para qualquer pessoa: apelido, classe, nível, pontos e a aparência do personagem. Dá para sair quando quiser, e o jogo pede para apagarem o placar.
+
+O ranking não tem servidor próprio: cada placar é assinado e guardado em pontos públicos da rede [Nostr](https://nostr.com). Ninguém consegue mudar o placar de outra pessoa, e números impossíveis são descartados. Mas os pontos são contados no aparelho de cada um, então alguém que entenda de programação ainda consegue inflar o próprio. Para uma turma de amigos serve bem; para valer dinheiro, não.
+
 ## Controles
 
 | Ação | Computador | Celular |
@@ -71,7 +84,7 @@ O personagem fica salvo no navegador de cada um. Para levar para outro aparelho,
 | Esquivar | espaço | botão do vento |
 | Habilidades / poções | 1 a 4 / Q, R, T | botões |
 | Interagir e conversar | F | tocar no aviso |
-| Diário / mapa / mochila | J / M / I | botões |
+| Diário / mapa / mochila / ranking | J / M / I / L | botões |
 
 Tudo isso pode mudar em *Ajustes → Controles*:
 
@@ -94,16 +107,36 @@ Tudo isso pode mudar em *Ajustes → Controles*:
 | `src/ui.js`, `src/paineis.js`, `src/inicio.js`, `src/editor.js` | Telas |
 | `src/controles.js`, `src/ajusteControles.js` | Teclado, mouse, toque, macros e a tela de ajustes deles |
 | `src/rede.js` | Salas |
-| `ferramentas/modelos/` | Scripts que modelam tudo no Blender |
+| `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |
+| `src/voz.js`, `src/falas.js`, `src/audio.js` | Vozes gravadas, efeitos e música |
+| `src/folhagem.js`, `src/vida.js` | Copas, grama e flores; borboletas, pássaros e folhas ao vento |
+| `ferramentas/modelos/` | Scripts que modelam tudo no Blender e `comprimir.mjs`, que deixa os arquivos pequenos |
+| `ferramentas/vozes/` | Elenco, gravação e conferência das vozes |
+| `ferramentas/texturas.py` | Monta as texturas a partir das fotos em `arte/texturas/` |
 
 ```bash
 npm test                 # regras, simulação, terreno e história
 npm run build            # confere se compila
 node testes/relay.mjs    # ponto de encontro local, para testar salas sem internet
 VITE_RELAY=ws://localhost:8787 npm run dev
+node testes/nostr.mjs    # ranking de mentira, para testar sem internet
+VITE_RANKING=ws://localhost:8788 npm run dev
 ```
 
 No console do navegador, `guri.parado = true` congela o jogo e `guri.avancar(2)` roda dois segundos.
+
+## Gravar as vozes de novo
+
+As vozes são inventadas a partir de uma descrição em `ferramentas/vozes/elenco.py`; nenhuma imita uma pessoa real. Quem mudar um diálogo precisa gravar aquela fala outra vez. Enquanto a gravação não existe, o jogo usa um murmúrio no lugar.
+
+```bash
+pip install qwen-tts faster-whisper          # roda sem placa de vídeo, devagar
+cd ferramentas/vozes
+node falas.mjs falas.json                    # junta todas as falas do jogo
+python gera.py pt falas.json ../../arte/vozes wav   # grava só o que falta
+python confere.py pt falas.json wav small ruins.txt # ouve e aponta as que saíram erradas
+python empacota.py pt wav ../../public/vozes        # mp3 e lista para o jogo
+```
 
 ## Criar modelos
 
@@ -134,6 +167,9 @@ A primeira execução baixa uns 7 GB de modelos de IA, que ficam em cache na má
 | [Trystero](https://github.com/dmotz/trystero) | MIT |
 | [Lucide](https://lucide.dev/license) (ícones) | ISC |
 | [Baloo 2](https://github.com/EkType/Baloo2), [Nunito](https://github.com/googlefonts/nunito) (letras) | OFL 1.1 |
+| [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (assinatura do ranking), [meshoptimizer](https://github.com/zeux/meshoptimizer), [glTF Transform](https://github.com/donmccurdy/glTF-Transform) | MIT |
+| [Poly Haven](https://polyhaven.com/license) (fotos das texturas) | CC0 |
+| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (vozes) | Apache 2.0 |
 | [Blender](https://www.blender.org/about/license/) | GPL (o que você cria nele é seu) |
 | [FLUX.2 klein 4B](https://huggingface.co/OpenVINO/FLUX.2-klein-4B-int4-ov) | Apache 2.0 |
 | [TripoSR](https://huggingface.co/stabilityai/TripoSR), [versão ONNX](https://huggingface.co/fernandotonon/QtMeshEditor-triposr-onnx) | MIT |
