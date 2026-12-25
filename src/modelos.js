@@ -5,8 +5,15 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carregarTexturas, dadosDoMaterial, matCenario, matLuz, matLuzCenario } from './materiais.js';
 import { insistir } from './baixar.js';
+import { imagemDe } from './desenhos.js';
 
 export { matCapim, matCenario, matChao, matFolhas, matFosco, matLuz, matLuzCenario, matVento, recorte, tempo } from './materiais.js';
+
+/** Figura de um material (o mesmo desenho dos paineis) virada sempre para a camera. */
+const placas = {};
+export function figura(id, tam = 0.5) {
+  const m = (placas[id] ||= new THREE.SpriteMaterial({ map: Object.assign(new THREE.TextureLoader().load(imagemDe(id)), { colorSpace: THREE.SRGBColorSpace }), alphaTest: 0.4 })), s = new THREE.Sprite(m); s.scale.setScalar(tam); return s;
+}
 
 const pecas = new Map();   // nome -> [{ geo, material, cor }]
 export const temPeca = (nome) => pecas.has(nome);

@@ -265,6 +265,14 @@ export const COLHEITA = [];
     const p = colidir({ x, z }, 0.6);
     COLHEITA.push({ id: COLHEITA.length, tipo, x: p.x, z: p.z, y: altura(p.x, p.z) });
   }
+  // Pedra, madeira e cristal entram depois, com outro sorteio, para as plantas ficarem onde sempre estiveram.
+  const r2 = semente(1907), perto = (x, z) => COLHEITA.some((c) => Math.abs(c.x - x) < 5 && Math.abs(c.z - z) < 5);
+  for (let gz = -388; gz < 388; gz += 23) for (let gx = -388; gx < 388; gx += 23) {
+    const x = gx + r2() * 21, z = gz + r2() * 21, q = r2(), t = r2(), neve = neveEm(x, z) > 0.5, cinza = cinzaEm(x, z) > 0.3;
+    if (q > 0.52 || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio - 2 || distEstrada(x, z) < 2.4 || lavaEm(x, z) > 0.05 || naClareira(x, z) || !livre(x, z, 1.1)) continue; const p = colidir({ x, z }, 1.1); if (Math.hypot(p.x - x, p.z - z) > 0.05) continue;
+    const tipo = neve ? (t < 0.42 ? 'cristal' : t < 0.7 ? 'pedra' : 'madeira') : cinza ? (t < 0.45 ? 'cristal' : 'pedra') : t < 0.5 ? 'madeira' : t < 0.92 ? 'pedra' : 'cristal';
+    if (!perto(x, z)) COLHEITA.push({ id: COLHEITA.length, tipo, x, z, y: altura(x, z) });
+  }
 }
 const PERTO_DE_GENTE = (x, z) => Object.values(PESSOAS).some((q) => q.x !== undefined && !q.fantasma && Math.hypot(x - q.x, z - q.z) < 24);
 export const ACAMPAMENTOS = [];

@@ -18,13 +18,16 @@ export function aparenciaAleatoria(rng = Math.random) {
   a.cores.pernas = [s(r), s(r), s(r)];
   return a;
 }
+const ROUPA = ['cabeca', 'peito', 'pernas', 'pes', 'costas'], SIMPLES = { peito: 'tunica', pernas: 'calca', pes: 'botas' };
+/** 'armadura' mostra o que esta equipado; 'roupa', as pecas do guarda-roupa. Quem nunca escolheu fica com o que ja usava. */
+export const modoVisual = (ap) => (['armadura', 'roupa'].includes(ap.modo) ? ap.modo : ROUPA.some((s) => ap.visual?.[s]) ? 'roupa' : 'armadura');
 /** O que aparece em cada espaco: o equipamento, ou o visual escolhido no guarda-roupa. */
 export function visualDe(heroi) {
-  const v = {};
-  for (const s of ['arma', 'mao2', 'cabeca', 'peito', 'pernas', 'pes', 'costas']) {
-    const item = heroi.equip[s], escolha = heroi.aparencia.visual?.[s];
-    v[s] = s === 'arma' || s === 'mao2' || !escolha ? item?.base || null : escolha === 'nada' ? null : escolha;
-    if (item && (s === 'arma' || s === 'mao2')) v[`${s}Raridade`] = item.raridade;
+  const v = {}, ap = heroi.aparencia, proprio = ROUPA.some((s) => ap.visual?.[s]), arm = modoVisual(ap) === 'armadura';
+  for (const s of ['arma', 'mao2']) { const item = heroi.equip[s]; v[s] = item?.base || null; if (item) v[`${s}Raridade`] = item.raridade; }
+  for (const s of ROUPA) {
+    const base = heroi.equip[s]?.base || null, escolha = ap.visual?.[s], minha = escolha === 'nada' ? null : escolha || (proprio ? base : SIMPLES[s] || null);
+    v[s] = arm ? base || minha : minha;
   }
   if (v.arma && ARMAS[v.arma]?.duas) v.mao2 = null;
   return v;
@@ -92,7 +95,12 @@ export class Boneco {
       this.j[junta].add(m); this.malhas.push(m);
     }
   }
-  limpar() { for (const m of this.malhas) { m.removeFromParent(); m.geometry.dispose(); m.skeleton?.dispose(); } this.malhas = []; this.peles = []; }
+  limpar() { this._ferramenta(null); for (const m of this.malhas) { m.removeFromParent(); m.geometry.dispose(); m.skeleton?.dispose(); } this.malhas = []; this.peles = []; this.naMao = []; }
+  /** Guarda a arma e poe a ferramenta de colher na mao: [direita, esquerda]. Nada devolve a arma. */
+  _ferramenta(f) {
+    const k = f ? f.join() : null; if (k === (this.ferr ?? null)) return; this.ferr = k; for (const m of this.malhasF || []) { m.removeFromParent(); m.geometry.dispose(); } this.malhasF = []; for (const m of this.naMao || []) m.visible = !f; if (!f) return;
+    f.forEach((nome, i) => { if (!nome || !temPeca(`ferr_${nome}`)) return; const n = this.malhas.length; this._por(i ? 'maoE' : 'maoD', [{ peca: `ferr_${nome}` }]); for (const m of this.malhas.splice(n)) { if (nome === 'cesta') m.position.set(0, -0.12, 0.05); else m.rotation.x = 1.35; this.malhasF.push(m); } });
+  }
 
   montar(ap, visual = {}, especie = null, coresEspecie = null) {
     this.limpar();
@@ -138,12 +146,12 @@ export class Boneco {
       this._por(mao, P(`arma_${v.arma}`, cores));
       if (v.arma === 'garras') this._por('maoE', P('arma_garras', cores), true);
       for (const m of this.malhas.slice(antes)) { m.rotation.x = v.arma === 'cajado' ? 0.28 : v.arma === 'arco' ? Math.PI / 2 : v.arma === 'garras' ? Math.PI : 1.35; if (v.arma === 'garras') m.scale.multiplyScalar(1.3); if (ARMAS[v.arma]?.alcance > 3 && v.arma !== 'montante') m.position.set(0, 0.02, 0.06); }
-      this.malhaArma = this.ponta ? this.malhas[antes] : null;
+      this.malhaArma = this.ponta ? this.malhas[antes] : null; this.naMao.push(...this.malhas.slice(antes));
     }
     if (v.mao2) {
       const antes = this.malhas.length;
       this._por('maoE', P(`mao2_${v.mao2}`, { ...cor('mao2'), ...(v.mao2Raridade ? { ouro: RARIDADES[v.mao2Raridade].cor } : {}) }));
-      for (const m of this.malhas.slice(antes)) m.position.set(0.05, 0.06, 0.1);
+      for (const m of this.malhas.slice(antes)) m.position.set(0.05, 0.06, 0.1); this.naMao.push(...this.malhas.slice(antes));
     }
     for (const [m, ossos] of this.peles) { m.updateMatrix(); m.bind(new THREE.Skeleton(ossos, [PARADO.clone(), TORNOZELO.clone()]), m.matrix.clone()); }
     const alt = ap.altura || 1, larg = ap.largura || 1; this.especie = especie;
@@ -207,9 +215,9 @@ export class Boneco {
     else if ((this.espera -= dt) < 0) this.ocio = { nome: GESTOS[Math.floor(Math.random() * GESTOS.length)], t: 0 };
     if (s.falando && livre) this._gesticular(t);
     if (s.emote && anda < 0.1) this._emote(s.emote);
-    let golpe = null;
+    let golpe = null; this._ferramenta(s.acao && GOLPES[s.acao.anim]?.ferr || null);
     if (s.acao) {
-      golpe = aplicarGolpe(this, s.acao.anim, min(1, s.acao.t), this.duas);
+      golpe = aplicarGolpe(this, s.acao.anim, min(1, s.acao.t), GOLPES[s.acao.anim]?.ferr ? GOLPES[s.acao.anim].duas : this.duas);
       if (golpe?.pernas) { // pe no chao durante o golpe, a nao ser quando ele salta
         const ch = (l) => { const a = j[`coxa${l}`].rotation.x, b = j[`canela${l}`].rotation.x, livreDoChao = abs(a) > 1.2; j[`pe${l}`].rotation.x += (limite(-a - b, -0.85, 0.75) * (livreDoChao ? 0.3 : 1) - j[`pe${l}`].rotation.x) * golpe.w; return COXA * cos(a) + CANELA * cos(a + b) + SOLA; };
         const apoio = max(ch('D'), ch('E')); j.quadril.position.y += (apoio - j.quadril.position.y) * golpe.w;

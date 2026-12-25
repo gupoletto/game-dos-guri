@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { noFundo } from './historia/lugares.js';
 import { AGUAS, BREJO, IDS, REGIOES, SOLOS, regiaoEm } from './regioes.js';
 import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, ENFEITES, NATUREZA, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, ruido } from './terreno.js';
-import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
+import { ARENA, COLETA, LAGO, LUGARES, VILA, ehPlanta } from './dados.js';
 import { ajustarTom } from './imagem.js';
 import { FLORES, MIUDEZAS, cartoes, flor, miudeza, texturaFolhas, tufo } from './folhagem.js';
 import { criarObjeto, geometrias, matCapim, matCenario, matChao, matFolhas, matLuz, matLuzCenario, matVento, tempo } from './modelos.js';
@@ -25,6 +25,7 @@ const LUZ = [ // hora: ceu alto, horizonte, sol, forca do sol, forca do ambiente
   [0.64, '#2780dc', '#b8e0f4', '#ffeec6', 5.0, 1.2], [0.735, '#4a5cac', '#ff8d55', '#ff9a55', 3.3, 0.85], [0.8, '#182450', '#5a4a80', '#a9b6ff', 0.9, 0.6], [1, '#0a1330', '#1c2f58', '#8fb0ff', 1.0, 0.55],
 ].map(([h, a, b, s, f, m]) => ({ h, alto: cor(a), horizonte: cor(b), sol: cor(s), forca: f, amb: m }));
 export const DIA_MS = 18 * 60e3;
+const TAMANHO = { minerio: 0.95, pedra: 0.95, madeira: 1, cristal: 0.9, raiz_tita: 1.1, cogumelo: 1.15 };
 
 export class Mundo {
   constructor(cena, renderer) {
@@ -102,7 +103,7 @@ export class Mundo {
     const solto = (geom, m, n, cores) => { const im = new THREE.InstancedMesh(geom, m, n); im.frustumCulled = false; im.count = 0; im.receiveShadow = m !== matLuz; if (cores) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.fora.add(im); return im; };
     this.capim = solto(tufo(), matCapim, 5600, true); this.flores = FLORES.map((_, i) => solto(flor(i), matVento, 90)); this.miudezas = Object.fromEntries(MIUDEZAS.map((t) => { const m = solto(miudeza(t), /seixo|caco|galho|pinha/.test(t) ? matCenario : matCapim, 1000, true); m.userData.max = 1000; return [t, m]; }));
     this.ervas = {};
-    for (const t of ['erva_vida', 'erva_mana', 'erva_vento', 'erva_gelida', 'cogumelo', 'erva_fogo', 'raiz_tita', 'minerio']) this.ervas[t] = cria(t, 60, t === 'minerio' ? matCenario : matVento);
+    for (const t in COLETA) this.ervas[t] = cria(t, 60, ehPlanta(t) && t !== 'raiz_tita' ? matVento : matCenario); this.lugarErva = new Map();
   }
   _atualizarPerto(p) {
     const u = this._ultimoCapim;
@@ -127,14 +128,19 @@ export class Mundo {
     }
     for (const t in MI) { MI[t].count = nm[t]; MI[t].instanceMatrix.needsUpdate = MI[t].instanceColor.needsUpdate = true; }
     this.capim.count = n; this.capim.instanceMatrix.needsUpdate = this.capim.instanceColor.needsUpdate = true; this.flores.forEach((m, i) => { m.count = nf[i]; m.instanceMatrix.needsUpdate = true; });
-    const agora = Date.now(), conta = {};
+    const agora = Date.now(), conta = {}; this.lugarErva.clear();
     this.colheitaPerto = COLHEITA.filter((c) => Math.abs(c.x - p.x) < 75 && Math.abs(c.z - p.z) < 75 && !((this.colhidos.get(c.id) || 0) > agora));
     for (const c of this.colheitaPerto) {
-      const i = conta[c.tipo] || 0; if (i >= 60) continue; conta[c.tipo] = i + 1;
-      o.position.set(c.x, c.y, c.z); o.rotation.set(0, c.id, 0); o.scale.setScalar(c.tipo === 'minerio' ? 0.9 : 1.25); o.updateMatrix();
+      const i = conta[c.tipo] || 0; if (i >= 60) continue; conta[c.tipo] = i + 1; this.lugarErva.set(c.id, i);
+      o.position.set(c.x, c.y, c.z); o.rotation.set(0, c.id, 0); o.scale.setScalar(TAMANHO[c.tipo] || 1.25); o.updateMatrix();
       for (const m of this.ervas[c.tipo]) m.setMatrixAt(i, o.matrix);
     }
     for (const t in this.ervas) for (const m of this.ervas[t]) { m.count = conta[t] || 0; m.instanceMatrix.needsUpdate = true; }
+  }
+  /** Mexe em um pe so: `treme` balanca, `sobe` levanta do chao e `k` encolhe. */
+  mexerNo(c, treme = 0, sobe = 0, k = 1) {
+    const i = this.lugarErva.get(c.id); if (i === undefined) return; const o = this._pe ||= new THREE.Object3D(), t = performance.now() * 0.05; o.position.set(c.x + Math.sin(t) * treme * 0.05, c.y + sobe, c.z); o.rotation.set(Math.sin(t * 1.3) * treme * 0.14, c.id, Math.cos(t) * treme * 0.14); o.scale.setScalar((TAMANHO[c.tipo] || 1.25) * k); o.updateMatrix();
+    for (const m of this.ervas[c.tipo]) { m.setMatrixAt(i, o.matrix); m.instanceMatrix.needsUpdate = true; }
   }
   colher(id, ms = 240e3) { this.colhidos.set(id, Date.now() + ms); this.colheitaMudou = true; setTimeout(() => { this.colheitaMudou = true; }, ms + 500); }
 

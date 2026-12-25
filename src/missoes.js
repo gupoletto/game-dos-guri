@@ -1,5 +1,5 @@
 // Motor das missoes: puro, sem tela. O progresso mora em heroi.hist; o que cada missao pede mora em historia/.
-import { INIMIGOS } from './dados.js';
+import { INIMIGOS, ehPlanta } from './dados.js';
 import { ESTRANHOS } from './historia/estranhos.js';
 import { HISTORIA } from './historia/principal.js';
 import { PESSOAS } from './historia/pessoas.js';
@@ -112,7 +112,7 @@ export function nomeProprio(idInimigo) { const m = /^q:(\w+):(\d+):(\d+):(\d+)$/
 const d2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2, maisPerto = (l, p) => l.reduce((m, x) => (!m || d2(x, p) < d2(m, p) ? x : m), null);
 export const fontesDe = (mat) => Object.entries(INIMIGOS).filter(([, d]) => d.solta?.[mat] >= 0.25 && !d.chefe).map(([k]) => k);
 const bichos = (tipos, p, nivel) => { const l = ACAMPAMENTOS.filter((a) => a.tipos.some((t) => !tipos || tipos.includes(t))), bom = l.filter((a) => a.nivel <= nivel + 2 && a.nivel >= nivel - 7); return maisPerto(bom.length ? bom : l, p); };
-const planta = (tipo, p) => maisPerto(COLHEITA.filter((c) => (tipo ? c.tipo === tipo : c.tipo !== 'minerio')), p);
+const planta = (tipo, p) => maisPerto(COLHEITA.filter((c) => (tipo ? c.tipo === tipo : ehPlanta(c.tipo))), p);
 /** Para onde a missao aponta: [{ x, z, r? }]. Lista vazia quando o jogador precisa descobrir sozinho. */
 /** Pessoa vira so um ponto: o `r` dela e a direcao do corpo, nao o raio de uma area. */
 const onde = (h, q) => { const l = lugarDe(h, q); return l?.x === undefined ? [] : [{ x: l.x, z: l.z }]; };

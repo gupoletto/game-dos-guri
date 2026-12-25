@@ -4,10 +4,10 @@ export const toque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' i
 
 /** Tudo que aceita tecla: [nome, grupo, teclas de fabrica]. Botoes do mouse tambem sao teclas: Mouse0, Mouse1, Mouse2... */
 export const COMANDOS = {
-  frente: ['Andar para a frente', 'Andar', ['KeyW', 'ArrowUp']], tras: ['Andar para trás', 'Andar', ['KeyS', 'ArrowDown']], esquerda: ['Andar para a esquerda', 'Andar', ['KeyA', 'ArrowLeft']], direita: ['Andar para a direita', 'Andar', ['KeyD', 'ArrowRight']], esquivar: ['Esquivar', 'Andar', ['Space']], interagir: ['Interagir e falar', 'Andar', ['KeyF', 'KeyE']],
+  frente: ['Andar para a frente', 'Andar', ['KeyW', 'ArrowUp']], tras: ['Andar para trás', 'Andar', ['KeyS', 'ArrowDown']], esquerda: ['Andar para a esquerda', 'Andar', ['KeyA', 'ArrowLeft']], direita: ['Andar para a direita', 'Andar', ['KeyD', 'ArrowRight']], esquivar: ['Esquivar', 'Andar', ['Space']], interagir: ['Interagir e falar', 'Andar', ['KeyF', 'KeyE']], montar: ['Montar e desmontar', 'Andar', ['KeyH']],
   atacar: ['Atacar (segure)', 'Lutar', ['Mouse0']], forte: ['Golpe especial da arma', 'Lutar', ['KeyC', 'Mouse2']], alvo: ['Trocar de alvo', 'Lutar', ['Tab']], hab0: ['Habilidade 1', 'Lutar', ['Digit1']], hab1: ['Habilidade 2', 'Lutar', ['Digit2']], hab2: ['Habilidade 3', 'Lutar', ['Digit3']], hab3: ['Habilidade 4', 'Lutar', ['Digit4']], pocao0: ['Poção 1', 'Lutar', ['KeyQ']], pocao1: ['Poção 2', 'Lutar', ['KeyR']], pocao2: ['Poção 3', 'Lutar', ['KeyT']],
-  camera: ['Girar a câmera (segure)', 'Câmera', ['Mouse2']], giraE: ['Girar para a esquerda', 'Câmera', []], giraD: ['Girar para a direita', 'Câmera', []], perto: ['Aproximar', 'Câmera', ['RodaCima']], longe: ['Afastar', 'Câmera', ['RodaBaixo']],
-  mochila: ['Mochila', 'Telas', ['KeyI', 'KeyB']], habilidades: ['Habilidades', 'Telas', ['KeyK']], missoes: ['Diário de missões', 'Telas', ['KeyJ']], mapa: ['Mapa', 'Telas', ['KeyM']], grupo: ['Grupo', 'Telas', ['KeyG']], ranking: ['Ranking', 'Telas', ['KeyL']], emotes: ['Gestos', 'Telas', ['KeyV']], chat: ['Conversar', 'Telas', ['Enter']], fechar: ['Fechar ou abrir ajustes', 'Telas', ['Escape']],
+  camera: ['Girar a câmera (segure)', 'Câmera', ['Mouse2']], travar: ['Travar o mouse na câmera', 'Câmera', ['KeyX']], giraE: ['Girar para a esquerda', 'Câmera', []], giraD: ['Girar para a direita', 'Câmera', []], perto: ['Aproximar', 'Câmera', ['RodaCima']], longe: ['Afastar', 'Câmera', ['RodaBaixo']],
+  mochila: ['Mochila', 'Telas', ['KeyI', 'KeyB']], habilidades: ['Habilidades', 'Telas', ['KeyK']], missoes: ['Diário de missões', 'Telas', ['KeyJ']], mapa: ['Mapa', 'Telas', ['KeyM']], grupo: ['Grupo', 'Telas', ['KeyG']], ranking: ['Ranking', 'Telas', ['KeyL']], roupa: ['Mostrar armadura ou roupa', 'Telas', ['KeyN']], emotes: ['Gestos', 'Telas', ['KeyV']], chat: ['Conversar', 'Telas', ['Enter']], fechar: ['Fechar ou abrir ajustes', 'Telas', ['Escape']],
 };
 export const teclasDe = (a) => config.teclas[a] || COMANDOS[a]?.[2] || [];
 const NOMES = { Space: 'Espaço', Escape: 'Esc', Enter: 'Enter', NumpadEnter: 'Enter num.', Tab: 'Tab', Backspace: 'Apagar', ShiftLeft: 'Shift', ShiftRight: 'Shift dir.', ControlLeft: 'Ctrl', ControlRight: 'Ctrl dir.', AltLeft: 'Alt', AltRight: 'Alt Gr', CapsLock: 'Caps', ArrowUp: '↑', ArrowDown: '↓', ArrowLeft: '←', ArrowRight: '→', Mouse0: 'Clique esq.', Mouse1: 'Clique do meio', Mouse2: 'Clique dir.', Mouse3: 'Mouse 4', Mouse4: 'Mouse 5', RodaCima: 'Roda ↑', RodaBaixo: 'Roda ↓', Minus: '-', Equal: '=', Comma: ',', Period: '.', Slash: ';', Semicolon: 'Ç', Quote: '~', Backquote: "'", BracketLeft: '´', BracketRight: '[', Backslash: ']', IntlBackslash: '\\', IntlRo: '/', Delete: 'Del', Insert: 'Ins', PageUp: 'PgUp', PageDown: 'PgDn' };
@@ -32,12 +32,12 @@ export class Controles {
       if (!e.repeat) this._desce(e.code);
     });
     addEventListener('keyup', (e) => this._sobe(e.code)); addEventListener('blur', () => { this.teclas.clear(); this.ataque = false; this.arrasta = null; });
-    tela.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; });
+    tela.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; this.aoTravar?.(this.travado); });
     const dedos = new Map(); let pinca = 0;
     tela.addEventListener('pointerdown', (e) => {
       acao('tela'); if (e.pointerType !== 'mouse') { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; }
       const c = `Mouse${e.button}`; this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (this.captura?.(c, e)) return; if (e.button === 1) e.preventDefault(); tela.setPointerCapture(e.pointerId);
-      if (config.travarMouse && this.livre() && !this.travado) { tela.requestPointerLock?.()?.catch?.(() => {}); if (e.button === 0) return; }
+      if (config.travarMouse && this.livre() && !this.travado) { this.prender(); if (e.button === 0) return; }
       if (!this.travado && teclasDe('camera').includes(c)) { this.arrasta = { id: e.pointerId, c, puxou: 0, quando: performance.now() }; return; } this._desce(c);
     });
     addEventListener('pointermove', (e) => {
@@ -54,7 +54,12 @@ export class Controles {
   _usada(c) { return usosDe(c).length > 0; }
   _desce(c) { this.teclas.add(c); if (teclasDe('atacar').includes(c) && this.livre()) this.ataque = true; for (const a in COMANDOS) if (a !== 'atacar' && a !== 'camera' && teclasDe(a).includes(c)) this.acao(a); config.macros.forEach((m, i) => { if (m.tecla === c) this.acao(`macro${i}`); }); }
   _sobe(c) { this.teclas.delete(c); if (teclasDe('atacar').includes(c)) this.ataque = false; }
+  /** Da para prender o mouse neste aparelho? */
+  get prende() { return !toque && !!this.tela.requestPointerLock; }
+  prender() { if (this.prende && !this.travado) this.tela.requestPointerLock()?.catch?.(() => {}); }
   destravar() { if (this.travado) document.exitPointerLock?.(); }
+  /** Liga ou desliga a camera presa no mouse. Ligada, ela volta sozinha ao fechar um painel ou clicar no jogo. */
+  travar(liga = !(config.travarMouse && this.travado)) { config.travarMouse = liga; salvarConfig(); if (liga) this.prender(); else this.destravar(); return liga; }
   _girar(x, y, f) { this.giro.x -= x * f * config.sensibilidade * (config.inverterX ? -1 : 1); this.giro.y += y * f * config.sensibilidade * (config.inverterY ? -1 : 1); }
   /** Alavanca na tela: `area` recebe o dedo, `pino` se mexe. Na opcao flutuante, `chao` (metade da tela) tambem serve e a alavanca vai ate o dedo. */
   alavanca(area, pino, chao) {

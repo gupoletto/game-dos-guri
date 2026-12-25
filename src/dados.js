@@ -170,7 +170,26 @@ export const MATERIAIS = {
   nucleo_fogo: { nome: 'Núcleo de Fogo', cor: '#ff5a1c', props: { fogo: 60, dano: 16 } },
   minerio: { nome: 'Minério', cor: '#b9a26a' },
   essencia: { nome: 'Essência Mágica', cor: '#c79bff' },
+  pedra: { nome: 'Pedra Bruta', cor: '#9aa0a8' },
+  madeira: { nome: 'Madeira', cor: '#a66f41' },
+  cristal: { nome: 'Cristal', cor: '#8fe3f5' },
 };
+/** Jeito de colher cada recurso. `jogo`: 'golpes' (acertar o tempo de cada pancada), 'puxar' (apertar varias vezes) ou 'calma' (parar a agulha na faixa).
+ *  `n` = pancadas, `rende` = quantos vem, `anim` = movimento em golpes.js, que ja traz a ferramenta certa na mao. */
+export const COLETA = {
+  minerio: { verbo: 'Minerar', jogo: 'golpes', n: 4, anim: 'minerar', dur: 0.85, rende: 2, som: 'picareta', lasca: '#f2c23f', dica: 'Aperte quando o anel encostar no círculo' },
+  pedra: { verbo: 'Quebrar', jogo: 'golpes', n: 3, anim: 'quebrar', dur: 0.95, rende: 2, som: 'picareta', lasca: '#b9bec6', dica: 'Aperte quando o anel encostar no círculo' },
+  cristal: { verbo: 'Lascar', jogo: 'golpes', n: 3, anim: 'lascar', dur: 0.7, rende: 1, som: 'cristal', lasca: '#b8f4ff', dica: 'Aperte quando o anel encostar no círculo' },
+  madeira: { verbo: 'Cortar', jogo: 'golpes', n: 4, anim: 'lenhar', dur: 0.75, rende: 2, som: 'machadada', lasca: '#e0bd84', dica: 'Aperte quando o anel encostar no círculo' },
+  erva_vida: { verbo: 'Ceifar', jogo: 'golpes', n: 2, anim: 'ceifar', dur: 0.62, rende: 1, som: 'foice', lasca: '#e2413f', dica: 'Aperte quando o anel encostar no círculo' },
+  erva_vento: { verbo: 'Ceifar', jogo: 'golpes', n: 2, anim: 'ceifar', dur: 0.55, rende: 1, som: 'foice', lasca: '#8fe39c', dica: 'Aperte quando o anel encostar no círculo' },
+  erva_mana: { verbo: 'Apanhar', jogo: 'calma', anim: 'apanhar', dur: 0.9, rende: 1, som: 'colher', lasca: '#8fb4ff', faixa: 0.3, ritmo: 1.5, dica: 'Pare a agulha na faixa clara' },
+  erva_gelida: { verbo: 'Apanhar', jogo: 'calma', anim: 'apanhar', dur: 0.9, rende: 1, som: 'gelo', lasca: '#d8f6ff', faixa: 0.22, ritmo: 1.8, dica: 'Pare a agulha na faixa clara' },
+  cogumelo: { verbo: 'Cortar', jogo: 'calma', anim: 'fatiar', dur: 0.8, rende: 1, som: 'foice', lasca: '#c79bff', faixa: 0.26, ritmo: 1.6, dica: 'Pare a agulha na faixa clara' },
+  erva_fogo: { verbo: 'Pinçar', jogo: 'calma', anim: 'pincar', dur: 0.9, rende: 1, som: 'fogo', lasca: '#ffb04a', faixa: 0.2, ritmo: 2.1, queima: 0.05, dica: 'Pare a agulha na faixa clara, sem encostar na brasa' },
+  raiz_tita: { verbo: 'Arrancar', jogo: 'puxar', anim: 'arrancar', dur: 0.7, rende: 1, som: 'raiz', lasca: '#8a5a34', forca: 11, dica: 'Aperte várias vezes para puxar' },
+};
+export const ehPlanta = (t) => !['minerio', 'pedra', 'cristal', 'madeira'].includes(t);
 export const EFEITOS_POCAO = {
   vida: { nome: 'Cura', cor: '#e0484a', na_hora: true, sufixo: 'da Vida' }, mana: { nome: 'Mana', cor: '#5b8ff0', na_hora: true, sufixo: 'da Mente' },
   regen: { nome: 'Regeneração', cor: '#ff9fb0', sufixo: 'da Fonte' }, dano: { nome: 'Força', cor: '#e8743a', sufixo: 'da Força' },
