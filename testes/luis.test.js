@@ -13,6 +13,7 @@ import { LOCAIS, RESGATES } from '../src/historia/resgates.js';
 import { lugarDe, visivel } from '../src/missoes.js';
 import { criarItem, novoHeroi, semente } from '../src/regras.js';
 import { Simulacao } from '../src/simulacao.js';
+import { Troca, aplicarTroca, cabeTroca, ofertaValida, ofertaVazia, temOferta } from '../src/troca.js';
 import { AGUA, COLHEITA, ESTABULO, NPCS, altura, colidir, mover } from '../src/terreno.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
@@ -94,4 +95,44 @@ test('montaria do jogo salvo e dos amigos passa pela conferencia', () => {
 test('o estabulo e a Dona Cota ficam em lugar que da para chegar', () => {
   const c = NPCS.find((n) => n.id === 'cota'), p = { x: 0, z: 6 }; assert.ok(Math.hypot(c.x - ESTABULO.x, c.z - ESTABULO.z) < 6); const q = colidir({ x: c.x, z: c.z }, 0.3); assert.ok(Math.hypot(q.x - c.x, q.z - c.z) < 0.05);
   for (let k = 0; k < 400 && Math.hypot(p.x - c.x, p.z - c.z) > 2; k++) { const a = Math.atan2(c.x - p.x, c.z - p.z); mover(p, p.x + Math.sin(a) * 0.3, p.z + Math.cos(a) * 0.3, 0.35); } assert.ok(Math.hypot(p.x - c.x, p.z - c.z) <= 2.2);
+});
+
+// ------------------------------------------------------------------ troca entre jogadores
+/** Dois lados ligados por filas: cada mensagem chega em ordem, mas quando o sorteio quiser. */
+function mesaDeTroca() {
+  const h = [heroi(10), heroi(10)], fila = [[], []], feitas = [0, 0], t = [0, 1].map((k) => new Troca({ enviar: (a, d) => fila[1 - k].push(JSON.stringify([a, d])), aplicar: (dou, recebo) => { feitas[k]++; aplicarTroca(h[k], dou, recebo); } }));
+  return { h, t, fila, feitas, entrega: (k) => { const m = fila[k].shift(); if (m) t[k].receber(...JSON.parse(m)); return !!m; } };
+}
+const itens = (n) => Array.from({ length: n }, (_, i) => criarItem({ nivel: 10, raridade: i % 4 }));
+test('troca: os dois recebem o que combinaram', () => {
+  const m = mesaDeTroca(), tudo = () => { while (m.entrega(0) || m.entrega(1)); }; m.h[0].mochila = itens(3); m.h[1].mochila = itens(2); m.h[0].ouro = 500; m.h[1].ouro = 40; m.h[1].materiais = { cristal: 9 }; const nome = m.h[0].mochila[1].nome;
+  m.t[0].mudar({ ...ofertaVazia(), itens: [m.h[0].mochila[1]], ouro: 200 }); m.t[1].mudar({ ...ofertaVazia(), materiais: { cristal: 4 } }); tudo(); m.t[0].confirmar(); tudo(); assert.equal(m.t[1].ok, true); assert.deepEqual(m.feitas, [0, 0]); m.t[1].confirmar(); tudo();
+  assert.deepEqual(m.feitas, [1, 1]); assert.equal(m.h[0].ouro, 300); assert.equal(m.h[1].ouro, 240); assert.equal(m.h[0].materiais.cristal, 4); assert.equal(m.h[1].materiais.cristal, 5); assert.equal(m.h[0].mochila.length, 2); assert.equal(m.h[1].mochila.at(-1).nome, nome);
+});
+test('troca: mudar a oferta derruba a confirmacao dos dois', () => {
+  const m = mesaDeTroca(), tudo = () => { while (m.entrega(0) || m.entrega(1)); }; m.h[0].ouro = 900; m.t[0].mudar({ ...ofertaVazia(), ouro: 900 }); tudo(); m.t[1].confirmar(); tudo(); assert.equal(m.t[0].ok, true); m.t[0].mudar({ ...ofertaVazia(), ouro: 1 }); assert.equal(m.t[0].ok, false); m.t[0].confirmar(); tudo(); assert.deepEqual(m.feitas, [0, 0]); assert.equal(m.t[1].estado, 'aberta'); assert.equal(m.t[1].dele.ouro, 1); m.t[1].confirmar(); tudo(); assert.deepEqual(m.feitas, [1, 1]);
+});
+test('troca: com mensagens se cruzando de qualquer jeito, nada some nem duplica', () => {
+  let feitas = 0, canceladas = 0; for (let s = 0; s < 4000; s++) {
+    const r = semente(s + 1), m = mesaDeTroca(), [a, b] = m.h; a.ouro = b.ouro = 1000; a.materiais = { madeira: 50 }; b.materiais = { madeira: 50 };
+    for (let k = 0; k < 60; k++) { const q = r() < 0.5 ? 0 : 1, x = r(); if (x < 0.5) m.entrega(q); else if (x < 0.62) m.t[q].mudar({ ...ofertaVazia(), ouro: Math.floor(r() * 900), materiais: { madeira: 1 + Math.floor(r() * 40) } }); else if (x < 0.86) m.t[q].confirmar(); else if (x < 0.96) m.t[q].soltar(); else if (x < 0.975) m.t[q].cancelar(); }
+    while (m.entrega(0) || m.entrega(1)); assert.equal(m.feitas[0], m.feitas[1], `semente ${s}: um lado fechou e o outro nao`); assert.ok(m.feitas[0] <= 1); assert.equal(a.ouro + b.ouro, 2000, `semente ${s}`); assert.equal(a.materiais.madeira + b.materiais.madeira, 100, `semente ${s}`); feitas += m.feitas[0]; canceladas += m.t[0].estado === 'cancelada';
+  } assert.ok(feitas > 800 && canceladas > 100, `${feitas} feitas, ${canceladas} canceladas`);
+});
+test('oferta de outro jogador e conferida, e so sai o que a pessoa tem', () => {
+  const o = ofertaValida({ itens: [{ slot: 'arma', base: 'espada', nivel: 9999, raridade: 77, dano: 1e9 }, { slot: 'x' }, null, 'oi', ...itens(20)], materiais: { madeira: 1e9, essencia: -4, __proto__: { cristal: 5 }, ouro: 3 }, ouro: '1e99' });
+  assert.ok(o.itens.length <= 8 && o.itens[0].nivel <= 50 && o.itens[0].raridade <= 4 && o.itens[0].dano < 1000); assert.deepEqual(o.materiais, { madeira: 999 }); assert.equal(o.ouro, 1e6); for (const x of [null, 7, 'a', [], { itens: 'a', materiais: 3 }]) assert.deepEqual(ofertaValida(x), ofertaVazia());
+  const h = heroi(5); h.ouro = 10; h.mochila = itens(47); assert.equal(temOferta(h, { ...ofertaVazia(), ouro: 11 }), false); assert.equal(temOferta(h, { ...ofertaVazia(), itens: itens(1) }), false); assert.ok(temOferta(h, { ...ofertaVazia(), itens: [h.mochila[3]] })); assert.ok(cabeTroca(h, ofertaVazia(), { ...ofertaVazia(), itens: itens(1) }, 48)); assert.equal(cabeTroca(h, ofertaVazia(), { ...ofertaVazia(), itens: itens(2) }, 48), false);
+});
+
+test('duelo: golpe tem teto, arma lenta e rápida empatam e o nível pesa pouco', async () => {
+  const D = await import('../src/duelo.js');
+  for (const [m, c, k] of [[0.1, 3, false], [1, 1, false], [9, 0.7, true], [-4, 1, false], [2.5, NaN, true]]) { const f = D.forcaDuelo(m, c, k); assert.ok(f >= 0.002 && f <= D.GOLPE_MAX, `${m} ${c} ${f}`); }
+  const seg = (c) => D.forcaDuelo(1, c, false) * c; assert.ok(Math.abs(seg(0.9) - seg(2.4)) < 1e-9); assert.ok(1 / seg(1) > 8 && 1 / seg(1) < 30, 'um duelo so de golpe basico dura entre 8 e 30 segundos');
+  assert.ok(D.vantagemDuelo(1, 40) <= 1.14 && D.vantagemDuelo(40, 1) >= 0.88 && Math.abs(D.vantagemDuelo(9, 9) - 1) < 1e-9);
+});
+test('duelo: quem apanha não aceita golpe absurdo nem chuva de golpes', async () => {
+  const D = await import('../src/duelo.js'), c = new D.Conferente();
+  for (const x of [NaN, -1, 'a', null, undefined, {}]) assert.equal(c.aceitar(x, 0), 0); assert.equal(c.aceitar(999, 0), D.GOLPE_MAX); let s = D.GOLPE_MAX; for (let i = 0; i < 50; i++) s += c.aceitar(0.2, 0.01 * i); assert.ok(s <= D.POR_SEGUNDO + 1e-9); assert.ok(c.aceitar(0.1, 5) > 0.09);
+  assert.deepEqual(D.duelosValidos({ v: 'x', d: -3 }), { v: 0, d: 0 }); assert.deepEqual(D.duelosValidos({ v: 3.9, d: 1e9 }), { v: 3, d: 99999 }); assert.deepEqual(D.duelosValidos(null), { v: 0, d: 0 });
 });
