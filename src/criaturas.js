@@ -22,7 +22,7 @@ export class Criatura {
     this.grupo = new THREE.Group(); this.corpo = new THREE.Group(); this.grupo.add(this.corpo);
     this.partes = RIGS[d.rig].partes.map(([nome, x, y, z, esp]) => {
       const chave = `${tipo}_${nome}`;
-      if (!cache.has(chave)) cache.set(chave, geometrias([{ peca: `${d.rig}_${nome}`, cores: d.cores }]));
+      if (!cache.has(chave)) cache.set(chave, geometrias([{ peca: `${d.rig}_${nome}`, cores: d.rig === 'dragao' ? { ...d.cores, _texturas: { pelo: 'escama', pelo2: 'escama', escuro: 'escama' } } : d.cores }]));
       const g = new THREE.Group(), { fosco, luz } = cache.get(chave);
       g.position.set(x, y, z);
       if (esp) g.scale.x = -1;
@@ -63,7 +63,7 @@ export class Criatura {
 }
 export function criarInimigo(tipo) {
   const d = INIMIGOS[tipo];
-  const c = d.rig === 'humano' ? new Boneco().montar(null, { arma: d.arma }, d.especie) : new Criatura(tipo);
+  const c = d.rig === 'humano' ? new Boneco().montar(null, { arma: d.arma }, d.especie, d.cores && { ...d.cores, _texturas: d.texturas }) : new Criatura(tipo);
   c.grupo.scale.setScalar(d.escala || 1);
   c.animAtaque = d.rig !== 'humano' ? 'golpe' : d.arma === 'arco' ? 'arco' : d.arma === 'cajado' ? 'magia' : d.arma ? 'corte' : 'pisao';
   return c;

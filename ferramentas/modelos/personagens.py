@@ -15,6 +15,7 @@ CORES = {
     "roupa3": "#d8c49a", "metal": "#aab2bd", "metal2": "#6d7683", "ouro": "#e0b040", "couro": "#6b4428",
     "madeira": "#7d5433", "preto": "#1d1a1f", "branco": "#f4f1ea", "olho": "#3b2a20", "boca": "#a04a44",
     "brilho": "#7fe0ff", "osso": "#e8e0c8",
+    "sombra": "#b07f62", "estampa": "#1d1a1f", "estampa2": "#c8452f", "lente": "#dfeef5", "tinta": "#4a5560",
 }
 k = Kit(CORES)
 
@@ -34,7 +35,19 @@ with k.peca("base_cabeca") as p:
     p.esfera("pele", HC, HR, seg=20)
     p.esfera("pele", (0, -0.05, 0.12), (0.17, 0.19, 0.12), seg=14)
     p.esfera("pele", (0.285, 0.01, 0.25), (0.045, 0.06, 0.075), seg=8, esp=True)
-    p.esfera("pele2", (0, -0.285, 0.21), (0.032, 0.03, 0.026), seg=8)
+
+def nariz(nome, larg, alt, sai, z=0.21, ponte=0.0):
+    with k.peca(nome) as p:
+        p.esfera("pele2", (0, -0.272 - sai * 0.5, z), (larg, sai, alt), seg=10)
+        if ponte:
+            p.capsula("pele2", (0, -0.262, z + ponte), (0, -0.276 - sai * 0.35, z), larg * 0.42, larg * 0.7, seg=8)
+        p.esfera("pele2", (larg * 0.72, -0.268 - sai * 0.3, z - alt * 0.25), (larg * 0.5, sai * 0.7, alt * 0.6), seg=8, esp=True)
+
+nariz("nariz_botao", 0.030, 0.026, 0.030)
+nariz("nariz_reto", 0.027, 0.028, 0.042, 0.205, 0.075)
+nariz("nariz_largo", 0.043, 0.030, 0.036, 0.205, 0.05)
+nariz("nariz_fino", 0.021, 0.024, 0.036, 0.208, 0.06)
+nariz("nariz_batata", 0.040, 0.038, 0.042, 0.208)
 with k.peca("base_braco") as p:
     p.capsula("pele", (0, 0, 0), (0, 0, -0.18), 0.066, 0.056)
 with k.peca("base_antebraco") as p:
@@ -180,7 +193,7 @@ def queixo(p, folga, topo, mat="cabelo"):
              corte=lambda c: c.y > -0.0 or c.z > topo or (abs(c.x) < 0.075 and c.z > 0.105), espessura=0.012)
 
 with k.peca("barba_rala") as p:
-    queixo(p, 0.004, 0.19)
+    queixo(p, 0.004, 0.19, "sombra")
 with k.peca("barba_cheia") as p:
     queixo(p, 0.024, 0.2)
     p.esfera("cabelo", (0, -0.2, 0.045), (0.13, 0.08, 0.07), seg=10)
@@ -538,5 +551,266 @@ with k.peca("tronco_ossos") as p:
     for i, z in enumerate((0.16, 0.23, 0.3, 0.37)):
         p.torno("osso", [(0.135 + i * 0.012, z - 0.014), (0.15 + i * 0.012, z), (0.135 + i * 0.012, z + 0.014)], esc=(1.12, 0.85), seg=14)
     p.esfera("osso", (0, 0, 0.0), (0.14, 0.1, 0.06), seg=10)
+
+# ---------------------------------------------------------------- os guris: tracos tirados das fotos, no estilo do jogo
+def mecha(p, pontos, r0, r1, seg=7):
+    """Mecha de cabelo em varios trechos, afinando ate a ponta."""
+    n = len(pontos) - 1
+    for i in range(n):
+        p.capsula("cabelo", pontos[i], pontos[i + 1], r0 + (r1 - r0) * i / n, r0 + (r1 - r0) * (i + 1) / n, seg=seg)
+
+with k.peca("olhos_sonolentos") as p:
+    x, y, z = rosto(0.108, 0.255)
+    p.esfera("branco", (x, y + 0.012, z), (0.052, 0.022, 0.05), rot=(0, 0, 22), seg=12, esp=True)
+    p.esfera("olho", (x - 0.004, y - 0.002, z - 0.004), (0.036, 0.02, 0.04), rot=(0, 0, 22), seg=12, esp=True)
+    for s in (1, -1):
+        p.esfera("branco", (s * x + 0.012, y - 0.02, z + 0.006), (0.010, 0.006, 0.010), seg=6)
+    p.esfera("pele", (x, y + 0.006, z + 0.036), (0.062, 0.034, 0.032), rot=(0, 0, 22), seg=12, esp=True)
+
+with k.peca("cabelo_maquina") as p:          # raspado na maquina, com entradas na testa
+    def corte(c):
+        entrada = 0.055 * math.exp(-((abs(c.x) - 0.155) / 0.05) ** 2)
+        return c.z < (0.425 + entrada if c.y < -0.03 else 0.13 + max(0, -c.y) * 1.2)
+    p.esfera("cabelo", (0, 0.008, HC[2] + 0.004), [r + 0.011 for r in HR], seg=26, corte=corte, espessura=0.014)
+with k.peca("cabelo_topete") as p:           # medio, todo jogado para tras e com volume
+    touca(p, folga=0.026, testa=0.43, nuca=0.04)
+    for i in range(9):
+        x = -0.18 + i * 0.045
+        o = 0.012 * (1 if i % 2 else -1)
+        mecha(p, [rosto(x, 0.445 + abs(o), 0.002), (x * 1.05 + 0.015, -0.2 + o, 0.575 - abs(x) * 0.42), (x * 1.1 + 0.02, -0.03, 0.605 + o - abs(x) * 0.4), (x * 1.05, 0.2, 0.5)], 0.046, 0.026)
+    for s in (1, -1):
+        for i in range(4):
+            z = 0.435 - i * 0.062
+            mecha(p, [(s * (0.232 + i * 0.012), -0.155 + i * 0.022, z), (s * (0.276 + i * 0.004), -0.03, z + 0.004), (s * 0.262, 0.1, z - 0.035), (s * 0.2, 0.21, z - 0.08)], 0.038, 0.018)
+    p.capsula("cabelo", rosto(0.05, 0.45, 0.012), rosto(0.085, 0.385, 0.012), 0.009, 0.003, seg=5)
+    p.capsula("cabelo", rosto(-0.09, 0.44, 0.012), rosto(-0.12, 0.38, 0.012), 0.008, 0.003, seg=5)
+with k.peca("cabelo_franja") as p:           # franja cheia jogada de lado
+    touca(p, folga=0.028, testa=0.42, nuca=0.08)
+    for i in range(7):
+        x = -0.2 + i * 0.05
+        mecha(p, [(x * 0.7 - 0.02, -0.06, 0.585), rosto(x + 0.04, 0.50 - i * 0.004, 0.035), rosto(min(0.25, x + 0.135), 0.405 - i * 0.012, 0.03)], 0.062, 0.018)
+    for i in range(5):
+        x = -0.14 + i * 0.07
+        mecha(p, [(x, -0.04, 0.585), (x + 0.05, 0.12, 0.555), (x + 0.03, 0.25, 0.4)], 0.07, 0.03)
+    for z in (0.36, 0.27):
+        p.capsula("cabelo", (0.287, -0.05, z), (0.293, 0.05, z - 0.09), 0.045, 0.018, seg=7, esp=True)
+with k.peca("cabelo_ondulado") as p:         # ondulado, franja baguncada e nuca comprida
+    touca(p, folga=0.032, testa=0.42, nuca=0.0)
+    for i in range(8):
+        x = -0.21 + i * 0.06
+        o = 0.028 * (1 if i % 2 else -1)
+        mecha(p, [(x * 0.65, -0.05, 0.6), rosto(x + o, 0.51, 0.045), rosto(x - o * 0.6, 0.43, 0.038), rosto(x + o * 0.9, 0.365 + (i % 3) * 0.014, 0.024)], 0.058, 0.014)
+    for i in range(16):
+        t = math.radians(8 + i * 164 / 15)
+        o = 0.02 * (1 if i % 2 else -1)
+        base = 0.02 if 45 < 8 + i * 164 / 15 < 135 else 0.13
+        x, y = 0.292 * math.cos(t), 0.275 * math.sin(t)
+        mecha(p, [(x * 0.95, y * 0.95, 0.43), (x * 1.08 + o, y * 1.08, 0.3), (x * 1.06 - o, y * 1.07, 0.16 + base * 0.3), (x * 1.08 + o, y * 1.12, base - 0.04)], 0.055, 0.016)
+    for i in range(7):
+        t = i * 0.9
+        p.pedra("cabelo", (0.13 * math.cos(t), 0.03 + 0.13 * math.sin(t), 0.585), 0.078, div=2, ruido=0.05)
+with k.peca("cabelo_repartido") as p:        # repartido no meio, alto, caindo para os lados
+    touca(p, folga=0.028, testa=0.44, nuca=0.06)
+    for s in (1, -1):
+        for i in range(6):
+            y = -0.235 + i * 0.062
+            z = 0.505 + min(i, 2) * 0.035
+            mecha(p, [(s * 0.012, y, z), (s * 0.09, y - 0.022 + i * 0.008, z + 0.07 - i * 0.01), (s * 0.205, y + 0.03, 0.505), (s * 0.283, y + 0.10, 0.365), (s * 0.268, y + 0.17, 0.25)], 0.044, 0.018)
+        for i in range(3):
+            mecha(p, [(s * 0.285, 0.02 + i * 0.07, 0.36), (s * (0.292 - i * 0.03), 0.09 + i * 0.07, 0.2), (s * (0.25 - i * 0.03), 0.13 + i * 0.07, 0.09)], 0.055, 0.02)
+with k.peca("cabelo_moletinha") as p:        # curto atras e comprido na nuca
+    touca(p, folga=0.02, testa=0.4, nuca=0.06)
+    franja(p, -0.17, 0.17, 7, 0.45, 0.05, r=0.04)
+    for a in range(-60, 61, 20):
+        t = math.radians(a + 90)
+        mecha(p, [(0.25 * math.cos(t), 0.27 * math.sin(t), 0.16), (0.24 * math.cos(t), 0.29 * math.sin(t), 0.02), (0.22 * math.cos(t), 0.3 * math.sin(t), -0.1)], 0.055, 0.02)
+
+def bigodao(p, larg, r, cai, ponta=0.3):
+    """Bigode cheio: gomos que descem do meio para os lados."""
+    for i in range(5):
+        t = i / 4
+        x0, x1 = 0.010 + 0.052 * t * larg, 0.026 + 0.078 * larg * (0.35 + 0.65 * t)
+        a = rosto(x0, 0.176 - 0.012 * t, 0.026)
+        b = rosto(x1, 0.150 - cai * (0.25 + 0.75 * t), 0.026)
+        p.capsula("cabelo", a, b, r * (1 - 0.15 * t), r * (ponta + 0.25 * (1 - t)), seg=7, esp=True)
+
+with k.peca("barba_bigode_cheio") as p:
+    bigodao(p, 1.0, 0.021, 0.006)
+with k.peca("barba_bigode_caido") as p:      # grosso, pontas para baixo, barba por fazer
+    queixo(p, 0.005, 0.2, "sombra")
+    bigodao(p, 1.28, 0.025, 0.030)
+    p.capsula("cabelo", rosto(0, 0.075, 0.016), rosto(0, 0.05, 0.012), 0.016, 0.008, seg=7)
+with k.peca("barba_por_fazer") as p:         # bigode ralo e barba curtinha
+    queixo(p, 0.005, 0.18, "sombra")
+    bigodao(p, 0.95, 0.011, 0.004, 0.5)
+
+# acessorios que somam: da para usar varios ao mesmo tempo
+with k.peca("extra_oculos_testa") as p:
+    for s in (1, -1):
+        n, c = 14, (s * 0.105, 0.0, 0.0)
+        def pt(i, s=s):
+            t = 2 * math.pi * i / n
+            x, z = 0.082 * math.cos(t), 0.058 * math.sin(t) + (0.014 * max(0, math.cos(t) * s))
+            gx = s * 0.105 + x
+            return (gx, -0.205 - z * 0.62 + abs(gx) * 0.33, 0.522 + z * 0.78 - abs(gx) * 0.30)
+        for i in range(n):
+            p.capsula("preto", pt(i), pt(i + 1), 0.0095, seg=5)
+        meio = [sum(v) / n for v in zip(*[pt(i) for i in range(n)])]
+        p.esfera("lente", meio, (0.074, 0.05, 0.008), rot=(-38, -s * 17, s * 12), seg=12)
+        p.capsula("preto", pt(0 if s > 0 else n // 2), (s * 0.302, 0.0, 0.36), 0.009, seg=5)
+        p.capsula("preto", (s * 0.302, 0.0, 0.36), (s * 0.305, 0.045, 0.27), 0.008, 0.006, seg=5)
+    p.capsula("preto", (-0.03, -0.212, 0.528), (0.03, -0.212, 0.528), 0.0095, seg=5)
+
+def argola(p, c, r, esp_=0.006, mat="metal"):
+    n = 10
+    pts = [(c[0], c[1] + r * math.cos(2 * math.pi * i / n), c[2] + r * math.sin(2 * math.pi * i / n)) for i in range(n + 1)]
+    for a, b in zip(pts, pts[1:]):
+        p.capsula(mat, a, b, esp_, seg=5)
+
+with k.peca("extra_argolas") as p:           # duas argolas na orelha direita
+    argola(p, (-0.316, -0.004, 0.176), 0.022)
+    argola(p, (-0.320, 0.018, 0.196), 0.018, 0.005)
+with k.peca("extra_brinco") as p:            # um brinco na orelha esquerda
+    p.esfera("metal", (0.322, -0.006, 0.19), 0.013, seg=8)
+with k.peca("extra_corrente") as p:
+    n = 22
+    for i in range(n):
+        t = 2 * math.pi * i / n
+        fr = max(0, -math.sin(t))
+        q = (0.122 * math.cos(t), 0.095 * math.sin(t) - 0.055 * fr, 0.432 - 0.085 * fr ** 1.4)
+        p.esfera("ouro", q, (0.0125, 0.0105, 0.0105), rot=(0, 0, math.degrees(t) + 90), seg=6)
+with k.peca("extra_tatuagem") as p:          # desenho no antebraco direito (peca do braco, sem espelhar)
+    for a, b in (((-0.02, -0.055), (0.012, -0.10)), ((0.012, -0.10), (-0.012, -0.135)), ((0.0, -0.075), (0.03, -0.065)), ((0.008, -0.10), (0.034, -0.105)), ((-0.006, -0.12), (0.022, -0.132)), ((-0.018, -0.062), (-0.034, -0.085))):
+        f = lambda q: (0.0585 * math.sin(q[0] / 0.055 + 0.5), -0.0585 * math.cos(q[0] / 0.055 + 0.5), q[1])
+        p.capsula("tinta", f(a), f(b), 0.0055, 0.003, seg=5)
+with k.peca("extra_pinta") as p:
+    p.esfera("pele2", rosto(0.165, 0.18, 0.002), 0.0085, seg=6)
+with k.peca("extra_sardas") as p:
+    for x, z in ((0.11, 0.195), (0.14, 0.185), (0.165, 0.2), (0.13, 0.17), (0.155, 0.172)):
+        p.esfera("pele2", rosto(x, z, 0.0), 0.0065, seg=5, esp=True)
+
+# polo e regata
+with k.peca("peito_polo_tronco") as p:
+    p.torno("roupa1", TORSO, esc=E)
+    p.torno("roupa1", [(0.102, 0.395), (0.150, 0.385), (0.142, 0.425), (0.106, 0.462)], esc=(1.08, 0.95))
+    p.caixa("roupa1", (0, -0.166, 0.315), (0.05, 0.012, 0.13), bisel=0.004)
+    for z in (0.275, 0.325):
+        p.esfera("metal", (0, -0.175, z), 0.0095, seg=6)
+    p.capsula("roupa1", (0.012, -0.158, 0.37), (0.085, -0.128, 0.352), 0.018, 0.012, seg=6, esp=True)
+manga("peito_polo_braco", "roupa1", r=0.085, comp=-0.1, punho="roupa2")
+with k.peca("peito_regata_tronco") as p:
+    p.torno("roupa1", TORSO[:5] + [(0.15, 0.39)], esc=E)
+with k.peca("peito_kimono_tronco") as p:
+    p.torno("roupa1", [(0.25, -0.17), (0.205, -0.02)] + [(r + 0.008, z) for r, z in TORSO[2:]], esc=E)
+    p.capsula("roupa2", (-0.075, -0.14, 0.41), (0.07, -0.186, 0.08), 0.02, seg=6)
+    p.capsula("roupa2", (0.075, -0.14, 0.41), (-0.02, -0.182, 0.22), 0.02, seg=6)
+    p.torno("roupa3", [(0.205, 0.0), (0.216, 0.03), (0.202, 0.062)], esc=E)
+    p.capsula("roupa3", (0.02, -0.195, 0.02), (0.05, -0.225, -0.11), 0.018, 0.022, seg=6)
+    p.capsula("roupa3", (0.0, -0.195, 0.02), (-0.03, -0.225, -0.13), 0.018, 0.022, seg=6)
+manga("peito_kimono_braco", "roupa1", r=0.098, comp=-0.14)
+with k.peca("peito_kimono_antebraco") as p:
+    p.cone("roupa1", (0, 0, -0.045), 0.105, 0.092, 0.11)
+with k.peca("pernas_saia_coxa") as p:
+    p.cone("roupa2", (0, 0, -0.09), 0.135, 0.1, 0.24, seg=10)
+
+# estampas no peito (camiseta, moletom e polo)
+PE = lambda x, z, f=0.0: (x, -(0.1585 + 0.018 * (z / 0.3) - 1.25 * x * x) - f, z)
+def risco(p, mat, pontos, r=0.008):
+    for a, b in zip(pontos, pontos[1:]):
+        p.capsula(mat, PE(*a), PE(*b), r, r * 0.8, seg=5)
+with k.peca("estampa_gotica") as p:
+    for dx in (-0.075, -0.015, 0.05):
+        risco(p, "estampa", [(dx - 0.012, 0.27), (dx + 0.014, 0.255), (dx - 0.004, 0.225), (dx + 0.016, 0.185), (dx - 0.014, 0.165)], 0.0075)
+        risco(p, "estampa", [(dx - 0.02, 0.215), (dx + 0.024, 0.225)], 0.0055)
+    risco(p, "estampa", [(-0.095, 0.145), (0.0, 0.135), (0.095, 0.15)], 0.0055)
+with k.peca("estampa_desenho") as p:
+    risco(p, "estampa2", [(0.03 + 0.036 * math.cos(t * 0.63), 0.2 + 0.034 * math.sin(t * 0.63)) for t in range(11)], 0.0065)
+    risco(p, "estampa2", [(0.012, 0.19), (0.03, 0.178), (0.05, 0.19)], 0.006)
+    risco(p, "estampa2", [(0.005, 0.228), (0.0, 0.25), (0.02, 0.238)], 0.006)
+    risco(p, "estampa", [(-0.085, 0.25), (-0.035, 0.25)], 0.008)
+    risco(p, "estampa", [(-0.085, 0.23), (-0.045, 0.23)], 0.005)
+with k.peca("estampa_festa") as p:
+    risco(p, "estampa", [(-0.07, 0.25), (-0.035, 0.27), (0.0, 0.275), (0.035, 0.27), (0.07, 0.25)], 0.012)
+    p.esfera("branco", PE(0, 0.19), (0.045, 0.012, 0.045), seg=12)
+    p.capsula("estampa2", PE(-0.032, 0.222, 0.004), PE(0.03, 0.24, 0.004), 0.016, 0.01, seg=6)
+    p.esfera("branco", PE(0.045, 0.232, 0.006), 0.012, seg=6)
+    risco(p, "estampa", [(-0.018, 0.192), (0.018, 0.192)], 0.008)
+with k.peca("estampa_raio") as p:
+    p.placa("estampa2", [(0.01, 0.28), (-0.045, 0.2), (-0.005, 0.2), (-0.02, 0.13), (0.045, 0.22), (0.005, 0.22), (0.035, 0.28)], 0.016, pos=(0, -0.168, 0), rot=(-3, 0, 0))
+with k.peca("estampa_coracao") as p:
+    p.placa("estampa2", [(0, 0.14), (0.05, 0.2), (0.048, 0.235), (0.025, 0.245), (0, 0.225), (-0.025, 0.245), (-0.048, 0.235), (-0.05, 0.2)], 0.016, pos=(0, -0.168, 0), rot=(-3, 0, 0))
+with k.peca("estampa_caveira") as p:
+    p.esfera("branco", PE(0, 0.215), (0.045, 0.012, 0.042), seg=12)
+    p.caixa("branco", PE(0, 0.168), (0.046, 0.02, 0.03), bisel=0.006)
+    p.esfera("estampa", PE(0.018, 0.21, 0.009), (0.012, 0.006, 0.013), seg=8, esp=True)
+with k.peca("estampa_listras") as p:
+    for z in (0.1, 0.17, 0.24):
+        r = 0.176 + 0.024 * min(1, max(0, (z - 0.1) / 0.15))
+        p.torno("estampa2", [(r, z - 0.016), (r + 0.004, z), (r + 0.003, z + 0.016)], esc=E)
+
+# mais armas
+with k.peca("arma_facao") as p:
+    cabo(p, -0.1, 0.06, 0.022, "madeira")
+    p.esfera("metal2", (0, 0, -0.02), (0.026, 0.026, 0.008), seg=8)
+    p.placa("metal", [(-0.03, 0.06), (0.028, 0.06), (0.045, 0.3), (0.075, 0.5), (0.06, 0.66), (0.0, 0.71), (-0.035, 0.6), (-0.03, 0.3)], 0.02)
+    p.placa("metal2", [(-0.03, 0.08), (-0.018, 0.08), (-0.022, 0.58), (-0.034, 0.58)], 0.026)
+with k.peca("arma_katana") as p:
+    cabo(p, -0.2, 0.06, 0.02, "roupa1")
+    for z in (-0.16, -0.1, -0.04, 0.02):
+        p.caixa("branco", (0, 0, z), (0.03, 0.044, 0.02), rot=(0, 45, 0), bisel=0.003)
+    p.cone("ouro", (0, 0, 0.075), 0.06, 0.06, 0.018, seg=12)
+    p.placa("metal", [(-0.02, 0.09), (0.02, 0.09), (0.034, 0.45), (0.062, 0.8), (0.05, 0.92), (0.02, 0.8), (-0.008, 0.45)], 0.018)
+with k.peca("arma_rapieira") as p:
+    cabo(p, -0.08, 0.05, 0.017)
+    p.esfera("ouro", (0, 0, 0.07), (0.075, 0.075, 0.045), seg=12, corte=lambda c: c.z < 0.06, espessura=0.01)
+    p.capsula("ouro", (0.06, 0, 0.06), (0.05, 0, -0.07), 0.009, seg=6)
+    p.cone("metal", (0, 0, 0.5), 0.02, 0.003, 0.82, seg=6, esc=(1, 0.6))
+with k.peca("arma_lanca") as p:
+    p.capsula("madeira", (0, 0, -0.62), (0, 0, 0.78), 0.02, seg=8)
+    p.cone("ouro", (0, 0, 0.79), 0.034, 0.028, 0.07)
+    p.placa("metal", [(-0.02, 0.8), (0.02, 0.8), (0.065, 0.9), (0.0, 1.16), (-0.065, 0.9)], 0.026)
+    p.pedra("roupa1", (0, 0, 0.73), (0.05, 0.05, 0.05), div=1, ruido=0.15)
+with k.peca("arma_alabarda") as p:
+    p.capsula("madeira", (0, 0, -0.6), (0, 0, 0.8), 0.023, seg=8)
+    p.placa("metal", [(0.02, 0.52), (0.2, 0.42), (0.27, 0.6), (0.2, 0.8), (0.02, 0.7)], 0.028)
+    p.placa("metal2", [(-0.02, 0.56), (-0.19, 0.6), (-0.02, 0.66)], 0.028)
+    p.placa("metal", [(-0.03, 0.78), (0.03, 0.78), (0.0, 1.06)], 0.026)
+with k.peca("arma_clava") as p:
+    p.capsula("madeira", (0, 0, -0.16), (0, 0, 0.5), 0.026, 0.085, seg=9)
+    p.pedra("madeira", (0, 0, 0.5), (0.105, 0.105, 0.12), div=2, ruido=0.08)
+    for i in range(10):
+        t, z = i * 2.4, 0.38 + (i % 3) * 0.09
+        d = (math.cos(t), math.sin(t))
+        p.capsula("metal2", (0.08 * d[0], 0.08 * d[1], z), (0.15 * d[0], 0.15 * d[1], z + 0.01), 0.016, 0.002, seg=6)
+with k.peca("arma_mangual") as p:
+    cabo(p, -0.14, 0.3, 0.022, "madeira")
+    p.cone("metal2", (0, 0, 0.31), 0.03, 0.026, 0.04)
+    for i in range(5):
+        t = i / 5
+        argola(p, (0.03 + 0.05 * t, 0, 0.35 + 0.045 * i), 0.024, 0.007, "metal2")
+    p.pedra("metal", (0.1, 0, 0.62), 0.085, div=2, ruido=0.0)
+    for i in range(12):
+        z = 1 - 2 * (i + 0.5) / 12
+        r = math.sqrt(1 - z * z)
+        d = (r * math.cos(i * 2.4), r * math.sin(i * 2.4), z)
+        p.capsula("metal2", [c + 0.075 * q for c, q in zip((0.1, 0, 0.62), d)], [c + 0.14 * q for c, q in zip((0.1, 0, 0.62), d)], 0.02, 0.002, seg=5)
+with k.peca("arma_garras") as p:
+    p.capsula("couro", (0, 0, -0.03), (0, 0, 0.05), 0.075, 0.07, seg=10)
+    p.caixa("metal2", (0, -0.045, 0.03), (0.13, 0.05, 0.07), bisel=0.015)
+    for x in (-0.045, 0.0, 0.045):
+        p.placa("metal", [(x - 0.012, 0.05), (x + 0.012, 0.05), (x + 0.012, 0.22), (x + 0.004, 0.34)], 0.016, pos=(0, -0.05, 0), rot=(8, 0, 0))
+with k.peca("arma_besta") as p:
+    p.caixa("madeira", (0, 0.0, 0.12), (0.05, 0.07, 0.52), bisel=0.012)
+    p.caixa("madeira", (0, 0.05, -0.1), (0.045, 0.12, 0.1), rot=(-25, 0, 0), bisel=0.012)
+    p.capsula("metal2", (0, -0.03, 0.33), (0.18, -0.03, 0.27), 0.018, 0.014, seg=6, esp=True)
+    p.capsula("metal2", (0.18, -0.03, 0.27), (0.27, -0.03, 0.17), 0.014, 0.008, seg=6, esp=True)
+    p.capsula("branco", (0.27, -0.03, 0.17), (0.0, -0.04, 0.05), 0.005, seg=4, esp=True)
+    p.capsula("madeira", (0, -0.045, 0.05), (0, -0.045, 0.42), 0.009, seg=5)
+    p.cone("metal", (0, -0.045, 0.45), 0.018, 0.0, 0.05, seg=6)
+with k.peca("arma_tridente") as p:
+    p.capsula("metal2", (0, 0, -0.6), (0, 0, 0.72), 0.021, seg=8)
+    p.capsula("ouro", (-0.13, 0, 0.76), (0.13, 0, 0.76), 0.02, seg=7)
+    for x in (-0.13, 0, 0.13):
+        p.placa("metal", [(x - 0.02, 0.76), (x + 0.02, 0.76), (x + 0.026, 0.92), (x, 1.04 + (0.06 if x == 0 else 0)), (x - 0.026, 0.92)], 0.022)
 
 k.exportar(sys.argv[1])

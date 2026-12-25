@@ -2,41 +2,30 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { carregarTexturas, dadosDoMaterial, matCenario, matLuz, matLuzCenario } from './materiais.js';
+
+export { matCenario, matChao, matFosco, matLuz, matLuzCenario, matVento, recorte, tempo } from './materiais.js';
 
 const pecas = new Map();   // nome -> [{ geo, material, cor }]
 export const temPeca = (nome) => pecas.has(nome);
-export const tempo = { value: 0 };
 
-export async function carregarModelos(aoAvancar) {
+export async function carregarModelos(aoAvancar, ladoTextura = 512) {
   const arquivos = ['personagens', 'criaturas', 'mundo'];
   let prontos = 0;
-  await Promise.all(arquivos.map(async (a) => {
+  const passo = () => aoAvancar?.(++prontos / (arquivos.length + 1));
+  await Promise.all([carregarTexturas(ladoTextura).then(passo), ...arquivos.map(async (a) => {
     const { scene } = await new GLTFLoader().loadAsync(`${import.meta.env.BASE_URL}modelos/${a}.glb`);
     for (const filho of scene.children) {
       const partes = [];
       filho.traverse((o) => { if (o.isMesh) partes.push({ geo: o.geometry, material: o.material.name, cor: o.material.color }); });
       pecas.set(filho.name, partes);
     }
-    aoAvancar?.(++prontos / arquivos.length);
-  }));
+    passo();
+  })]);
 }
 
-export const matFosco = new THREE.MeshLambertMaterial({ vertexColors: true });
-export const matLuz = new THREE.MeshBasicMaterial({ vertexColors: true });
-/** Copas e capim balancam de leve com o vento. */
-export const matVento = new THREE.MeshLambertMaterial({ vertexColors: true });
-matVento.onBeforeCompile = (s) => {
-  s.uniforms.uTempo = tempo;
-  s.vertexShader = `uniform float uTempo;\n${s.vertexShader}`.replace('#include <begin_vertex>', `#include <begin_vertex>
-    #ifdef USE_INSTANCING
-      float fase = instanceMatrix[3].x * 0.35 + instanceMatrix[3].z * 0.27;
-      float forca = min(position.y * position.y * 0.012, 0.16) + min(position.y, 0.5) * 0.04;
-      transformed.x += sin(uTempo * 1.3 + fase) * forca;
-      transformed.z += cos(uTempo * 1.05 + fase) * forca * 0.6;
-    #endif`);
-};
-
 const FOLHAGEM = new Set(['folha', 'folha2', 'pinho', 'neve']);
+const PELE = new Set(['pele', 'pele2', 'sombra', 'olho', 'branco', 'boca', 'estampa', 'estampa2']);
 const LUMINOSO = new Set(['brilho', 'fogo', 'vidro']);
 const cacheCor = new Map();
 const corDe = (hex) => { if (!cacheCor.has(hex)) cacheCor.set(hex, new THREE.Color(hex)); return cacheCor.get(hex); };
@@ -47,14 +36,16 @@ function pintada({ geo, material, cor }, cores) {
   g.setAttribute('position', geo.attributes.position);
   g.setAttribute('normal', geo.attributes.normal);
   g.setIndex(geo.index);
-  const n = geo.attributes.position.count, a = new Float32Array(n * 3), pos = geo.attributes.position;
+  const n = geo.attributes.position.count, a = new Float32Array(n * 3), mt = new Float32Array(n * 3), pos = geo.attributes.position, sombra = geo.attributes.color;
+  const [camada, , , , aspero, metal] = dadosDoMaterial(material, cores?._texturas), luz = LUMINOSO.has(material);
   geo.boundingBox || geo.computeBoundingBox();
   const { min, max } = geo.boundingBox, folha = FOLHAGEM.has(material);
   for (let i = 0; i < n; i++) {
-    const f = folha ? 0.7 + 0.42 * ((pos.getY(i) - min.y) / (max.y - min.y || 1)) : 1;  // copa mais clara no alto
+    const f = (folha ? 0.7 + 0.42 * ((pos.getY(i) - min.y) / (max.y - min.y || 1)) : 1) * (sombra && !luz ? (PELE.has(material) ? 0.62 + 0.38 * sombra.getX(i) : sombra.getX(i)) : 1);  // copa clara no alto, frestas escuras
+    mt[i * 3] = camada; mt[i * 3 + 1] = aspero; mt[i * 3 + 2] = metal;
     a[i * 3] = c.r * f; a[i * 3 + 1] = c.g * f; a[i * 3 + 2] = c.b * f;
   }
-  g.setAttribute('color', new THREE.BufferAttribute(a, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 3));
   return g;
 }
 /** lista: [{ peca, cores }]. Devolve um grupo com ate dois desenhos: fosco e luminoso. */
@@ -64,11 +55,11 @@ export function geometrias(lista) {
   return { fosco: fosco.length ? mergeGeometries(fosco) : null, luz: luz.length ? mergeGeometries(luz) : null };
 }
 const cacheObj = new Map();
-export function criarObjeto(peca, cores, sombra = true) {
+export function criarObjeto(peca, cores, { sombra = true, material = matCenario } = {}) {
   const chave = peca + (cores ? JSON.stringify(cores) : '');
   if (!cacheObj.has(chave)) cacheObj.set(chave, geometrias([{ peca, cores }]));
   const { fosco, luz } = cacheObj.get(chave), g = new THREE.Group();
-  if (fosco) { const m = new THREE.Mesh(fosco, matFosco); m.castShadow = sombra; m.receiveShadow = true; g.add(m); }
-  if (luz) g.add(new THREE.Mesh(luz, matLuz));
+  if (fosco) { const m = new THREE.Mesh(fosco, material); m.castShadow = sombra; m.receiveShadow = true; g.add(m); }
+  if (luz) g.add(new THREE.Mesh(luz, material === matCenario ? matLuzCenario : matLuz));
   return g;
 }

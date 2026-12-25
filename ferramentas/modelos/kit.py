@@ -9,6 +9,7 @@ import random
 import bpy  # precisa vir antes: e o bpy que cria os modulos abaixo
 import bmesh
 from mathutils import Euler, Matrix, Vector
+from mathutils.bvhtree import BVHTree
 
 
 class Kit:
@@ -28,9 +29,12 @@ class Kit:
     def peca(self, nome):
         return Peca(self, nome)
 
-    def exportar(self, caminho):
-        bpy.ops.export_scene.gltf(filepath=str(caminho), export_format="GLB", export_yup=True,
-                                  export_texcoords=False, export_materials="EXPORT")
+    def exportar(self, caminho, chao=False):
+        """Grava a sombra de contato na cor dos vertices e salva tudo num GLB."""
+        for o in bpy.data.objects:
+            oclusao(o, chao and not o.name.startswith("sala"))
+        bpy.ops.export_scene.gltf(filepath=str(caminho), export_format="GLB", export_yup=True, export_texcoords=False,
+                                  export_materials="EXPORT", export_vertex_color="ACTIVE", export_all_vertex_colors=False)
         tris = sum(len(p.vertices) - 2 for o in bpy.data.objects for p in o.data.polygons)
         print(f"{caminho}: {len(bpy.data.objects)} pecas, {tris} triangulos")
 
@@ -171,3 +175,41 @@ class Peca:
             for v in bm.verts:  # afina a borda para virar fio de lamina
                 v.co.y *= bisel
         self._junta(bm, mat, pos, rot, **k)
+
+
+def oclusao(ob, chao, raios=16):
+    """Quanto cada vertice esta escondido da luz do ceu: 1 = livre, perto de 0 = fresta."""
+    me = ob.data
+    alcance = min(1.6, max(0.10, max(ob.dimensions) * 0.35))
+    me.calc_loop_triangles()
+    vs, tri = [v.co.copy() for v in me.vertices], [tuple(t.vertices) for t in me.loop_triangles]
+    if chao:
+        b = len(vs)
+        vs += [Vector(c) for c in ((-60, -60, 0), (60, -60, 0), (60, 60, 0), (-60, 60, 0))]
+        tri += [(b, b + 1, b + 2), (b, b + 2, b + 3)]
+    arvore = BVHTree.FromPolygons(vs, tri)
+    dirs = []
+    for i in range(raios):
+        z = 1 - (i + 0.5) / raios
+        r, a = math.sqrt(1 - z * z), i * 2.399963
+        dirs.append(Vector((r * math.cos(a), r * math.sin(a), z)))
+    at = me.color_attributes.new("oclusao", "BYTE_COLOR", "CORNER")
+    cores, vistos = [0.0] * (len(me.loops) * 4), {}
+    for f in me.polygons:
+        for li in f.loop_indices:
+            v, n = me.loops[li].vertex_index, me.loops[li].normal.copy()
+            # mede um pouco para dentro da face: no canto exato quase tudo esta encostado em alguma coisa
+            q = me.vertices[v].co.lerp(f.center, 0.3)
+            chave = (v, round(n.x, 1), round(n.y, 1), round(n.z, 1)) if (me.vertices[v].co - f.center).length < 0.12 else (li,)
+            if chave not in vistos:
+                giro, bate = Vector((0, 0, 1)).rotation_difference(n), 0.0
+                for d in dirs:
+                    _, _, _, dist = arvore.ray_cast(q + n * 0.006, giro @ d, alcance)
+                    if dist is not None:
+                        bate += 1 - 0.7 * dist / alcance
+                vistos[chave] = max(0.3, 1 - 0.85 * bate / raios)
+            c = vistos[chave]
+            cores[li * 4:li * 4 + 4] = (c, c, c, 1)
+    at.data.foreach_set("color", cores)
+    me.color_attributes.active_color_index = 0
+    me.color_attributes.render_color_index = 0

@@ -141,7 +141,7 @@ export const MATERIAIS = {
   erva_vida: { nome: 'Erva Rubra', cor: '#e0484a', props: { vida: 14 } },
   erva_mana: { nome: 'Flor Azul', cor: '#5b8ff0', props: { mana: 16 } },
   erva_vento: { nome: 'Folha do Vento', cor: '#6fdc8a', props: { velocidade: 9, regen: 0.8 } },
-  erva_gelida: { nome: 'Folha Gélida', cor: '#a8e4f8', props: { defesa: 11, mana: 6 } },
+  erva_gelida: { nome: 'Folha Gélida', cor: '#a8e4f8', props: { frio: 40, defesa: 8 } },
   cogumelo: { nome: 'Cogumelo Roxo', cor: '#9a5fd0', props: { dano: 10, vida: -4 } },
   gosma: { nome: 'Gosma', cor: '#58c26a', props: { duracao: 30, vida: 4 } },
   presa: { nome: 'Presa', cor: '#efe6cf', props: { critico: 6, dano: 4 } },
@@ -150,17 +150,23 @@ export const MATERIAIS = {
   trevo: { nome: 'Trevo da Sorte', cor: '#54b04a', props: { sorte: 14, ouro: 10 } },
   mel: { nome: 'Mel Silvestre', cor: '#f0b43c', props: { xp: 9, vida: 7 } },
   seiva: { nome: 'Seiva Ancestral', cor: '#c98a3a', props: { regen: 2.4, vida: 10 } },
-  nucleo_gelo: { nome: 'Núcleo de Gelo', cor: '#7fd3f7', props: { defesa: 16, dano: 6 } },
+  nucleo_gelo: { nome: 'Núcleo de Gelo', cor: '#7fd3f7', props: { frio: 55, defesa: 16 } },
   escama: { nome: 'Escama de Dragão', cor: '#4d9fd1', props: { dano: 18, critico: 9, defesa: 9 } },
+  erva_fogo: { nome: 'Flor de Brasa', cor: '#ff7a24', props: { fogo: 42, dano: 4 } },
+  raiz_tita: { nome: 'Raiz de Titã', cor: '#b5763a', props: { gigante: 12, vida: 6 } },
+  po_sombra: { nome: 'Pó de Sombra', cor: '#7a5fd0', props: { furtivo: 1, velocidade: 5 } },
+  nucleo_fogo: { nome: 'Núcleo de Fogo', cor: '#ff5a1c', props: { fogo: 60, dano: 16 } },
   minerio: { nome: 'Minério', cor: '#b9a26a' },
   essencia: { nome: 'Essência Mágica', cor: '#c79bff' },
 };
 export const EFEITOS_POCAO = {
   vida: { nome: 'Cura', cor: '#e0484a', na_hora: true, sufixo: 'da Vida' }, mana: { nome: 'Mana', cor: '#5b8ff0', na_hora: true, sufixo: 'da Mente' },
-  regen: { nome: 'Regeneração', cor: '#ff9fb0', sufixo: 'da Fonte' }, dano: { nome: 'Dano', cor: '#e8743a', sufixo: 'da Fúria' },
+  regen: { nome: 'Regeneração', cor: '#ff9fb0', sufixo: 'da Fonte' }, dano: { nome: 'Força', cor: '#e8743a', sufixo: 'da Força' },
   defesa: { nome: 'Defesa', cor: '#8fb4c9', sufixo: 'da Pedra' }, velocidade: { nome: 'Velocidade', cor: '#6fdc8a', sufixo: 'do Vento' },
   critico: { nome: 'Crítico', cor: '#f0d24a', sufixo: 'do Caçador' }, sorte: { nome: 'Sorte', cor: '#54b04a', sufixo: 'da Sorte' },
   ouro: { nome: 'Ouro', cor: '#e3b341', sufixo: 'da Fortuna' }, xp: { nome: 'Experiência', cor: '#c79bff', sufixo: 'do Sábio' },
+  fogo: { nome: 'Resistência ao fogo', cor: '#ff7a24', sufixo: 'à Prova de Fogo' }, frio: { nome: 'Resistência ao gelo', cor: '#8fdcff', sufixo: 'à Prova de Gelo' },
+  gigante: { nome: 'Gigante: vida e força', cor: '#b5763a', sufixo: 'do Gigante' }, furtivo: { nome: 'Invisibilidade', cor: '#7a5fd0', sufixo: 'das Sombras', sem_numero: true },
 };
 
 // ------------------------------------------------------------------ inimigos
@@ -172,21 +178,26 @@ export const INIMIGOS = {
   javali: { nome: 'Javali', rig: 'javali', cores: { pelo: '#6b4a38', pelo2: '#c99b88' }, vida: 1.15, dano: 1.05, vel: 5, alcance: 1.9, cad: 1.7, xp: 1.1, solta: { presa: 0.4, mel: 0.15 } },
   goblin: { nome: 'Goblin', rig: 'humano', especie: 'goblin', arma: 'adaga', escala: 0.82, vida: 0.85, dano: 0.95, vel: 4.6, alcance: 1.9, cad: 1.3, xp: 1, solta: { minerio: 0.3, trevo: 0.12 } },
   goblin_arqueiro: { nome: 'Goblin Arqueiro', rig: 'humano', especie: 'goblin', arma: 'arco', escala: 0.8, vida: 0.65, dano: 0.9, vel: 4.2, alcance: 15, cad: 2.1, xp: 1.1, tiro: 'flecha', solta: { minerio: 0.3, seda: 0.1 } },
-  goblin_xama: { nome: 'Goblin Xamã', rig: 'humano', especie: 'goblin', arma: 'cajado', escala: 0.85, vida: 0.75, dano: 1.1, vel: 3.8, alcance: 14, cad: 2.4, xp: 1.3, tiro: 'veneno', solta: { cogumelo: 0.4, essencia: 0.12 } },
-  bandido: { nome: 'Bandido', rig: 'humano', especie: 'bandido', arma: 'espada', vida: 1.05, dano: 1.05, vel: 4.8, alcance: 2.2, cad: 1.4, xp: 1.2, solta: { minerio: 0.35, essencia: 0.08 } },
+  goblin_xama: { nome: 'Goblin Xamã', rig: 'humano', especie: 'goblin', arma: 'cajado', escala: 0.85, vida: 0.75, dano: 1.1, vel: 3.8, alcance: 14, cad: 2.4, xp: 1.3, tiro: 'veneno', solta: { cogumelo: 0.4, essencia: 0.12, erva_fogo: 0.18 } },
+  bandido: { nome: 'Bandido', rig: 'humano', especie: 'bandido', arma: 'espada', vida: 1.05, dano: 1.05, vel: 4.8, alcance: 2.2, cad: 1.4, xp: 1.2, solta: { minerio: 0.35, essencia: 0.08, po_sombra: 0.12 } },
   aranha: { nome: 'Aranha Gigante', rig: 'aranha', cores: { pelo: '#4b3b52', escuro: '#2a2230', boca: '#c5404a' }, vida: 0.9, dano: 1.1, vel: 5.6, alcance: 2, cad: 1.3, xp: 1.15, veneno: true, solta: { seda: 0.55 } },
   urso: { nome: 'Urso', rig: 'urso', cores: { pelo: '#6a4a34', pelo2: '#b08a68' }, vida: 1.9, dano: 1.4, vel: 4.7, alcance: 2.6, cad: 1.9, xp: 1.9, solta: { presa: 0.6, mel: 0.5 } },
   esqueleto: { nome: 'Esqueleto', rig: 'humano', especie: 'esqueleto', arma: 'espada', vida: 0.9, dano: 1.1, vel: 4.2, alcance: 2.2, cad: 1.4, xp: 1.1, solta: { osso: 0.55 } },
-  esqueleto_mago: { nome: 'Necromante', rig: 'humano', especie: 'necromante', arma: 'cajado', vida: 0.85, dano: 1.25, vel: 3.6, alcance: 16, cad: 2.3, xp: 1.5, tiro: 'sombra', solta: { osso: 0.4, essencia: 0.25 } },
-  ent: { nome: 'Ent Jovem', rig: 'humano', especie: 'ent', escala: 1.15, vida: 1.6, dano: 1.2, vel: 3.3, alcance: 2.5, cad: 1.9, xp: 1.6, solta: { seiva: 0.35, erva_vida: 0.4 } },
+  esqueleto_mago: { nome: 'Necromante', rig: 'humano', especie: 'necromante', arma: 'cajado', vida: 0.85, dano: 1.25, vel: 3.6, alcance: 16, cad: 2.3, xp: 1.5, tiro: 'sombra', solta: { osso: 0.4, essencia: 0.25, po_sombra: 0.3 } },
+  ent: { nome: 'Ent Jovem', rig: 'humano', especie: 'ent', escala: 1.15, vida: 1.6, dano: 1.2, vel: 3.3, alcance: 2.5, cad: 1.9, xp: 1.6, solta: { seiva: 0.35, erva_vida: 0.4, raiz_tita: 0.25 } },
   lobo_neve: { nome: 'Lobo do Gelo', rig: 'lobo', cores: { pelo: '#dfe9f2', pelo2: '#9fc4dd', olho: '#66d9ff' }, escala: 1.12, vida: 0.95, dano: 1.1, vel: 6.4, alcance: 1.9, cad: 1.25, xp: 1.15, solta: { presa: 0.5, erva_gelida: 0.25 } },
   slime_gelo: { nome: 'Slime de Gelo', rig: 'slime', cores: { gosma: '#7cc9ee', pelo2: '#ffffff' }, vida: 0.95, dano: 0.95, vel: 3, alcance: 1.6, cad: 1.6, xp: 0.95, lento: true, solta: { gosma: 0.5, erva_gelida: 0.25 } },
   yeti: { nome: 'Yeti', rig: 'humano', especie: 'yeti', escala: 1.3, vida: 1.9, dano: 1.45, vel: 4.6, alcance: 2.7, cad: 1.8, xp: 1.9, solta: { nucleo_gelo: 0.3, presa: 0.3 } },
   golem: { nome: 'Golem de Gelo', rig: 'humano', especie: 'golem', escala: 1.35, vida: 2.4, dano: 1.5, vel: 2.9, alcance: 2.8, cad: 2.2, xp: 2.1, lento: true, solta: { nucleo_gelo: 0.45, minerio: 0.6 } },
+  slime_magma: { nome: 'Slime de Magma', rig: 'slime', cores: { gosma: '#ff6a24', pelo2: '#ffd24a' }, vida: 1.05, dano: 1.1, vel: 3.2, alcance: 1.6, cad: 1.5, xp: 1.1, fogo: true, solta: { gosma: 0.5, erva_fogo: 0.3 } },
+  cao_brasa: { nome: 'Cão de Brasa', rig: 'lobo', cores: { pelo: '#332524', pelo2: '#c8431c', olho: '#ffd24a' }, escala: 1.2, vida: 1.05, dano: 1.2, vel: 6.6, alcance: 2, cad: 1.2, xp: 1.3, fogo: true, solta: { presa: 0.5, erva_fogo: 0.2 } },
+  goblin_fogo: { nome: 'Goblin Incendiário', rig: 'humano', especie: 'goblin_fogo', arma: 'cajado', escala: 0.9, vida: 0.95, dano: 1.25, vel: 4.2, alcance: 15, cad: 2.1, xp: 1.5, tiro: 'fogo', solta: { erva_fogo: 0.35, essencia: 0.2 } },
 
   rei_goblin: { nome: 'Rei Goblin', chefe: true, rig: 'humano', especie: 'rei_goblin', arma: 'machado', escala: 2, vida: 11, dano: 1.5, vel: 4.6, alcance: 3.6, cad: 1.7, xp: 14, solta: { minerio: 1, essencia: 1 }, golpes: ['pisao', 'investida', 'invocar'], invoca: 'goblin' },
+  lorde_ossos: { nome: 'Lorde dos Ossos', chefe: true, rig: 'humano', especie: 'lorde_ossos', arma: 'montante', escala: 2.1, vida: 12, dano: 1.55, vel: 4.4, alcance: 4, cad: 1.7, xp: 16, solta: { osso: 1, essencia: 1 }, golpes: ['radial', 'investida', 'invocar', 'pisao'], invoca: 'esqueleto', tiro: 'sombra' },
   ent_anciao: { nome: 'Ent Ancião', chefe: true, rig: 'humano', especie: 'ent', escala: 3, vida: 14, dano: 1.6, vel: 3.2, alcance: 4.6, cad: 2.1, xp: 18, solta: { seiva: 1, essencia: 1 }, golpes: ['pisao', 'raizes', 'invocar'], invoca: 'ent' },
   yeti_colossal: { nome: 'Yeti Colossal', chefe: true, rig: 'humano', especie: 'yeti', escala: 3, vida: 16, dano: 1.7, vel: 5, alcance: 4.8, cad: 1.8, xp: 22, solta: { nucleo_gelo: 1, essencia: 1 }, golpes: ['pisao', 'investida', 'radial', 'raizes'], invoca: 'slime_gelo', tiro: 'gelo' },
+  colosso: { nome: 'Colosso de Brasa', chefe: true, rig: 'humano', especie: 'golem', escala: 3.1, cores: { gelo: '#4a3532', gelo2: '#2b2224', brilho: '#ff7a24' }, texturas: { gelo: 'rocha', gelo2: 'rocha' }, vida: 19, dano: 1.8, vel: 3.8, alcance: 5, cad: 2, xp: 27, fogo: true, solta: { nucleo_fogo: 1, essencia: 1 }, golpes: ['pisao', 'radial', 'raizes', 'sopro', 'invocar'], invoca: 'slime_magma', tiro: 'fogo' },
   dragao: { nome: 'Dragão de Gelo', chefe: true, rig: 'dragao', escala: 1.7, vida: 22, dano: 1.9, vel: 5, alcance: 6.5, cad: 1.9, xp: 32, solta: { escama: 1, essencia: 1, nucleo_gelo: 1 }, golpes: ['sopro', 'radial', 'pisao', 'raizes', 'invocar'], invoca: 'lobo_neve', tiro: 'gelo' },
 };
 
@@ -197,15 +208,17 @@ export const VILA = { x: 0, z: 0, raio: 48 };
 export const LUGARES = [
   { id: 'vila', nome: 'Vila dos Guri', x: 0, z: 0, portal: { x: 13, z: 9 } },
   { id: 'goblins', nome: 'Acampamento Goblin', x: -128, z: 42, raio: 24, chefe: 'rei_goblin', nivel: 8, tipos: ['goblin', 'goblin_arqueiro', 'goblin_xama'], portal: { x: -98, z: 34 } },
-  { id: 'ruinas', nome: 'Ruínas Esquecidas', x: 205, z: -18, raio: 26, nivel: 14, tipos: ['esqueleto', 'esqueleto', 'esqueleto_mago'], portal: { x: 172, z: -12 } },
+  { id: 'ruinas', nome: 'Ruínas Esquecidas', x: 205, z: -18, raio: 26, chefe: 'lorde_ossos', nivel: 13, tipos: ['esqueleto', 'esqueleto', 'esqueleto_mago'], portal: { x: 172, z: -12 } },
   { id: 'bosque', nome: 'Bosque Ancestral', x: 48, z: 236, raio: 26, chefe: 'ent_anciao', nivel: 17, tipos: ['ent', 'aranha', 'urso'], portal: { x: 42, z: 200 } },
   { id: 'geleira', nome: 'Geleira do Yeti', x: -158, z: -242, raio: 28, chefe: 'yeti_colossal', nivel: 25, tipos: ['yeti', 'golem', 'lobo_neve'], portal: { x: -128, z: -212 } },
+  { id: 'brasa', nome: 'Cratera de Brasa', x: 268, z: 132, raio: 30, chefe: 'colosso', nivel: 29, tipos: ['cao_brasa', 'goblin_fogo', 'slime_magma'], portal: { x: 226, z: 98 } },
   { id: 'dragao', nome: 'Pico do Dragão', x: 72, z: -334, raio: 32, chefe: 'dragao', nivel: 33, tipos: ['golem', 'lobo_neve', 'yeti'], portal: { x: 62, z: -288 } },
 ];
 export const LAGO = { x: 118, z: 112, raio: 44 };
 export const ARENA = { x: 86, z: -58, raio: 22 };
 export const FAUNA = {
   floresta: [[1, ['slime', 'slime', 'lobo']], [4, ['lobo', 'javali', 'slime']], [7, ['javali', 'bandido', 'lobo', 'aranha']], [12, ['urso', 'aranha', 'bandido']], [17, ['ent', 'urso', 'aranha']]],
+  brasa: [[1, ['slime_magma', 'cao_brasa', 'goblin_fogo']]],
   neve: [[1, ['slime_gelo', 'lobo_neve']], [14, ['lobo_neve', 'slime_gelo', 'yeti']], [22, ['yeti', 'golem', 'lobo_neve']]],
 };
 export const DIFICULDADES = {
@@ -231,16 +244,21 @@ export const JORNADA = [
   { texto: 'Chegue ao nível 5', tipo: 'nivel', n: 5, xp: 150, ouro: 120 },
   { texto: 'Toque o sino e sobreviva a 3 ondas da horda', tipo: 'horda', n: 3, xp: 300, ouro: 200 },
   { texto: 'Derrote o Rei Goblin, a oeste', tipo: 'chefe', alvo: 'rei_goblin', n: 1, xp: 700, ouro: 400 },
+  { texto: 'Derrote o Lorde dos Ossos, nas ruínas a leste', tipo: 'chefe', alvo: 'lorde_ossos', n: 1, xp: 1300, ouro: 650 },
   { texto: 'Derrote o Ent Ancião, ao sul', tipo: 'chefe', alvo: 'ent_anciao', n: 1, xp: 2200, ouro: 900 },
   { texto: 'Derrote o Yeti Colossal, na geleira', tipo: 'chefe', alvo: 'yeti_colossal', n: 1, xp: 4500, ouro: 1800 },
+  { texto: 'Prepare uma poção à prova de fogo e derrote o Colosso de Brasa, na cratera a leste', tipo: 'chefe', alvo: 'colosso', n: 1, xp: 6500, ouro: 2800 },
   { texto: 'Derrote o Dragão de Gelo, no pico ao norte', tipo: 'chefe', alvo: 'dragao', n: 1, xp: 9000, ouro: 5000 },
 ];
 
 // ------------------------------------------------------------------ aparencia
 export const APARENCIA = {
-  cabelo: { nenhum: 'Careca', curto: 'Curto', social: 'Social', raspado: 'Raspado', medio: 'Médio', longo: 'Longo', cacheado: 'Cacheado', black: 'Black power', moicano: 'Moicano', coque: 'Coque', rabo: 'Rabo de cavalo', trancas: 'Tranças', espetado: 'Espetado', calvo: 'Calvo' },
-  barba: { nenhum: 'Sem barba', rala: 'Rala', cheia: 'Cheia', longa: 'Longa', bigode: 'Bigode', cavanhaque: 'Cavanhaque' },
-  olhos: { redondos: 'Redondos', grandes: 'Grandes', puxados: 'Puxados', serios: 'Sérios', felizes: 'Felizes' },
+  cabelo: { nenhum: 'Careca', curto: 'Curto', social: 'Social', raspado: 'Raspado', medio: 'Médio', longo: 'Longo', cacheado: 'Cacheado', black: 'Black power', moicano: 'Moicano', coque: 'Coque', rabo: 'Rabo de cavalo', trancas: 'Tranças', espetado: 'Espetado', calvo: 'Calvo', maquina: 'Na máquina', topete: 'Topete para trás', franja: 'Franja de lado', ondulado: 'Ondulado', repartido: 'Repartido', moletinha: 'Mullet' },
+  barba: { nenhum: 'Sem barba', rala: 'Rala', cheia: 'Cheia', longa: 'Longa', bigode: 'Bigode', cavanhaque: 'Cavanhaque', bigode_cheio: 'Bigode cheio', bigode_caido: 'Bigodão', por_fazer: 'Por fazer' },
+  nariz: { botao: 'Botão', reto: 'Reto', largo: 'Largo', fino: 'Fino', batata: 'Batatinha' },
+  estampa: { nenhuma: 'Lisa', gotica: 'Gótica', desenho: 'Desenho', festa: 'Festa', raio: 'Raio', coracao: 'Coração', caveira: 'Caveira', listras: 'Listras' },
+  extras: { oculos_testa: 'Óculos na testa', argolas: 'Argolas', brinco: 'Brinco', corrente: 'Corrente', tatuagem: 'Tatuagem', pinta: 'Pinta', sardas: 'Sardas' },
+  olhos: { redondos: 'Redondos', grandes: 'Grandes', puxados: 'Puxados', serios: 'Sérios', felizes: 'Felizes', sonolentos: 'Sonolentos' },
   sobrancelha: { nenhum: 'Sem', normal: 'Normal', grossa: 'Grossa', brava: 'Brava', fina: 'Fina' },
   boca: { sorriso: 'Sorriso', neutra: 'Neutra', lado: 'De lado', aberta: 'Aberta' },
   rosto: { nenhum: 'Nada', oculos_redondo: 'Óculos redondos', oculos_quadrado: 'Óculos quadrados', oculos_escuros: 'Óculos escuros', tapa_olho: 'Tapa-olho', cicatriz: 'Cicatriz', pintura: 'Pintura' },

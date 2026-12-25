@@ -31,6 +31,7 @@ export const ESTRADAS = [
   [[0, 0], [10.5, -16], [15, -44], [28, -90], [40, -140], [58, -220], [72, -334]],
   [[15, -44], [50, -56], [86, -58]],
   [[40, -140], [-40, -172], [-110, -205], [-158, -242]],
+  [[90, -6], [168, 44], [226, 98], [268, 132]],
 ];
 export function distEstrada(x, z) {
   let menor = 1e9;
@@ -42,7 +43,18 @@ export function distEstrada(x, z) {
   return menor + (ruido(x * 0.3, z * 0.3) - 0.5) * 1.2;
 }
 
-const BASE = { goblins: 1, ruinas: 2.5, bosque: 0.5, geleira: 5, dragao: 15 };
+const BR = LUGARES.find((l) => l.id === 'brasa');
+/** Quanto do chao e lava, de 0 a 1. */
+export function lavaEm(x, z) {
+  const d = Math.hypot(x - BR.x, z - BR.z);
+  if (d > 64) return 0;
+  const n = ruido(x * 0.11 + 30, z * 0.11) * 0.7 + ruido(x * 0.27, z * 0.27 + 9) * 0.3;
+  return suave(0.5, 0.58, n * suave(11, 16, d) * (1 - suave(46, 62, d)) * suave(2.2, 4.5, distEstrada(x, z)));
+}
+/** Terra queimada em volta da cratera. */
+export const cinzaEm = (x, z) => 1 - suave(52, 84, Math.hypot(x - BR.x, z - BR.z) + (ruido(x * 0.05, z * 0.05) - 0.5) * 22);
+
+const BASE = { goblins: 1, ruinas: 2.5, bosque: 0.5, geleira: 5, brasa: 3, dragao: 15 };
 function calcular(x, z) {
   const neve = neveEm(x, z);
   let h = ((fbm(x * 0.011, z * 0.011) - 0.5) * 24 + (fbm(x * 0.045 + 40, z * 0.045) - 0.5) * 4) * (1 + neve * 0.55) + neve * 4;
@@ -56,6 +68,7 @@ function calcular(x, z) {
   h = -5 + (h + 5) * suave(LAGO.raio * 0.5, LAGO.raio + 14, lago);
   if (lago > LAGO.raio + 14) h = Math.max(h, AGUA + 0.6);  // agua so no lago
   const borda = Math.max(Math.abs(x), Math.abs(z)) + (ruido(x * 0.03, z * 0.03) - 0.5) * 30;
+  h -= lavaEm(x, z) * 0.75;
   return h + suave(372, 425, borda) * 48 * (0.6 + 0.8 * ruido(x * 0.02, z * 0.02 + 9));
 }
 
@@ -164,6 +177,8 @@ export const NATUREZA = [];
     const escuro = 1 - suave(60, 120, Math.hypot(x - 48, z - 236));
     if (y < AGUA + 0.5 || !livre(x, z, 0) || distEstrada(x, z) < 3.4) continue;
     const dens = neve > 0.5 ? 0.12 + mata * 0.34 : 0.1 + mata * 0.62 + escuro * 0.25;
+    const cinza = cinzaEm(x, z);
+    if (cinza > 0.35) { if (q < 0.17 && lavaEm(x, z) < 0.05) NATUREZA.push({ peca: tipo < 0.5 ? 'arvore_seca' : 'rocha_vulcao', x, z, y: y - 0.12, rot, esc: 0.8 + e * 0.8, raio: tipo < 0.5 ? 0.25 : 0.7 }); continue; }
     if (q > dens) { if (q > 0.955) NATUREZA.push({ peca: neve > 0.5 ? 'rocha_neve' : `rocha_${1 + Math.floor(tipo * 3)}`, x, z, y: y - 0.1, rot, esc: 0.6 + e * 1.3, raio: 0.75 }); continue; }
     let peca;
     if (neve > 0.45) peca = tipo < 0.9 ? 'arvore_pinheiro_neve' : 'cristal_gelo';
@@ -180,7 +195,8 @@ export const COLHEITA = [];
   for (let gz = -390; gz < 390; gz += 17) for (let gx = -390; gx < 390; gx += 17) {
     const x = gx + rng() * 15, z = gz + rng() * 15, q = rng(), t = rng(), y = altura(x, z), neve = neveEm(x, z) > 0.5;
     if (q > 0.5 || y < AGUA + 0.4 || Math.hypot(x, z) < VILA.raio - 4 || distEstrada(x, z) < 2) continue;
-    const tipo = t < 0.13 ? 'minerio' : neve ? (t < 0.75 ? 'erva_gelida' : 'erva_mana') : t < 0.42 ? 'erva_vida' : t < 0.62 ? 'erva_mana' : t < 0.8 ? 'cogumelo' : 'erva_vento';
+    if (lavaEm(x, z) > 0.05) continue;
+    const tipo = t < 0.13 ? 'minerio' : cinzaEm(x, z) > 0.3 ? 'erva_fogo' : !neve && t > 0.95 ? 'raiz_tita' : neve ? (t < 0.75 ? 'erva_gelida' : 'erva_mana') : t < 0.42 ? 'erva_vida' : t < 0.62 ? 'erva_mana' : t < 0.8 ? 'cogumelo' : 'erva_vento';
     const p = colidir({ x, z }, 0.6);
     COLHEITA.push({ id: COLHEITA.length, tipo, x: p.x, z: p.z, y: altura(p.x, p.z) });
   }
@@ -194,11 +210,23 @@ export const ACAMPAMENTOS = [];
   for (let gz = -380; gz < 380; gz += 40) for (let gx = -380; gx < 380; gx += 40) {
     const x = gx + 6 + rng() * 28, z = gz + 6 + rng() * 28, q = rng(), n = 2 + Math.floor(rng() * 3);
     if (q > 0.8 || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio + 34 || !livre(x, z, 14) || Math.max(Math.abs(x), Math.abs(z)) > 372) continue;
-    const neve = neveEm(x, z), nivel = nivelDoLugar(x, z, neve);
-    ACAMPAMENTOS.push({ x, z, raio: 9, n, nivel, tipos: faunaDe(neve > 0.5 ? 'neve' : 'floresta', nivel) });
+    const neve = neveEm(x, z), nivel = nivelDoLugar(x, z, neve), tipos = faunaDe(cinzaEm(x, z) > 0.4 ? 'brasa' : neve > 0.5 ? 'neve' : 'floresta', nivel);
+    ACAMPAMENTOS.push({ x, z, raio: 9, n, nivel, tipos });
   }
   for (const l of LUGARES) if (l.raio) ACAMPAMENTOS.push({ x: l.x, z: l.z, raio: l.raio * 0.75, n: 7, nivel: l.nivel, tipos: l.tipos, chefe: l.chefe, lugar: l.id });
   ACAMPAMENTOS.forEach((a, i) => { a.id = i; });
+}
+/** Baus de tesouro: cada jogador abre o seu, e enchem de novo depois de um tempo. */
+export const BAUS = [];
+{
+  const rng = semente(99);
+  for (const l of LUGARES) if (l.raio) for (let i = 0; i < 2; i++) BAUS.push({ x: l.x + (rng() - 0.5) * l.raio, z: l.z + (rng() - 0.5) * l.raio, nivel: l.nivel + 1 });
+  for (let i = 0; BAUS.length < 34 && i < 900; i++) {
+    const x = (rng() - 0.5) * 740, z = (rng() - 0.5) * 740;
+    if (altura(x, z) < AGUA + 0.4 || !livre(x, z, 12) || distEstrada(x, z) < 9 || BAUS.some((b) => Math.hypot(b.x - x, b.z - z) < 65)) continue;
+    BAUS.push({ x, z, nivel: nivelDoLugar(x, z, neveEm(x, z)) });
+  }
+  BAUS.forEach((b, i) => { Object.assign(b, colidir({ x: b.x, z: b.z }, 0.8)); b.id = i; b.r = i * 1.7; });
 }
 export function nomeDoLugar(x, z) {
   if (dentroDeCasa(x)) return 'Casa';
@@ -206,5 +234,6 @@ export function nomeDoLugar(x, z) {
   for (const l of LUGARES) if (l.raio && Math.hypot(x - l.x, z - l.z) < l.raio + 14) return l.nome;
   if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda';
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 14) return 'Lago Sereno';
+  if (cinzaEm(x, z) > 0.4) return 'Terra Queimada';
   return neveEm(x, z) > 0.5 ? 'Terras Geladas' : Math.hypot(x - 48, z - 236) < 95 ? 'Mata Fechada' : 'Floresta';
 }

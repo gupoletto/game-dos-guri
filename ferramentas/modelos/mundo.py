@@ -25,7 +25,7 @@ def pinheiro(nome, neve):
             r, z = 1.45 - i * 0.32, 1.5 + i * 0.95
             p.cone("pinho", (0, 0, z), r, r * 0.18, 1.35, rot=(0, 0, i * 23), seg=9, ruido=0.05)
             if neve:
-                p.cone("neve", (0, 0, z + 0.3), r * 0.66, r * 0.1, 0.95, rot=(0, 0, i * 23), seg=9, ruido=0.03)
+                p.cone("neve", (0, 0, z + 0.33), r * 0.84, r * 0.2, 0.86, rot=(0, 0, i * 23), seg=9, ruido=0.03)
 pinheiro("arvore_pinheiro", False)
 pinheiro("arvore_pinheiro_neve", True)
 with k.peca("arvore_carvalho") as p:
@@ -50,6 +50,18 @@ with k.peca("arvore_sombria") as p:
         p.capsula("tronco", a, b, 0.1, 0.03, seg=6)
         p.pedra("pinho", b, (0.75, 0.75, 0.5), div=2, ruido=0.14)
     p.pedra("pinho", (-0.1, 0.1, 3.2), (0.95, 0.95, 0.65), div=2, ruido=0.13)
+with k.peca("arvore_seca") as p:
+    p.angulo = 0.45
+    p.capsula("tronco", (0, 0, -0.1), (0.12, 0, 1.5), 0.24, 0.15, seg=8)
+    p.capsula("tronco", (0.12, 0, 1.5), (-0.15, 0.1, 3.0), 0.15, 0.03, seg=7)
+    for a, b, c in (((0.1, 0, 1.3), (0.8, 0.15, 2.0), (1.0, 0.1, 2.7)), ((0.1, 0, 1.6), (-0.7, -0.3, 2.2), (-0.8, -0.5, 2.9)), ((0, 0, 2.2), (0.3, 0.6, 2.8), (0.25, 0.7, 3.3)), ((0.1, 0, 0.9), (-0.45, 0.35, 1.4), (-0.7, 0.4, 1.4))):
+        p.capsula("tronco", a, b, 0.08, 0.05, seg=6)
+        p.capsula("tronco", b, c, 0.05, 0.012, seg=5)
+with k.peca("rocha_vulcao") as p:
+    p.angulo = 0.3
+    p.pedra("preto", (0, 0, 0.35), (0.85, 0.7, 0.75), div=2, ruido=0.16)
+    p.pedra("preto", (0.55, 0.4, 0.2), (0.4, 0.4, 0.5), div=1, ruido=0.15)
+    p.pedra("fogo", (0, 0, 0.33), (0.86, 0.7, 0.72), div=1, ruido=0.12)
 with k.peca("toco") as p:
     p.cone("tronco", (0, 0, 0.2), 0.36, 0.28, 0.45, seg=9)
     p.cone("tecido2", (0, 0, 0.43), 0.25, 0.25, 0.02, seg=9)
@@ -72,9 +84,10 @@ with k.peca("arbusto") as p:
     for x, y, r in ((0, 0, 0.5), (0.42, 0.1, 0.35), (-0.38, 0.15, 0.38)):
         p.pedra("folha", (x, y, r * 0.7), (r, r, r * 0.85), div=2, ruido=0.12)
 with k.peca("capim") as p:
-    for i in range(6):
-        t = i * 1.05
-        p.placa("folha2", [(-0.035, 0), (0.035, 0), (0.05, 0.42)], 0.004, pos=(0.1 * math.cos(t), 0.1 * math.sin(t), 0), rot=(12, 0, i * 60))
+    for i in range(11):
+        t, r = i * 2.4, 0.03 + 0.024 * (i % 5)
+        h, l = 0.30 + 0.05 * (i % 4), 0.018 + 0.004 * (i % 3)
+        p.placa("folha2", [(-l, 0), (l, 0), (l * 0.8 + 0.012, h * 0.6), (0.035, h)], 0.003, pos=(r * math.cos(t), r * math.sin(t), 0), rot=(10 + 4 * (i % 3), 0, i * 137))
 with k.peca("flor") as p:
     p.capsula("folha", (0, 0, 0), (0, 0, 0.26), 0.012, seg=4)
     for i in range(5):
@@ -101,6 +114,8 @@ erva("erva_mana", "azul", "flor")
 erva("erva_vento", "verde", "folha")
 erva("erva_gelida", "gelo", "folha")
 erva("cogumelo", "roxo", "cogumelo")
+erva("erva_fogo", "fogo", "flor")
+erva("raiz_tita", "tronco", "cogumelo")
 with k.peca("minerio") as p:
     p.angulo = 0.3
     p.pedra("pedra2", (0, 0, 0.3), (0.55, 0.5, 0.42), div=2, ruido=0.13)
@@ -401,4 +416,4 @@ with k.peca("flecha") as p:  # voa para -Y (frente)
     p.caixa("tecido2", (0, 0.28, 0), (0.09, 0.12, 0.008), bisel=0)
     p.caixa("tecido2", (0, 0.28, 0), (0.008, 0.12, 0.09), bisel=0)
 
-k.exportar(sys.argv[1])
+k.exportar(sys.argv[1], chao=True)
