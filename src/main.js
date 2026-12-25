@@ -32,7 +32,7 @@ async function comecar() {
     if (n === 'tela') { ligarSom(); return; } if (solta || !jogo.ligado || jogo.emCena) return; if (n === 'fechar') return ui.aberto ? ui.fechar() : ui.abrir('config'); if (['mochila', 'habilidades', 'missoes', 'mapa', 'grupo', 'ranking'].includes(n)) return ui.abrir(n); if (n === 'chat') return ui.escrever(); if (n === 'emotes') return document.getElementById('gestos').click(); if (ui.aberto) return;
     if (n.startsWith('macro')) return jogo.macro(config.macros[+n.slice(5)]); jogo.fazer(n);
   }
-  const inicio = new Inicio(raiz, { mostrar: (ap, v, a) => { doce.b.montar(ap, v); doce.alvo = a || 'corpo'; doce.b.grupo.visible = true; }, ajustes: () => ui.abrir('config'), jogar: async (h, codigo) => { ligarSom(); await jogo.iniciar(h, { codigo }); doce.b.grupo.visible = false; camera.clearViewOffset(); if (codigo) ui.abrir('grupo'); } });
+  const inicio = new Inicio(raiz, { mostrar: (ap, v, a) => { doce.b.montar(ap, v); doce.alvo = a || 'corpo'; doce.b.grupo.visible = true; }, ajustes: () => ui.abrir('config'), jogar: async (h, codigo) => { ligarSom(); await Promise.race([carregarVozes(), new Promise((r) => setTimeout(r, 4000))]); await jogo.iniciar(h, { codigo }); doce.b.grupo.visible = false; camera.clearViewOffset(); if (codigo) ui.abrir('grupo'); } });
   jogo.aoSair = async () => { await jogo.parar(); ui.sair(); mundo.irParaHora(0.37); inicio.abrir(); clima('vila'); imagem.efeito.dor.value = imagem.efeito.fogo.value = imagem.efeito.gelo.value = 0; }; jogo.aoMudarQualidade = () => { nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; ajustar(); lento = rapido = 0; };
   addEventListener('resize', () => { medir(); if (!ui.aberto) camera.clearViewOffset(); }); addEventListener('pointerdown', ligarSom); addEventListener('keydown', ligarSom); addEventListener('beforeunload', () => jogo.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) jogo.salvar(); });
   const olho = new THREE.Vector3(1, 2, 16), mira = new THREE.Vector3(), foco = { x: doce.x, y: 0, z: doce.z };
@@ -49,4 +49,4 @@ async function comecar() {
   // Para testes e curiosos: guri.parado = true congela; guri.avancar(2) roda 2 segundos de jogo sem desenhar e mostra o resultado.
   window.guri = { jogo, ui, mundo, inicio, config, parado: false, avancar: (s, passo = 1 / 30) => { for (let t = 0; t < s; t += passo) jogo.quadro(passo); imagem.desenhar(cena, camera, mundo); }, ajustar: (q) => { config.qualidade = q; nivel = q; ajustar(); } }; requestAnimationFrame(quadro); setTimeout(() => { carga.classList.add('fim'); setTimeout(() => carga.remove(), 500); }, 60);
 }
-comecar().catch((e) => { console.error(e); texto.textContent = 'Algo deu errado ao carregar. Recarregue a página.'; });
+comecar().catch((e) => { console.error(e); window.falhou(); });

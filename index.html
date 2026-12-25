@@ -13,6 +13,7 @@
       html, body { margin: 0; height: 100%; overflow: hidden; background: #241b16; color: #f6ead6; }
       #carga { position: fixed; inset: 0; z-index: 50; display: grid; place-content: center; gap: 14px; justify-items: center; background: #241b16; font: 600 16px system-ui, sans-serif; transition: opacity .45s; }
       #carga.fim { opacity: 0; pointer-events: none; }
+      #carga button { font: inherit; min-height: 44px; padding: 0 22px; border: 0; border-radius: 10px; background: #f2b33d; color: #241b16; cursor: pointer; }
       #carga b { font-size: 34px; }
       #carga div { width: 240px; height: 10px; border-radius: 6px; background: #3d2f26; overflow: hidden; }
       #carga i { display: block; height: 100%; background: #f2b33d; transform: scaleX(0); transform-origin: left; transition: transform .2s; }
@@ -21,6 +22,16 @@
   <body>
     <div id="app"><canvas id="tela"></canvas></div>
     <div id="carga" role="status"><b>Game dos Guri</b><div><i></i></div><span>Carregando…</span></div>
+    <script>
+      // Fica aqui, e nao no jogo, para funcionar mesmo quando o proprio jogo nao baixa.
+      function falhou() {
+        var c = document.getElementById('carga'), b = document.createElement('button');
+        if (!c || c.querySelector('button')) return;
+        c.querySelector('span').textContent = 'A internet falhou no meio do caminho.';
+        b.textContent = 'Tentar de novo'; b.onclick = function () { location.reload(); }; c.appendChild(b); b.focus();
+      }
+      addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') falhou(); }, true);
+    </script>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

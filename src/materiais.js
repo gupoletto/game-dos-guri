@@ -2,6 +2,7 @@
 // relevo, metal, luz de contorno, folhas translucidas, sombra de nuvem e neblina com sol.
 import * as THREE from 'three';
 import { LAGO } from './dados.js';
+import { insistir } from './baixar.js';
 
 export const tempo = { value: 0 };
 /** Alvo da camera: o que ficar entre ela e o heroi some em pontilhado. */
@@ -43,7 +44,7 @@ export const uTabela = { value: null };
 }
 
 async function emCamadas(url, quadros, lado, espacoCor, anis = 4) {
-  const img = await new THREE.ImageLoader().loadAsync(url), cv = document.createElement('canvas');
+  const img = await insistir(() => new THREE.ImageLoader().loadAsync(url)), cv = document.createElement('canvas');
   cv.width = cv.height = lado;
   const g = cv.getContext('2d', { willReadFrequently: true }), dados = new Uint8Array(lado * lado * 4 * quadros);
   for (let i = 0; i < quadros; i++) { const q = img.width / 4; g.drawImage(img, (i % 4) * q, Math.floor(i / 4) * q, q, q, 0, 0, lado, lado); dados.set(g.getImageData(0, 0, lado, lado).data, i * lado * lado * 4); }

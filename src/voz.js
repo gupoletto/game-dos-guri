@@ -2,17 +2,18 @@
 // As gravacoes ficam em public/vozes/<idioma>/ e a lista delas em public/vozes/<idioma>.json (chave: [segundos, texto traduzido]).
 import { abrirVoz, abaixar } from './audio.js';
 import { chaveDaFala } from './falas.js';
+import { baixar, insistir } from './baixar.js';
 import { config } from './save.js';
 
 const BASE = import.meta.env?.BASE_URL || '/', prontas = new Map(), listas = {}; let tocando = null;
 /** Baixa a lista de gravacoes do idioma. Sem ela o jogo segue, so com o murmurio. */
-export function carregarVozes(l = config.idioma) { return (listas[l] ||= fetch(`${BASE}vozes/${l}.json`).then((r) => (r.ok ? r.json() : {})).catch(() => ({})).then((x) => (listas[l].d = x))); }
+export function carregarVozes(l = config.idioma) { return (listas[l] ||= insistir(() => baixar(`${BASE}vozes/${l}.json`, 'json')).then((x) => (listas[l].d = x)).catch(() => { delete listas[l]; return {}; })); }
 const lista = () => (listas[config.idioma] || carregarVozes())?.d || {}, nomeDe = (q, t, h) => (q === 'eu' ? `${chaveDaFala(q, t)}-${h}` : chaveDaFala(q, t));
 /** Texto da fala no idioma escolhido. */
 export const noIdioma = (q, t) => (config.idioma === 'pt' ? t : lista()[chaveDaFala(q, t)]?.[1] || t);
 function buscar(n) {
-  if (prontas.has(n)) { const x = prontas.get(n); prontas.delete(n); prontas.set(n, x); return x; } const l = config.idioma, x = fetch(`${BASE}vozes/${l}/${n}.mp3`).then((r) => { if (!r.ok) throw new Error('sem gravacao'); return r.arrayBuffer(); }).catch((e) => { prontas.delete(n); throw e; });
-  prontas.set(n, x); x.catch(() => {}); if (prontas.size > 40) prontas.delete(prontas.keys().next().value); return x;
+  const k = `${config.idioma}/${n}`; if (prontas.has(k)) { const x = prontas.get(k); prontas.delete(k); prontas.set(k, x); return x; } const x = insistir(() => baixar(`${BASE}vozes/${k}.mp3`, 'arrayBuffer'), 3, 300).catch((e) => { prontas.delete(k); throw e; });
+  prontas.set(k, x); x.catch(() => {}); if (prontas.size > 40) prontas.delete(prontas.keys().next().value); return x;
 }
 const liga = () => config.vozes > 0;
 export function adiantar(q, t, h) { const n = nomeDe(q, t, h); if (liga() && lista()[n]) buscar(n); }
