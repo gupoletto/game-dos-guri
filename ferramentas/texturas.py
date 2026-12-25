@@ -21,8 +21,10 @@ from scipy.ndimage import gaussian_filter, zoom
 
 RAIZ = Path(__file__).resolve().parent.parent
 T = 512
-OBJETOS = ["liso", "tecido", "couro", "metal", "madeira", "casca", "folhas", "rocha", "pelo", "telha", "reboco", "pedras", "pele", "cabelo", "escama", "gelo"]
-CHAO = ["grama", "mata", "terra", "neve", "rocha_chao", "lava", "calcada", "areia"]
+OBJETOS = ["liso", "tecido", "couro", "metal", "madeira", "casca", "folhas", "rocha", "pelo", "telha", "reboco", "pedras", "pele", "cabelo", "escama", "gelo",
+           "casca_lisa", "casca_palma", "pedra_musgo", "gelo_azul", "bambu", "folhona", "estrato", "cristal"]
+CHAO = ["grama", "mata", "terra", "neve", "rocha_chao", "lava", "calcada", "areia",
+        "outono", "musgo", "folhedo", "lama", "seixos", "gelo_chao", "neve_vento", "campo"]
 PH = RAIZ / "arte/texturas/polyhaven"
 rng = np.random.default_rng(3)
 borra = lambda a, s: gaussian_filter(a, s, mode="wrap")
@@ -99,6 +101,7 @@ def celulas(n, anis=1.0):
 
 
 def feita(nome):
+    global X, Y
     if nome == "liso":
         h = fbm(8, 5)
         return norm(h, 0.05), h, 0.6
@@ -136,6 +139,74 @@ def feita(nome):
         racha = np.exp(-((d2 - d1) / 0.035) ** 2)
         h = fbm(4, 6) + racha * 0.35
         return norm(h, 0.10), h, 2.2
+    if nome == "gelo_azul":  # gelo velho de geleira: camadas de neve prensada, veios claros e bolhas
+        cam = np.sin((Y * 7 + (fbm(2, 4) - 0.5) * 1.6) * 2 * math.pi)
+        x0, y0 = X, Y
+        X, Y = (X + (fbm(3, 6) - 0.5) * 0.5) % 1, (Y + (fbm(3, 6) - 0.5) * 0.5) % 1
+        d1, d2, _ = celulas(4)
+        X, Y = x0, y0
+        veio = np.exp(-((d2 - d1) / 0.03) ** 2) * np.clip((fbm(4, 3) - 0.42) * 5, 0, 1)
+        h = fbm(5, 5) * 0.9 + cam * 0.10 + veio * 0.4 + bolhas(120, 0.004, 0.012) * 0.5
+        return norm(h, 0.13), borra(h, 0.8), 2.0
+    if nome == "bambu":
+        h = fbm(20, 4, 0.7, (4, 0.08))
+        return norm(h, 0.08), h, 1.2
+    if nome == "folhona":  # folha larga: nervuras inclinadas a partir do meio
+        n = np.abs(np.sin((Y * 16 + np.abs(X - 0.5) * 9) * math.pi)) ** 0.35
+        meio = 1 - np.exp(-((X - 0.5) / 0.012) ** 2)
+        h = n * 0.6 + meio * 0.5 + fbm(8, 4) * 0.4
+        return norm(h, 0.11), borra(h, 0.9), 2.0
+    if nome == "estrato":
+        y = Y * 9 + (fbm(2, 5) - 0.5) * 1.1
+        tons = rng.permutation(np.r_[0.1:1:9j]).tolist()
+        faixa = np.interp(y % 9, np.arange(10), tons + tons[:1])
+        h = faixa * 0.6 + fbm(6, 6) * 0.9
+        return norm(h, 0.16), borra(h, 0.8), 2.8
+    if nome == "cristal":
+        h = fbm(16, 3, 0.6, (3, 0.10)) * 0.7 + fbm(3, 4) * 0.5
+        return norm(h, 0.09), h, 0.9
+
+
+def bolhas(n, r0, r1):
+    """Bolinhas de ar presas no gelo, em cachos."""
+    z = np.zeros((T, T), np.float32)
+    centros = rng.random((max(1, n // 14), 2))
+    for _ in range(n):
+        c = (centros[rng.integers(len(centros))] + rng.normal(0, 0.035, 2)) % 1
+        r = rng.uniform(r0, r1)
+        dx, dy = np.abs(X - c[0]), np.abs(Y - c[1])
+        d = np.hypot(np.minimum(dx, 1 - dx), np.minimum(dy, 1 - dy)) / r
+        z = np.maximum(z, np.clip((1 - d) * 4, 0, 1) * rng.uniform(0.4, 1))
+    return z
+
+
+def chao_feito(nome):
+    """Chao que nenhuma foto livre tinha: devolve cor (media 0,5) e altura."""
+    global X, Y
+    if nome == "gelo_chao":  # lago congelado: placas, rachaduras brancas que se espalham e bolhas presas
+        x0, y0 = X, Y
+        X, Y = (X + (fbm(3, 6) - 0.5) * 0.42) % 1, (Y + (fbm(3, 6) - 0.5) * 0.42) % 1
+        d1, d2, quem = celulas(3)
+        e1, e2, _ = celulas(8)
+        X, Y = x0, y0
+        grande = np.exp(-((d2 - d1) / 0.016) ** 2) + 0.35 * np.exp(-((d2 - d1) / 0.09) ** 1.2)
+        grande = grande * np.clip((fbm(4, 3) - 0.36) * 5, 0.05, 1)
+        fina = np.exp(-((e2 - e1) / 0.02) ** 2) * np.clip((fbm(4, 3) - 0.5) * 6, 0, 1) * 0.6
+        nuvem = np.clip((fbm(3, 6) - 0.45) * 3.2, 0, 1)
+        placa = rng.random(quem.max() + 1)[quem]
+        b = bolhas(260, 0.003, 0.011)
+        l = 0.30 + nuvem * 0.20 + borra(placa, 3) * 0.10 + np.clip(grande + fina, 0, 1) * 0.55 + b * 0.32
+        l = l / l.mean() * 0.5
+        frio = np.clip(1.25 - l, 0, 1)[..., None]
+        cor = l[..., None] * (1 + frio * np.array([-0.32, 0.0, 0.20], np.float32))
+        return cor, 0.6 - np.clip(grande + fina, 0, 1) * 0.35 + nuvem * 0.10 + b * 0.05 + fbm(6, 4) * 0.06
+    # neve talhada pelo vento: cristas compridas com um lado ingreme
+    y = Y * 7 + (fbm(2, 4, 0.5, (1, 2)) - 0.5) * 3.0 + (fbm(5, 4) - 0.5) * 0.7
+    f = y % 1
+    crista = np.where(f < 0.78, f / 0.78, (1 - f) / 0.22) ** 1.4
+    h = borra(crista * (0.35 + fbm(4, 4, 0.5, (1, 3)) * 0.9), 1.6 * T / 512) + fbm(24, 3) * 0.10
+    l = 0.5 + (h - h.mean()) * 0.16
+    return l[..., None] * np.array([0.985, 1.0, 1.02], np.float32), h
 
 
 def ph(nome, altura, lado):
@@ -162,7 +233,18 @@ def quadro_objeto(nome):
 
 def quadro_chao(par):
     """Cor e relevo de uma camada do chao, no tamanho pedido."""
+    global T, X, Y, rng
     n, lado = par
+    if n in ("gelo_chao", "neve_vento"):
+        rng = np.random.default_rng(50 + CHAO.index(n))
+        T = lado
+        X, Y = np.meshgrid(np.arange(T) / T, np.arange(T) / T, indexing="xy")
+        cor, h = chao_feito(n)
+        h = norm(h, 0.2)
+        nx, ny = relevo(h, (1.6 if n == "gelo_chao" else 4.0) * lado / 512)
+        T = 512
+        X, Y = g
+        return np.clip(cor, 0, 1).astype(np.float32), np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, h], 2).astype(np.float32)
     pronto = (PH / f"{n}.jpg").exists()
     b = ph(n, False, lado) if pronto else np.asarray(Image.fromarray((np.clip(sem_emenda(carregar(n)), 0, 1) * 255).astype(np.uint8)).resize((lado, lado), Image.LANCZOS), dtype=np.float32) / 255
     if n == "lava":
@@ -173,7 +255,7 @@ def quadro_chao(par):
         cor = np.clip((a * 0.72 + a.mean(2, keepdims=True) * 0.28) * 0.5, 0, 1)
         h = ph(n, True, lado) if pronto else borra(a.mean(2), 1.2)
     h = norm(h, 0.2)
-    nx, ny = relevo(h, {"neve": 2.6, "areia": 2.2, "grama": 1.7, "mata": 1.7, "lava": 2.6}.get(n, 2.4) * lado / T)
+    nx, ny = relevo(h, {"neve": 2.6, "areia": 2.2, "grama": 1.7, "mata": 1.7, "lava": 2.6, "campo": 1.8, "musgo": 2.0, "outono": 2.0}.get(n, 2.4) * lado / T)
     return cor, np.stack([nx * 0.5 + 0.5, ny * 0.5 + 0.5, h], 2)
 
 

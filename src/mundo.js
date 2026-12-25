@@ -1,19 +1,20 @@
 // Desenha o mundo: chao, agua, ceu, luz, arvores, predios, colheita, casas por dentro.
 import * as THREE from 'three';
 import { noFundo } from './historia/lugares.js';
+import { AGUAS, BREJO, IDS, REGIOES, SOLOS, regiaoEm } from './regioes.js';
 import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, ENFEITES, NATUREZA, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, ruido } from './terreno.js';
 import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
 import { ajustarTom } from './imagem.js';
-import { FLORES, cartoes, flor, texturaFolhas, tufo } from './folhagem.js';
+import { FLORES, MIUDEZAS, cartoes, flor, miudeza, texturaFolhas, tufo } from './folhagem.js';
 import { criarObjeto, geometrias, matCapim, matCenario, matChao, matFolhas, matLuz, matLuzCenario, matVento, tempo } from './modelos.js';
-import { U, criarAgua, criarCeu } from './materiais.js';
+import { U, criarAgua, criarCeu, mapaDeLugar } from './materiais.js';
 import { limitar } from './regras.js';
 import { Vida } from './vida.js';
 
 export const QUALIDADES = {
-  baixa: { nome: 'Leve', longe: 85, sombra: 0, capim: 420, neve: 250, pixel: 1, luzes: 1, imagem: 0, folhas: 0 },
-  media: { nome: 'Média', longe: 125, sombra: 1024, capim: 2600, neve: 600, pixel: 1.35, luzes: 2, imagem: 1, folhas: 52 },
-  alta: { nome: 'Alta', longe: 185, sombra: 2048, capim: 5600, neve: 1200, pixel: 1.75, luzes: 4, imagem: 2, folhas: 95 },
+  baixa: { nome: 'Leve', longe: 85, sombra: 0, capim: 420, neve: 250, pixel: 1, luzes: 1, imagem: 0, folhas: 0, miudo: 160 },
+  media: { nome: 'Média', longe: 125, sombra: 1024, capim: 2600, neve: 600, pixel: 1.35, luzes: 2, imagem: 1, folhas: 52, miudo: 700 },
+  alta: { nome: 'Alta', longe: 185, sombra: 2048, capim: 5600, neve: 1200, pixel: 1.75, luzes: 4, imagem: 2, folhas: 95, miudo: 1500 },
 };
 const cor = (h) => new THREE.Color(h);
 const C = { grama: cor('#769a4a'), grama2: cor('#5c8a40'), mata: cor('#466c34'), terra: cor('#b08d5f'), praca: cor('#b9a484'), areia: cor('#d9c48f'), pedra: cor('#83837f'), neve: cor('#f1f6fb'), neve2: cor('#cfe1ee'), trilhaNeve: cor('#b3bfcb'), fundo: cor('#7d7a55'), cinza: cor('#4a4340'), lava: cor('#ff7a24') };
@@ -44,9 +45,11 @@ export class Mundo {
   }
   *montar() {
     for (let j = 0; j < 8; j++) { for (let i = 0; i < 8; i++) this._pedaco(i, j); yield 0.1 + (j / 8) * 0.5; }
-    const L = 2 * (LAGO.raio + 24), ga = new THREE.PlaneGeometry(L, L, 56, 56).rotateX(-Math.PI / 2), pa = ga.attributes.position, fundo = new Float32Array(pa.count);
-    for (let i = 0; i < pa.count; i++) fundo[i] = AGUA - altura(LAGO.x + pa.getX(i), LAGO.z + pa.getZ(i));
-    ga.setAttribute('fundo', new THREE.BufferAttribute(fundo, 1)); this.agua = criarAgua(ga); this.agua.position.set(LAGO.x, AGUA, LAGO.z); this.fora.add(this.agua);
+    this.aguas = AGUAS.map((l) => {
+      const L = 2 * (l.raio + l.folga), ga = new THREE.PlaneGeometry(L, L, 60, 60).rotateX(-Math.PI / 2), pa = ga.attributes.position, fundo = new Float32Array(pa.count);
+      for (let i = 0; i < pa.count; i++) fundo[i] = AGUA - altura(l.x + pa.getX(i), l.z + pa.getZ(i));
+      ga.setAttribute('fundo', new THREE.BufferAttribute(fundo, 1)); const a = criarAgua(ga, l.tipo); a.position.set(l.x, AGUA, l.z); a.userData.raio = L * 0.71; this.fora.add(a); return a;
+    }); U.uMapa.value = mapaDeLugar((x, z) => { const n = neveEm(x, z), g = regiaoEm(x, z, 0); return [n, (1 - n) * (REGIOES[g.a].musgo * g.k + REGIOES[g.b].musgo * (1 - g.k)) * (1 - cinzaEm(x, z))]; });
     yield 0.65;
     this._natureza(); yield 0.85;
     this.predios = CONSTRUCOES.map((c) => {
@@ -60,32 +63,32 @@ export class Mundo {
 
   _pedaco(ci, cj) {
     const { CEL, N, LIM, alturas } = malha, T = N / 8, L = T + 1;
-    const pos = new Float32Array(L * L * 3), nor = new Float32Array(L * L * 3), cores = new Float32Array(L * L * 3), piso = new Float32Array(L * L * 4), idx = [];
+    const pos = new Float32Array(L * L * 3), nor = new Float32Array(L * L * 3), cores = new Float32Array(L * L * 3), piso = new Float32Array(L * L * 4), sa = new Uint8Array(L * L * 4), sb = new Uint8Array(L * L * 4), idx = [];
     const h = (i, j) => alturas[limitar(j, 0, N) * (N + 1) + limitar(i, 0, N)], c = new THREE.Color();
     for (let j = 0; j < L; j++) for (let i = 0; i < L; i++) {
       const gi = ci * T + i, gj = cj * T + j, x = gi * CEL - LIM, z = gj * CEL - LIM, y = h(gi, gj), k = (j * L + i) * 3;
       const nx = h(gi - 1, gj) - h(gi + 1, gj), nz = h(gi, gj - 1) - h(gi, gj + 1), m = Math.hypot(nx, 2 * CEL, nz);
       pos[k] = x; pos[k + 1] = y; pos[k + 2] = z; nor[k] = nx / m; nor[k + 1] = (2 * CEL) / m; nor[k + 2] = nz / m;
-      corBase(c, x, z, y); pisoDe(piso, (j * L + i) * 4, x, z, y, nor[k + 1]);
+      corBase(c, x, z, y); pisoDe(piso, (j * L + i) * 4, x, z, y, nor[k + 1]); soloDe(sa, sb, (j * L + i) * 4, x, z);
       cores[k] = c.r; cores[k + 1] = c.g; cores[k + 2] = c.b;
       if (i < T && j < T) { const a = j * L + i; idx.push(a, a + L, a + 1, a + 1, a + L, a + L + 1); }
     }
     const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cores, 3)); g.setAttribute('aPiso', new THREE.BufferAttribute(piso, 4)); g.setIndex(idx);
+    g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.BufferAttribute(cores, 3)); g.setAttribute('aPiso', new THREE.BufferAttribute(piso, 4)); g.setAttribute('aSoloA', new THREE.BufferAttribute(sa, 4, true)); g.setAttribute('aSoloB', new THREE.BufferAttribute(sb, 4, true)); g.setIndex(idx);
     const m = new THREE.Mesh(g, matChao); m.receiveShadow = true; this.fora.add(m);
   }
 
   _natureza() {
-    const grupos = new Map(), P = 56, MIUDO = /samambaia|nenufar|junco|cogumelao|tronco_caido|vaso|canteiro|girassol/;
-    for (const n of [...NATUREZA, ...ENFEITES]) { const k = `${n.peca}|${Math.floor(n.x / P)}|${Math.floor(n.z / P)}`; grupos.has(k) ? grupos.get(k).push(n) : grupos.set(k, [n]); }
+    const grupos = new Map(), P = 56, MIUDO = /^samambaia$|^monte_neve|nenufar|vitoria|junco|cogumelao|tronco_caido|vaso|canteiro|girassol|planta_/;
+    for (const n of [...NATUREZA, ...ENFEITES]) { const k = `${n.peca}|${Math.floor(n.x / P)}|${Math.floor(n.z / P)}|${n.miudo ? 1 : 0}`; grupos.has(k) ? grupos.get(k).push(n) : grupos.set(k, [n]); }
     const geo = new Map(), o = new THREE.Object3D(); this.matas = []; matFolhas.map = texturaFolhas();
     for (const [k, lista] of grupos) {
       const peca = k.split('|')[0];
       if (!geo.has(peca)) geo.set(peca, { ...geometrias([{ peca }]), folhas: /arvore|arbusto/.test(peca) ? cartoes(peca) : null });
-      const g = geo.get(peca), verde = /arvore|arbusto|samambaia|junco|girassol/.test(peca), miudo = MIUDO.test(peca);
+      const g = geo.get(peca), verde = /arvore|arbusto|samambaia|junco|girassol|planta_|bamb|palmeira|buriti|bananeira|vitoria/.test(peca) && !/cristal|congelada|curvada/.test(peca), miudo = MIUDO.test(peca) || lista[0].miudo;
       for (const [geom, mat] of [[g.fosco, verde ? matVento : matCenario], [g.luz, matLuz], [g.folhas, matFolhas]]) if (geom) {
         const im = new THREE.InstancedMesh(geom, mat, lista.length);
-        lista.forEach((n, i) => { o.position.set(n.x, n.y, n.z); o.rotation.set(0, n.rot, 0); o.scale.setScalar(n.esc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
+        lista.forEach((n, i) => { o.position.set(n.x, n.y, n.z); o.rotation.set(n.tomba || 0, n.rot, (n.tomba || 0) * 0.7); o.scale.set(n.esc, n.esc * (n.alto || 1), n.esc); o.updateMatrix(); im.setMatrixAt(i, o.matrix); });
         im.castShadow = mat !== matLuz && mat !== matFolhas; im.receiveShadow = mat !== matLuz; im.computeBoundingSphere(); im.userData.folhas = mat === matFolhas; im.userData.miudo = miudo; if (miudo && peca !== 'canteiro') im.castShadow = false;
         im.matrixAutoUpdate = false; this.fora.add(im); this.matas.push(im);
       }
@@ -95,7 +98,7 @@ export class Mundo {
   _perto() {
     const cria = (peca, n, mat) => { const g = geometrias([{ peca }]); return [[g.fosco, mat], [g.luz, matLuz]].filter(([x]) => x).map(([geom, m]) => solto(geom, m, n)); };
     const solto = (geom, m, n, cores) => { const im = new THREE.InstancedMesh(geom, m, n); im.frustumCulled = false; im.count = 0; im.receiveShadow = m !== matLuz; if (cores) im.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(n * 3), 3); this.fora.add(im); return im; };
-    this.capim = solto(tufo(), matCapim, 5600, true); this.flores = FLORES.map((_, i) => solto(flor(i), matVento, 90));
+    this.capim = solto(tufo(), matCapim, 5600, true); this.flores = FLORES.map((_, i) => solto(flor(i), matVento, 90)); this.miudezas = Object.fromEntries(MIUDEZAS.map((t) => { const m = solto(miudeza(t), /seixo|caco|galho|pinha/.test(t) ? matCenario : matCapim, 420, true); m.userData.max = 420; return [t, m]; }));
     this.ervas = {};
     for (const t of ['erva_vida', 'erva_mana', 'erva_vento', 'erva_gelida', 'cogumelo', 'erva_fogo', 'raiz_tita', 'minerio']) this.ervas[t] = cria(t, 60, t === 'minerio' ? matCenario : matVento);
   }
@@ -103,17 +106,24 @@ export class Mundo {
     const u = this._ultimoCapim;
     if (u && Math.hypot(p.x - u.x, p.z - u.z) < 5 && !this.colheitaMudou) return;
     this._ultimoCapim = { x: p.x, z: p.z }; this.colheitaMudou = false;
-    const o = new THREE.Object3D(), cheio = this.q.capim, alcance = cheio > 4000 ? 27 : cheio > 1000 ? 21 : 13, cel = cheio > 4000 ? 0.62 : cheio > 1000 ? 0.7 : 1.1, cor = new THREE.Color(), piso = [0, 0, 0, 0], nf = FLORES.map(() => 0);
-    let n = 0;
+    const o = new THREE.Object3D(), cheio = this.q.capim, alcance = cheio > 4000 ? 27 : cheio > 1000 ? 21 : 13, cel = cheio > 4000 ? 0.62 : cheio > 1000 ? 0.7 : 1.1, cor = new THREE.Color(), nf = FLORES.map(() => 0), nm = {}, MI = this.miudezas; for (const t in MI) nm[t] = 0;
+    let n = 0, soltos = 0; const teto = this.q.miudo;
     for (let j = Math.floor((p.z - alcance) / cel); j < (p.z + alcance) / cel && n < cheio; j++) for (let i = Math.floor((p.x - alcance) / cel); i < (p.x + alcance) / cel && n < cheio; i++) {
       const s = ruido(i * 7.31 + 0.5, j * 5.17 + 0.5), s2 = ruido(i * 3.7, j * 9.1), x = i * cel + s * cel * 1.3, z = j * cel + s2 * cel * 1.3, d = Math.hypot(x - p.x, z - p.z); if (d > alcance) continue;
-      const moita = ruido(x * 0.16 + 50, z * 0.16), dc = Math.hypot(x, z); if (s < 0.52 - moita * 0.7 || dc < 13 || neveEm(x, z) > 0.4 || cinzaEm(x, z) > 0.3) continue;
-      const y = altura(x, z); if (y < AGUA + 0.75 || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio) continue; const trilha = distEstrada(x, z); if (trilha < 2.1) continue;
-      const some = Math.min(1, (alcance - d) / 5) * Math.min(1, (trilha - 1.7) / 1.4) * Math.min(1, (dc - 11.5) / 4), alto = (0.55 + s * 0.45 + moita * 0.75) * some; if (alto < 0.2) continue;
+      const moita = ruido(x * 0.16 + 50, z * 0.16), dc = Math.hypot(x, z); if (dc < 13) continue; const neve = neveEm(x, z); if (cinzaEm(x, z) > 0.3) continue;
+      const y = altura(x, z); if (y < AGUA + 0.12 || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio) continue; const trilha = distEstrada(x, z); if (trilha < 1.7) continue;
+      const g = regiaoEm(x, z, neve), s3 = ruido(i * 5.9 + 40, j * 6.7 + 11), R = REGIOES[s3 < g.k ? g.a : g.b], some = Math.min(1, (alcance - d) / 5) * Math.min(1, (trilha - 1.5) / 1.2) * Math.min(1, (dc - 11.5) / 4);
+      // miudezas do lugar: folhas caidas, pinhas, seixos, lascas de gelo
+      const s4 = ruido(i * 9.7 + 7, j * 4.3 + 70); if (R.chao && soltos < teto && s4 > 0.62 - moita * 0.22 - (R.espalha ?? (neve > 0.5 ? -0.1 : 0)) && some > 0.35) {
+        const m = sortear(R.chao, (s4 * 17.3 + s3 * 5.1) % 1), im = MI[m[0]]; if (nm[m[0]] < im.userData.max) { const e = (m[0] === 'caco' ? 0.45 + s * s * 1.9 : 0.7 + s * 0.75) * Math.min(1, some * 1.4), chato = m[0] === 'folhas'; o.position.set(x + (s3 - 0.5) * cel, 0, z + (s4 - 0.5) * cel); o.position.y = altura(o.position.x, o.position.z) + (chato ? 0.015 : -0.01); if (chato) inclinar(o, s4 * 40); else o.rotation.set(0, s4 * 40, 0); o.scale.setScalar(e); o.updateMatrix(); im.setMatrixAt(nm[m[0]], o.matrix); im.setColorAt(nm[m[0]]++, cor.set(m[2]).multiplyScalar(0.8 + s2 * 0.45)); soltos++; }
+      }
+      if (neve > 0.4 || !R.capim || y < AGUA + (g.a === 'brejo' ? 0.25 : 0.75)) continue; const [quanto, alt, tom] = R.capim; if (s < 0.52 - moita * 0.7 || s4 * 0.9 > quanto) continue;
+      const alto = (0.55 + s * 0.45 + moita * 0.75) * some * alt; if (alto < 0.2) continue;
       o.position.set(x, y - 0.03, z); o.rotation.set(0, s * 50, 0); o.scale.set(0.95 + s * 0.5, alto, 0.95 + s * 0.5); o.updateMatrix();
-      if (s2 > 0.8 && moita > 0.42) { const q = Math.floor(ruido(x * 0.07 + 9, z * 0.07) * 7.99) % FLORES.length; if (nf[q] < 90) { o.scale.setScalar(0.75 + s * 0.6 * some); o.updateMatrix(); this.flores[q].setMatrixAt(nf[q]++, o.matrix); } }
-      corBase(cor, x, z, y); pisoDe(piso, 0, x, z, y, 1); cor.multiplyScalar(1.12 + (s2 - 0.5) * 0.4); cor.r *= 0.96 + moita * 0.22; this.capim.setMatrixAt(n, o.matrix); this.capim.setColorAt(n++, cor);
+      if (s2 > 0.86 - (R.florido || 0) * 0.1 && moita > 0.5 - (R.florido || 0) * 0.16) { const l = R.flores, q = l[Math.floor(ruido(x * 0.07 + 9, z * 0.07) * 7.99) % l.length]; if (nf[q] < 90) { o.scale.setScalar(0.75 + s * 0.6 * some); o.updateMatrix(); this.flores[q].setMatrixAt(nf[q]++, o.matrix); } }
+      corBase(cor, x, z, y); if (tom) cor.lerp(_n.set(tom), 0.72); cor.multiplyScalar(1.12 + (s2 - 0.5) * 0.4); cor.r *= 0.96 + moita * 0.22; this.capim.setMatrixAt(n, o.matrix); this.capim.setColorAt(n++, cor);
     }
+    for (const t in MI) { MI[t].count = nm[t]; MI[t].instanceMatrix.needsUpdate = MI[t].instanceColor.needsUpdate = true; }
     this.capim.count = n; this.capim.instanceMatrix.needsUpdate = this.capim.instanceColor.needsUpdate = true; this.flores.forEach((m, i) => { m.count = nf[i]; m.instanceMatrix.needsUpdate = true; });
     const agora = Date.now(), conta = {};
     this.colheitaPerto = COLHEITA.filter((c) => Math.abs(c.x - p.x) < 75 && Math.abs(c.z - p.z) < 75 && !((this.colhidos.get(c.id) || 0) > agora));
@@ -149,19 +159,19 @@ export class Mundo {
     // Neve caindo no norte; vaga-lumes na floresta a noite.
     const n = 1200, p = new Float32Array(n * 3); for (let i = 0; i < n * 3; i++) p[i] = Math.random();
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(p, 3));
-    this.uNeve = { t: tempo, centro: { value: new THREE.Vector3() }, neve: { value: 0 }, noite: { value: 0 }, brasa: { value: 0 }, escala: { value: 400 } };
+    this.uNeve = { t: tempo, centro: { value: new THREE.Vector3() }, neve: { value: 0 }, noite: { value: 0 }, brasa: { value: 0 }, sopro: { value: 0 }, vento: { value: 0 }, escala: { value: 400 } };
     this.particulas = new THREE.Points(g, new THREE.ShaderMaterial({
       transparent: true, depthWrite: false, uniforms: this.uNeve,
-      vertexShader: `uniform float t, neve, noite, brasa, escala; uniform vec3 centro; varying float a; varying vec3 c;
+      vertexShader: `uniform float t, neve, noite, brasa, sopro, vento, escala; uniform vec3 centro; varying float a; varying vec3 c;
         void main(){ vec3 p = position; float vaga = max(step(position.x + position.y, 0.35) * noite * (1.0 - neve) * (1.0 - brasa), step(position.x, brasa * .8));
-          vec3 cai = vec3(sin(t * 0.7 + p.z * 40.0) * 0.03 + t * 0.012, -t * (0.045 + p.x * 0.03), cos(t * 0.6 + p.x * 40.0) * 0.03);
+          vec3 cai = vec3(sin(t * 0.7 + p.z * 40.0) * 0.03 + t * 0.012 + sopro * (.7 + p.y * .6), -t * (0.045 + p.x * 0.03), cos(t * 0.6 + p.x * 40.0) * 0.03);
           vec3 voa = vec3(sin(t * 0.4 + p.z * 30.0), sin(t * 0.6 + p.x * 30.0) * 0.3, cos(t * 0.35 + p.y * 30.0)) * 0.03 + vec3(.01, t * (.03 + p.z * .05), 0.) * brasa;
           vec3 caixa = mix(vec3(44.0, 5.0, 44.0), vec3(38.0, 22.0, 38.0), step(0.02, neve));
           p = fract(p + mix(voa, cai, step(0.02, neve)) - centro / caixa); vec3 w = centro + (p - vec3(0.5, step(neve, 0.02) * 0.1 + step(0.02, neve) * 0.4, 0.5)) * caixa;
           w.y += brasa * 2.; vec4 mv = viewMatrix * vec4(w, 1.0); gl_Position = projectionMatrix * mv;
           float pisca = 0.5 + 0.5 * sin(t * 2.0 + position.z * 60.0);
           a = max(step(position.y, neve) * step(0.02, neve) * 0.85, vaga * pisca); c = mix(mix(vec3(1.7, 1.5, 0.6), vec3(3.5, .9, .15), brasa), vec3(1.0), step(0.02, neve));
-          gl_PointSize = a <= 0.0 ? 0.0 : escala * mix(0.09, 0.075, step(0.02, neve)) / max(1.0, -mv.z); }`,
+          gl_PointSize = a <= 0.0 ? 0.0 : escala * mix(0.09, 0.075 * (.6 + position.z * .9 + vento * .4), step(0.02, neve)) / max(1.0, -mv.z); }`,
       fragmentShader: 'varying float a; varying vec3 c; void main(){ float d = length(gl_PointCoord - 0.5); if (d > 0.5) discard; gl_FragColor = vec4(c, a * smoothstep(0.5, 0.2, d)); }',
     }));
     this.particulas.frustumCulled = false; this.fora.add(this.particulas);
@@ -195,6 +205,11 @@ export class Mundo {
     alto.lerpColors(a.alto, b.alto, t); horiz.lerpColors(a.horizonte, b.horizonte, t); solCor.lerpColors(a.sol, b.sol, t);
     const cinza = _c.set('#cfdde8').multiplyScalar(0.16 + 0.84 * (1 - noite)); alto.lerp(cinza, neve * 0.4); horiz.lerp(cinza, neve * 0.6);
     _c.set('#5a2416').multiplyScalar(0.35 + 0.65 * (1 - noite)); alto.lerp(_c, brasa * 0.6); horiz.lerp(_c.multiplyScalar(1.7), brasa * 0.75);
+    { // cada regiao tem o seu ar: cor do horizonte, bruma, petalas e esporos
+      const g = dentro ? null : regiaoEm(p.x, p.z, neveEm(p.x, p.z)), R = g && REGIOES[g.a], ar = (R?.ar && [_r.set(R.ar[0]), R.ar[1], R.ar[2]]) || [_r.set('#ffffff'), 0, 0]; this.regiao = g?.a; this.ar ||= { cor: new THREE.Color('#ffffff'), q: 0, bruma: 0, sopro: 0, poros: 0 };
+      const f = this.ar, l = Math.min(1, dt * 0.6); f.cor.lerp(ar[0], l); f.q += (ar[1] - f.q) * l; f.bruma += (ar[2] - f.bruma) * l; f.sopro += ((R?.ventania || 0) - f.sopro) * l; f.poros += ((R?.poros || 0) - f.poros) * l;
+      _c.copy(f.cor).multiplyScalar(0.12 + 0.88 * (1 - noite)); horiz.lerp(_c, f.q * (1 - brasa)); alto.lerp(_c, f.q * 0.22 * (1 - brasa)); U.uAurora.value = dentro ? 0 : neve * noite;
+    }
     const ang = (hora - 0.25) * Math.PI * 2, lua = Math.sin(ang) < 0 ? Math.PI : 0;
     this.solM.set(Math.cos(ang + lua) * 0.85, Math.max(0.3, Math.sin(ang + lua)), 0.5).normalize();
     const luar = solCor; this.sol.color.copy(luar);
@@ -207,7 +222,7 @@ export class Mundo {
     }
     U.uSolV.value.copy(this.solM).transformDirection(camera.matrixWorldInverse);
     const longe = this.q.longe, manha = Math.max(0, 1 - Math.abs(hora - 0.29) * 11);
-    U.uNevoa.value.set(longe * (0.5 - neve * 0.2), longe * (1 - neve * 0.1), dentro ? 0 : 0.06 + manha * 0.4 + noite * 0.12 + brasa * 0.25, dentro ? 1 : 0); U.uNuvem.value = 0.5 * (1 - noite) * (1 - brasa * 0.6);
+    U.uNevoa.value.set(longe * (0.5 - neve * 0.2), longe * (1 - neve * 0.1), dentro ? 0 : 0.06 + manha * 0.4 + noite * 0.12 + brasa * 0.25 + this.ar.bruma, dentro ? 1 : 0); U.uNuvem.value = 0.5 * (1 - noite) * (1 - brasa * 0.6);
     // Reflexo do ceu: refeito de tempos em tempos, porque custa um pouco.
     const passoAmb = this.q.imagem ? 0.012 : 0.06, chaveAmb = Math.round(hora / passoAmb) + Math.round(neve * 3) * 1000 + Math.round(brasa * 3) * 9000;
     if (!dentro && chaveAmb !== this._horaAmb) { this._horaAmb = chaveAmb; this.chaoAmb.material.color.copy(this.amb.groundColor).multiplyScalar(0.9); const novo = this.pmrem.fromScene(this.cenaAmb, 0.03, 0.1, 100); this.ambAtual?.dispose(); this.ambAtual = novo; this.cena.environment = novo.texture; }
@@ -220,31 +235,46 @@ export class Mundo {
     }
     matLuzCenario.color.setScalar(dentro ? 1.3 : 0.95 + noite * 1.05);
     if (dentro) return;
-    const u = this.uNeve; u.centro.value.copy(camera.position); u.centro.value.y = p.y + 2; u.neve.value = neve > 0.05 ? neve : 0; u.noite.value = noite; u.brasa.value = brasa > 0.1 ? brasa : 0; u.escala.value = alturaTela;
-    this._atualizarPerto(p); this.vida?.atualizar(dt, p, noite, neve, brasa, this.q.imagem);
+    const u = this.uNeve; u.centro.value.copy(camera.position); u.centro.value.y = p.y + 2; u.neve.value = neve > 0.05 ? neve : 0; u.noite.value = Math.max(noite, this.ar.poros * 0.75); u.sopro.value = (u.sopro.value + dt * this.ar.sopro * 0.22) % 100; u.vento.value = this.ar.sopro; u.brasa.value = brasa > 0.1 ? brasa : 0; u.escala.value = alturaTela;
+    this._atualizarPerto(p); this.vida?.atualizar(dt, p, noite, neve, brasa, this.q.imagem, this.regiao); for (const a of this.aguas) a.visible = Math.hypot(a.position.x - p.x, a.position.z - p.z) < longe + a.userData.raio;
     for (const o of this.predios) o.visible = Math.hypot(o.position.x - p.x, o.position.z - p.z) < longe;
     for (const m of this.matas) { const s = m.boundingSphere; m.visible = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius < (m.userData.folhas ? this.q.folhas : m.userData.miudo ? longe * 0.42 : longe); }
     U.uHeroi.value.set(p.x, p.y, p.z);
   }
 }
-const _c = new THREE.Color(), _b = new THREE.Color('#ffffff'), _fundo = new THREE.Color('#2a211c'), _poco = new THREE.Color('#0a0610');
+const _r = new THREE.Color(), _c = new THREE.Color(), _b = new THREE.Color('#ffffff'), _fundo = new THREE.Color('#2a211c'), _poco = new THREE.Color('#0a0610');
 export const interiorX = (lote) => 1100 + lote * 60;
 export const loteDe = (x) => Math.round((x - 1100) / 60);
 
-/** Cor de base do chao: grama, neve, areia ou cinza. Trilha, rocha e lava entram pelo pisoDe. */
+const TONS = Object.fromEntries(IDS.map((id) => [id, { a: cor(REGIOES[id].cor[0]), b: cor(REGIOES[id].cor[1]), petalas: REGIOES[id].petalas?.map(cor) }]));
+const sortear = (l, v) => { let t = 0; for (const q of l) t += q[1]; v *= t; for (const q of l) if ((v -= q[1]) <= 0) return q; return l[l.length - 1]; };
+/** Deita um objeto no chao, acompanhando a ladeira. */
+const inclinar = (o, giro) => { const { x, z } = o.position, e = 0.35; _v.set(altura(x - e, z) - altura(x + e, z), 2 * e, altura(x, z - e) - altura(x, z + e)).normalize(); o.quaternion.setFromUnitVectors(_cima, _v).multiply(_q.setFromAxisAngle(_cima, giro)); };
+const _v = new THREE.Vector3(), _cima = new THREE.Vector3(0, 1, 0), _q = new THREE.Quaternion();
+function tomDe(saida, id, x, z, r) { const t = TONS[id]; saida.copy(t.a).lerp(t.b, r); if (t.petalas) { const p = ruido(x * 0.085 + 14, z * 0.085), q = suave(0.55, 0.72, p) * 0.55; if (q > 0) saida.lerp(t.petalas[ruido(x * 0.03, z * 0.03 + 8) > 0.5 ? 1 : 0], q); } return saida; }
+/** Cor de base do chao: o tom da regiao, areia ou cinza. Trilha, rocha e lava entram pelo pisoDe. */
 export function corBase(c, x, z, y) {
-  const neve = neveEm(x, z), r = ruido(x * 0.13, z * 0.13), r2 = ruido(x * 0.021 + 70, z * 0.021), d = Math.hypot(x, z);
-  c.copy(C.grama).lerp(C.grama2, r).lerp(C.mata, limitar((r2 - 0.45) * 2, 0, 0.8) * (d > VILA.raio ? 1 : 0));
-  c.lerp(C.cinza, cinzaEm(x, z) * 0.95);
-  if (neve > 0) c.lerp(_n.copy(C.neve).lerp(C.neve2, r * 0.8), suave(0.3, 0.7, neve));
+  const neve = neveEm(x, z), r = ruido(x * 0.13, z * 0.13), r2 = ruido(x * 0.021 + 70, z * 0.021), d = Math.hypot(x, z), mescla = limitar(r * 0.65 + (r2 - 0.3) * 0.7, 0, 1);
+  if (neve < 0.7) { const g = regiaoEm(x, z, 0), { a, b, k } = g; tomDe(c, a, x, z, mescla); if (k < 0.995) c.lerp(tomDe(_m, b, x, z, mescla), 1 - k); if (d < VILA.raio + 12) c.lerp(_m.copy(C.grama).lerp(C.grama2, r), 1 - suave(VILA.raio - 6, VILA.raio + 12, d)); c.lerp(C.cinza, cinzaEm(x, z) * 0.95); }
+  if (neve > 0.3) { const g = regiaoEm(x, z, 1), { a, b, k } = g; tomDe(_n, a, x, z, r * 0.8); if (k < 0.995) _n.lerp(tomDe(_m, b, x, z, r * 0.8), 1 - k); const nc = neveSolta(a, k, x, z); if (nc > 0) _n.lerp(C.neve, nc); if (neve >= 0.7) c.copy(_n); else c.lerp(_n, suave(0.3, 0.7, neve)); }
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 40) c.lerp(y < AGUA - 0.4 ? C.fundo : C.areia, 1 - suave(AGUA + 0.5, AGUA + 1.5, y));
   return c;
 }
+/** Manchas de neve sobre a areia preta. */
+const neveSolta = (id, k, x, z) => (REGIOES[id].neveNoChao || 0) && suave(0.52, 0.66, ruido(x * 0.075 + 5, z * 0.075) + (k < 0.75 ? 0.15 : 0));
+/** Pesos das oito camadas de chao das regioes (a ordem esta em SOLOS), de 0 a 255. */
+export function soloDe(a, b, i, x, z) {
+  const neve = neveEm(x, z); _s.fill(0); const soma = (g, q) => { for (const [id, k] of [[g.a, g.k], [g.b, 1 - g.k]]) { const l = REGIOES[id].solo; for (const t in l) _s[SOLOS.indexOf(t)] += l[t] * k * q; } };
+  const v = 1 - cinzaEm(x, z), n = suave(0.3, 0.7, neve); if (n < 1) soma(regiaoEm(x, z, 0), (1 - n) * v * suave(VILA.raio - 14, VILA.raio + 8, Math.hypot(x, z))); if (n > 0) { const g = regiaoEm(x, z, 1), solta = neveSolta(g.a, g.k, x, z); soma(g, 1); if (solta) _s[4] *= 1 - solta; }
+  for (let q = 0; q < 4; q++) { a[i + q] = Math.round(limitar(_s[q], 0, 1) * 255); b[i + q] = Math.round(limitar(_s[q + 4], 0, 1) * 255); }
+}
+const _s = new Float32Array(8), _m = new THREE.Color();
 /** Quanto ha de trilha, neve, rocha e lava num ponto. */
 export function pisoDe(v, k, x, z, y, ny) {
   const neve = neveEm(x, z), d = Math.hypot(x, z), r = ruido(x * 0.13, z * 0.13), da = Math.hypot(x - ARENA.x, z - ARENA.z);
   v[k] = Math.max(1 - suave(1.2, 3.4, distEstrada(x, z)), 1 - suave(8 + r * 3, 14 + r * 3, d), (1 - suave(ARENA.raio - 4, ARENA.raio + 3, da)) * 0.9);
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 40) v[k] *= suave(AGUA + 0.6, AGUA + 1.6, y);
+  if (Math.hypot(x - BREJO.x, z - BREJO.z) < BREJO.raio + 30) v[k] *= suave(AGUA - 0.1, AGUA + 0.4, y);
   v[k + 1] = suave(0.3, 0.7, neve); v[k + 2] = Math.max(1 - suave(0.7, 0.86, ny), cinzaEm(x, z) * (0.35 + r * 0.5)); v[k + 3] = lavaEm(x, z);
 }
 /** Cor final aproximada, so para o mapa. */
@@ -256,6 +286,7 @@ export function corDoChao(c, x, z, y, ny = 1) {
 const _p = [0, 0, 0, 0];
 const _n = new THREE.Color();
 
+const NO_MAPA = { arvore_pinheiro: '#2f5f3c', arvore_pinheiro2: '#2f5f3c', arvore_pinheiro3: '#3d6236', arvore_pinheiro_neve: '#5d8a80', arvore_pinheiro_neve2: '#5d8a80', arvore_pinheiro_neve3: '#6a9488', arvore_sombria: '#23503a', arvore_sombria2: '#1f4632', arvore_outono: '#d9822e', arvore_outono2: '#b5432c', arvore_ouro: '#dcb03a', arvore_ipe: '#f2c627', arvore_ipe_rosa: '#ec86b6', arvore_ipe_roxo: '#ad74d8', arvore_cristal: '#a98be8', cristal_torre: '#8fd8e0', cristal_lilas: '#b79cf2', bambu: '#93a94a', bambu2: '#93a94a', palmeira: '#5b9a3b', palmeira2: '#4c8a36', bananeira: '#67a63f', arvore_cerrado: '#8f9c3f', arvore_cerrado2: '#a39a3f', arvore_gigante: '#2b6034', arvore_gigante2: '#336a38', arvore_congelada: '#9cc4d8', arvore_curvada: '#8a96a0', serac: '#6fb8e0', serac_muro: '#6fb8e0', bloco_gelo: '#a4d6ee', iceberg_pico: '#ffffff', iceberg_mesa: '#ffffff', iceberg_arco: '#ffffff', iceberg_liso: '#8ecbea', espinho_gelo: '#6f9ccc', coluna_basalto: '#343842', diamante: '#8fdcd8', penitentes: '#ffffff', hoodoo_neve: '#e9eef4' };
 /** Mapa visto de cima, usado no minimapa e no mapa grande. 1 pixel = 2 metros. */
 export function desenharMapa() {
   const T = 420, cv = document.createElement('canvas'); cv.width = cv.height = T;
@@ -266,6 +297,6 @@ export function desenharMapa() {
     img.data[k] = 255 * c.r ** 0.4545; img.data[k + 1] = 255 * c.g ** 0.4545; img.data[k + 2] = 255 * c.b ** 0.4545; img.data[k + 3] = 255;
   }
   g.putImageData(img, 0, 0);
-  for (const n of NATUREZA) if (n.peca.startsWith('arvore')) { g.fillStyle = n.peca.includes('neve') ? '#5d8a80aa' : n.peca.includes('sombria') ? '#23503aaa' : '#3b7038aa'; g.beginPath(); g.arc(n.x / 2 + 210, n.z / 2 + 210, 0.9 * n.esc, 0, 7); g.fill(); }
+  for (const n of NATUREZA) if (NO_MAPA[n.peca] || n.peca.startsWith('arvore')) { g.fillStyle = `${NO_MAPA[n.peca] || '#3b7038'}b0`; g.beginPath(); g.arc(n.x / 2 + 210, n.z / 2 + 210, (n.boia ? 1.9 : /gigante/.test(n.peca) ? 1.7 : 0.9) * n.esc, 0, 7); g.fill(); }
   return cv;
 }

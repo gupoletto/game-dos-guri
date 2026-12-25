@@ -3,25 +3,16 @@
 import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
 import { FUNDO, MARCOS, noFundo } from './historia/lugares.js';
 import { PESSOAS } from './historia/pessoas.js';
+import { BAIA, BREJO, RAIO, REGIOES, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
 import { faunaDe, nivelDoLugar, semente } from './regras.js';
+import { fbm, placas, ruido, suave } from './ruido.js';
 
 export const TAM = 420;            // o mapa vai de -420 a 420 metros
 const CEL = 2.1, N = 400;          // malha de alturas
 const LIM = (N * CEL) / 2;
 export const AGUA = -1.4;
 
-const hash = (x, y) => {
-  let h = Math.imul(x, 374761393) + Math.imul(y, 668265263);
-  h = Math.imul(h ^ (h >>> 13), 1274126177);
-  return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
-};
-const suave = (a, b, v) => { const t = Math.max(0, Math.min(1, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-export function ruido(x, y) {
-  const xi = Math.floor(x), yi = Math.floor(y), u = suave(0, 1, x - xi), v = suave(0, 1, y - yi);
-  const a = hash(xi, yi), b = hash(xi + 1, yi), c = hash(xi, yi + 1), d = hash(xi + 1, yi + 1);
-  return a + (b - a) * u + (c - a) * v + (a - b - c + d) * u * v;
-}
-const fbm = (x, y) => (ruido(x, y) + ruido(x * 2.03 + 11, y * 2.03) * 0.5 + ruido(x * 4.1, y * 4.1 + 7) * 0.25 + ruido(x * 8.2 + 3, y * 8.2) * 0.125) / 1.875;
+export { ruido } from './ruido.js';
 
 /** 0 = floresta, 1 = neve. */
 export const neveEm = (x, z) => 1 - suave(-150, -98, z + 34 * (ruido(x * 0.012 + 5, z * 0.012) - 0.5) * 2);
@@ -38,14 +29,14 @@ export const ESTRADAS = [
   [[0, 0], [0, -26]], [[0, 0], [-15.5, -11]], [[0, 0], [16.5, -12.5]], [[0, 0], [-20.5, 0.5]],
   Array.from({ length: 13 }, (_, i) => { const a = ((2 + i * 14.6) * Math.PI) / 180; return [26.5 * Math.cos(a), 26.5 * Math.sin(a)]; }),
 ];
+const TRECHOS = new Float64Array(ESTRADAS.flatMap((e) => e.slice(1).flatMap(([bx, bz], i) => { const [ax, az] = e[i], dx = bx - ax, dz = bz - az; return [ax, az, dx, dz, 1 / (dx * dx + dz * dz)]; })));
 export function distEstrada(x, z) {
-  let menor = 1e9;
-  for (const e of ESTRADAS) for (let i = 0; i < e.length - 1; i++) {
-    const [ax, az] = e[i], dx = e[i + 1][0] - ax, dz = e[i + 1][1] - az;
-    const t = Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz)));
-    menor = Math.min(menor, Math.hypot(x - ax - dx * t, z - az - dz * t));
+  let menor = 1e12;
+  for (let i = 0; i < TRECHOS.length; i += 5) {
+    const px = x - TRECHOS[i], pz = z - TRECHOS[i + 1], dx = TRECHOS[i + 2], dz = TRECHOS[i + 3]; let t = (px * dx + pz * dz) * TRECHOS[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t;
+    const a = px - dx * t, b = pz - dz * t, d = a * a + b * b; if (d < menor) menor = d;
   }
-  return menor + (ruido(x * 0.3, z * 0.3) - 0.5) * 1.2;
+  return Math.sqrt(menor) + (ruido(x * 0.3, z * 0.3) - 0.5) * 1.2;
 }
 
 const BR = LUGARES.find((l) => l.id === 'brasa');
@@ -59,10 +50,29 @@ export function lavaEm(x, z) {
 /** Terra queimada em volta da cratera. */
 export const cinzaEm = (x, z) => 1 - suave(52, 84, Math.hypot(x - BR.x, z - BR.z) + (ruido(x * 0.05, z * 0.05) - 0.5) * 22);
 
+/** O jeito do relevo de cada regiao. Recebe a altura comum e devolve a do lugar. */
+const RELEVO = {
+  dunas(h, x, z) { const v = (x * 0.82 + z * 0.57) * 0.021 + (ruido(x * 0.012, z * 0.012 + 4) - 0.5) * 2.2, f = v - Math.floor(v); return h * 0.5 + 2 + (f < 0.76 ? f / 0.76 : (1 - f) / 0.24) ** 1.3 * (2 + ruido(x * 0.02, z * 0.02) * 2.6); },
+  geleira(h) { const s = h / 2.6, i = Math.floor(s); return 2.6 * (i + suave(0.5, 1, s - i)) + 0.4; },
+  pico(h, x, z) { const c = 1 - Math.abs(ruido(x * 0.03 + 9, z * 0.03) * 2 - 1); return h + c * c * 5; },
+  penitentes: (h) => h * 0.6 + 1, negro: (h) => h * 0.45 + 1, cerrado: (h) => h * 0.6 + 1.2, araucaria: (h) => h * 1.2,
+  gigantes(h, x, z) { return h * 0.8 + 1 + fbm(x * 0.06, z * 0.06 + 30) * 2.4; }, tropical(h, x, z) { return h * 0.9 + 0.8 + ruido(x * 0.07, z * 0.07) * 1.8; }, outono: (h) => h * 1.15,
+};
+/** Pontos da historia que nao podem ficar embaixo d'agua. */
+const SECOS = [[150, 262], [96, 268], [100, 214], [142, 236]], ILHA = [228, -292];
+function aguados(h, x, z) {
+  let d = Math.hypot(x - BREJO.x, z - BREJO.z) + (ruido(x * 0.05, z * 0.05 + 3) - 0.5) * 22, t = 1 - suave(BREJO.raio * 0.62, BREJO.raio + 24, d);
+  if (t > 0) { let poca = suave(0.5, 0.62, fbm(x * 0.05 + 20, z * 0.05)); for (const [a, b] of SECOS) poca *= suave(5, 11, Math.hypot(x - a, z - b)); h += (AGUA + 0.62 + (ruido(x * 0.09, z * 0.09) - 0.4) * 0.5 - poca * 1.15 - h) * t; }
+  d = Math.hypot(x - BAIA.x, z - BAIA.z) + (ruido(x * 0.045, z * 0.045) - 0.5) * 26; t = 1 - suave(BAIA.raio * 0.82, BAIA.raio + 20, d);
+  if (t > 0) { const [c, q] = placas(x / 15, z / 15), tem = q < 0.3 + 0.5 * suave(BAIA.raio * 0.25, BAIA.raio * 0.95, d), raso = suave(BAIA.raio * 0.28, BAIA.raio * 0.74, d), fundo = AGUA - 5 + 4.15 * raso; h += (fundo + (AGUA + 0.4 + q * 0.7 - fundo) * (tem ? suave(0.09, 0.26, c) : 0) - h) * t; const i = 1 - suave(9, 15, Math.hypot(x - ILHA[0], z - ILHA[1])); if (i > 0) h += (AGUA + 0.9 - h) * i; }
+  return h;
+}
 const BASE = { goblins: 1, ruinas: 2.5, bosque: 0.5, geleira: 5, brasa: 3, dragao: 15 };
 function calcular(x, z) {
   const neve = neveEm(x, z);
   let h = ((fbm(x * 0.011, z * 0.011) - 0.5) * 24 + (fbm(x * 0.045 + 40, z * 0.045) - 0.5) * 4) * (1 + neve * 0.55) + neve * 4;
+  const g = regiaoEm(x, z, neve), ra = RELEVO[g.a], rb = RELEVO[g.b], firme = ra || rb ? suave(0, 0.5, Math.abs(neve - 0.5)) * suave(2, 12, distEstrada(x, z)) : 0;
+  if (firme > 0) { const k = g.k; h += ((ra ? ra(h, x, z) : h) * k + (rb ? rb(h, x, z) : h) * (1 - k) - h) * firme; }
   for (const l of LUGARES) if (l.raio) {
     const f = suave(l.raio + 3, l.raio + (l.id === 'dragao' ? 75 : 38), Math.hypot(x - l.x, z - l.z));
     h = BASE[l.id] + (h - BASE[l.id]) * f;
@@ -71,7 +81,8 @@ function calcular(x, z) {
   h = 1 + (h - 1) * suave(ARENA.raio + 2, ARENA.raio + 24, Math.hypot(x - ARENA.x, z - ARENA.z));
   const lago = Math.hypot(x - LAGO.x, z - LAGO.z) + (ruido(x * 0.06, z * 0.06) - 0.5) * 16;
   h = -5 + (h + 5) * suave(LAGO.raio * 0.5, LAGO.raio + 14, lago);
-  if (lago > LAGO.raio + 14) h = Math.max(h, AGUA + 0.6);  // agua so no lago
+  if (lago > LAGO.raio + 14) h = Math.max(h, AGUA + 0.6);  // agua so no lago, no brejo e na baia
+  h = aguados(h, x, z);
   const borda = Math.max(Math.abs(x), Math.abs(z)) + (ruido(x * 0.03, z * 0.03) - 0.5) * 30;
   h -= lavaEm(x, z) * 0.75;
   return h + suave(372, 425, borda) * 48 * (0.6 + 0.8 * ruido(x * 0.02, z * 0.02 + 9));
@@ -188,26 +199,37 @@ const livre = (x, z, folga) => Math.hypot(x, z) > VILA.raio - 2 + folga && Math.
 const CLAREIRAS = [...MARCOS.filter((m) => m.limpa).map((m) => ({ x: m.x, z: m.z, r: m.limpa })), ...Object.values(PESSOAS).filter((q) => q.x !== undefined).map((q) => ({ x: q.x, z: q.z, r: 4 }))];
 const naClareira = (x, z, folga = 0) => CLAREIRAS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + folga);
 
+/** Barreiras de uma peca, no lugar, giro e tamanho dela. */
+function barrar(n) {
+  const l = SOLIDOS[n.peca], s = Math.sin(n.rot), k = Math.cos(n.rot);
+  if (l) for (const [x, z, r] of l) registrar({ x: n.x + (x * k + z * s) * n.esc, z: n.z + (z * k - x * s) * n.esc, raio: r * n.esc }); else if (n.raio) registrar({ x: n.x, z: n.z, raio: n.raio * n.esc });
+}
+const raioDe = (peca) => RAIO[peca] ?? (peca.startsWith('arvore') ? 0.3 : 0), escolher = (l, v) => { let t = 0; for (const q of l) t += q[1]; v *= t; for (const q of l) if ((v -= q[1]) <= 0) return q; return l[l.length - 1]; };
+/** Mundo afora: [arvore ou pedra, lugar, giro, tamanho]. `alto` e `tomba` deixam cada uma um pouco diferente. */
 export const NATUREZA = [];
 {
-  const rng = semente(20261225);
+  for (const u of UNICOS) { const n = { peca: u.peca, x: u.x, z: u.z, y: altura(u.x, u.z) - 0.12 * u.esc, rot: u.r || 0, esc: u.esc, raio: raioDe(u.peca), unico: true }; NATUREZA.push(n); CLAREIRAS.push({ x: u.x, z: u.z, r: 2.5 + 2.4 * u.esc }); }
+  const rng = semente(20261225), PEDRAS = { sombria: 'rocha_musgo2', tropical: 'rocha_musgo', gigantes: 'rocha_musgo2', pinheiral: 'rocha_musgo', bambu: 'rocha_musgo', cerrado: 'rocha_placas', araucaria: 'rocha_alta', negro: 'rocha_negra_neve', pico: 'rocha_negra_neve', geleira: 'bloco_gelo', baia: 'bloco_gelo' };
   for (let gz = -404; gz < 404; gz += 6.4) for (let gx = -404; gx < 404; gx += 6.4) {
-    const x = gx + rng() * 6, z = gz + rng() * 6, q = rng(), e = rng(), rot = rng() * 6.283, tipo = rng();
-    const mata = fbm(x * 0.02 + 70, z * 0.02), neve = neveEm(x, z), y = altura(x, z);
-    const escuro = 1 - suave(60, 120, Math.hypot(x - 48, z - 236));
+    const x = gx + rng() * 6, z = gz + rng() * 6, q = rng(), e = rng(), rot = rng() * 6.283, tipo = rng(), quem = rng(), jeito = rng();
+    const mata = fbm(x * 0.02 + 70, z * 0.02), neve = neveEm(x, z), y = altura(x, z), nevoso = neve > 0.45;
     if (y < AGUA + 0.5 || !livre(x, z, 0) || distEstrada(x, z) < 3.4 || naClareira(x, z)) continue;
-    const dens = neve > 0.5 ? 0.12 + mata * 0.34 : 0.1 + mata * 0.62 + escuro * 0.25;
+    const g = regiaoEm(x, z, nevoso ? 1 : 0), id = quem < g.k ? g.a : g.b, R = REGIOES[id], dens = R.dens[0] + mata * R.dens[1], alto = 0.88 + jeito * 0.26, tomba = (tipo * 7 % 1 - 0.5) * 0.09;
     const cinza = cinzaEm(x, z);
-    if (cinza > 0.35) { if (q < 0.17 && lavaEm(x, z) < 0.05) NATUREZA.push({ peca: tipo < 0.5 ? 'arvore_seca' : 'rocha_vulcao', x, z, y: y - 0.12, rot, esc: 0.8 + e * 0.8, raio: tipo < 0.5 ? 0.25 : 0.7 }); continue; }
-    if (q > dens) { if (q > 0.955) NATUREZA.push({ peca: neve > 0.5 ? 'rocha_neve' : `rocha_${1 + Math.floor(tipo * 3)}`, x, z, y: y - 0.1, rot, esc: 0.6 + e * 1.3, raio: 0.75 }); continue; }
-    let peca;
-    if (neve > 0.45) peca = tipo < 0.9 ? 'arvore_pinheiro_neve' : 'cristal_gelo';
-    else if (escuro > 0.4 && tipo < 0.7) peca = 'arvore_sombria';
-    else peca = tipo < 0.34 ? 'arvore_carvalho' : tipo < 0.7 ? 'arvore_pinheiro' : tipo < 0.84 ? 'arvore_betula' : tipo < 0.95 ? 'arbusto' : 'toco';
-    const arv = peca.startsWith('arvore');
-    NATUREZA.push({ peca, x, z, y: y - 0.12, rot, esc: arv ? 0.95 + e * 0.75 : 0.8 + e * 0.5, raio: peca === 'arbusto' ? 0 : arv ? 0.3 : 0.4 });
+    if (cinza > 0.35) { if (q < 0.17 && lavaEm(x, z) < 0.05) NATUREZA.push({ peca: tipo < 0.5 ? 'arvore_seca' : 'rocha_vulcao', x, z, y: y - 0.12, rot, esc: 0.8 + e * 0.8, raio: tipo < 0.5 ? 0.25 : 0.7, alto, tomba }); continue; }
+    if (q > dens) { if (q > 0.968) { const peca = PEDRAS[id] || (nevoso ? 'rocha_neve' : `rocha_${1 + Math.floor(tipo * 3)}`); NATUREZA.push({ peca, x, z, y: y - 0.1, rot, esc: 0.6 + e * 1.1, raio: raioDe(peca), alto, tomba }); } continue; }
+    const [peca, , menor, maior] = escolher(R.arv, tipo), raio = raioDe(peca), reto = R.alinhado !== undefined;
+    if (raio > 1.2 && distEstrada(x, z) < 3.4 + raio * 1.6) continue;
+    NATUREZA.push({ peca, x, z, y: y - 0.12, rot: reto ? 0.6 + (rot / 6.283 - 0.5) * R.alinhado : rot, esc: menor + e * e * (maior - menor), raio, alto, tomba: raio > 1 ? 0 : tomba });
   }
-  for (const n of NATUREZA) if (n.raio) registrar({ x: n.x, z: n.z, raio: n.raio * n.esc });
+  { // icebergs: os grandes no meio da baia, com espaco para nadar o olhar entre eles
+    const postos = [], tipos = ['iceberg_pico', 'iceberg_mesa', 'iceberg_arco', 'iceberg_liso', 'iceberg_pico', 'iceberg_mesa'];
+    for (let i = 0; i < 900 && postos.length < 34; i++) {
+      const a = rng() * 6.283, d = BAIA.raio * Math.sqrt(rng()) * 0.92, x = BAIA.x + Math.cos(a) * d, z = BAIA.z + Math.sin(a) * d, grande = postos.length < 13, e = rng(), folga = grande ? 19 : 8; if (altura(x, z) > AGUA - (grande ? 2 : 0.6) || postos.some((p) => Math.hypot(p[0] - x, p[1] - z) < Math.max(folga, p[2]))) continue;
+      const peca = grande ? tipos[postos.length % 6] : 'floco', esc = grande ? 0.65 + e * 0.75 : 0.9 + e * 1.3; postos.push([x, z, folga]); NATUREZA.push({ peca, x, z, y: AGUA - (grande ? 0.3 : 0.05), rot: rng() * 6.283, esc, raio: raioDe(peca), alto: grande ? 0.85 + rng() * 0.4 : 1, boia: true });
+    }
+  }
+  NATUREZA.forEach(barrar);
 }
 /** So para ficar bonito: nada aqui muda regra nem precisa ser igual entre versoes. */
 export const ENFEITES = [];
@@ -225,10 +247,11 @@ export const ENFEITES = [];
   por('varal', 0, -14); por('varal', 0.5, 20, 0, 0.92);
   for (const [n, x, z, l] of [['loja_mercador', 2.6, 0.5, ['caixotes', 'barril']], ['loja_ferreiro', 2.7, 0.4, ['lenha', 'barril']], ['loja_alquimia', 2.6, 0.4, ['barril', 'vaso']]]) { const c = CONSTRUCOES.find((q) => q.peca === n); por(l[0], ...junto(c, x, z), c.r, 1, 0.55); por(l[1], ...junto(c, -x, z), c.r + 1, 1, 0.34); }
   for (let gz = -404; gz < 404; gz += 5.2) for (let gx = -404; gx < 404; gx += 5.2) { // mata baixa e beira do lago
-    const x = gx + rng() * 5, z = gz + rng() * 5, q = rng(), e = rng(), rot = rng() * 6.283, y = altura(x, z), dl = Math.hypot(x - LAGO.x, z - LAGO.z);
-    if (dl < LAGO.raio + 26 && y < AGUA + 0.5) { if (y < AGUA - 0.35 && y > AGUA - 1.7 && q < 0.42) ENFEITES.push({ peca: 'nenufar', x, z, y: AGUA + 0.015, rot, esc: 0.8 + e * 0.8 }); else if (y > AGUA - 0.55 && q > 0.35) ENFEITES.push({ peca: 'junco', x, z, y: y - 0.05, rot, esc: 0.8 + e * 0.6 }); continue; }
-    if (y < AGUA + 0.9 || neveEm(x, z) > 0.35 || cinzaEm(x, z) > 0.25 || !livre(x, z, 0) || distEstrada(x, z) < 2.6 || naClareira(x, z)) continue;
-    const mata = fbm(x * 0.02 + 70, z * 0.02); if (q < mata * 0.5) ENFEITES.push({ peca: 'samambaia', x, z, y: y - 0.03, rot, esc: 0.8 + e * 0.9 }); else if (q > 0.988) ENFEITES.push({ peca: 'cogumelao', x, z, y: y - 0.04, rot, esc: 0.7 + e }); else if (q > 0.978 && mata > 0.4) ENFEITES.push({ peca: 'tronco_caido', x, z, y: y - 0.06, rot, esc: 0.9 + e * 0.4 });
+    const x = gx + rng() * 5, z = gz + rng() * 5, q = rng(), e = rng(), rot = rng() * 6.283, y = altura(x, z), dl = Math.hypot(x - LAGO.x, z - LAGO.z), db = Math.hypot(x - BREJO.x, z - BREJO.z) < BREJO.raio + 26;
+    if ((dl < LAGO.raio + 26 || db) && y < AGUA + 0.5) { if (y < AGUA - 0.35 && y > AGUA - 1.7 && q < 0.42) ENFEITES.push({ peca: db && q < 0.2 ? 'vitoria_regia' : 'nenufar', x, z, y: AGUA + 0.015, rot, esc: 0.8 + e * 0.8 }); else if (y > AGUA - 0.55 && q > 0.35) ENFEITES.push({ peca: 'junco', x, z, y: y - 0.05, rot, esc: 0.8 + e * 0.6 }); continue; }
+    if (y < AGUA + 0.4 || cinzaEm(x, z) > 0.25 || !livre(x, z, 0) || distEstrada(x, z) < 2.6 || naClareira(x, z)) continue;
+    const g = regiaoEm(x, z, neveEm(x, z)), [quanto, pecas] = REGIOES[e < g.k ? g.a : g.b].sub; if (q > quanto * (0.45 + fbm(x * 0.045 + 20, z * 0.045 + 9))) continue;
+    const [peca, , menor, maior] = escolher(pecas, q / quanto * 7.3 % 1); ENFEITES.push({ peca, x, z, y: y - 0.05, rot, esc: menor + e * (maior - menor), miudo: true });
   }
 }
 export const COLHEITA = [];
@@ -279,5 +302,5 @@ export function nomeDoLugar(x, z) {
   if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda';
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 14) return 'Lago Sereno';
   if (cinzaEm(x, z) > 0.4) return 'Terra Queimada';
-  return neveEm(x, z) > 0.5 ? 'Terras Geladas' : Math.hypot(x - 48, z - 236) < 95 ? 'Mata Fechada' : 'Floresta';
+  return REGIOES[regiaoEm(x, z, neveEm(x, z)).a].nome;
 }

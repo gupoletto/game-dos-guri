@@ -1,0 +1,142 @@
+// As regioes do mapa: cada uma tem chao, arvores, plantas, pedras e clima so dela, para nenhum canto parecer com outro.
+// So dados e contas: nao usa three.js. Quem planta e terreno.js; quem pinta e mundo.js.
+import { LAGO } from './dados.js';
+import { ruido, suave } from './ruido.js';
+
+/** Baia congelada: agua funda com placas de gelo e icebergs. */
+export const BAIA = { x: 302, z: -306, raio: 84 };
+/** Brejo: terreno baixo cheio de pocas. */
+export const BREJO = { x: 150, z: 236, raio: 62 };
+/** Superficies de agua do mapa: todas na mesma altura. */
+export const AGUAS = [{ ...LAGO, folga: 24, tipo: 'lago' }, { ...BAIA, folga: 26, tipo: 'gelo' }, { ...BREJO, folga: 12, tipo: 'brejo' }];
+
+// Ordem das camadas de chao que o desenho entende (public/texturas/chao*.webp, quadros 8 a 15).
+export const SOLOS = ['outono', 'musgo', 'folhedo', 'lama', 'seixos', 'gelo', 'vento', 'campo'];
+
+// solo: quanto de cada camada. cor: dois tons que se misturam. capim: quanto, altura e cor. flores: quais (indice em FLORES) e quanto.
+// dens: minimo + quanto cresce onde a mata e fechada. sub: mata baixa que nao barra ninguem [quanto, pecas]. arv: [peca, peso, menor, maior]. chao: miudezas perto do heroi [tipo, peso, cor].
+// ar: cor do horizonte, quanto tinge, bruma. solta: folhas e petalas no vento.
+export const REGIOES = {
+  campo: { nome: 'Campos da Vila', solo: { campo: 0.5 }, cor: ['#789c4b', '#5c8a40'], capim: [1, 1], flores: [0, 1, 2, 3], florido: 0.8, dens: [0.1, 0.5], musgo: 0.1,
+    sub: [0.2, [['arbusto', 2, 0.45, 0.8], ['arbusto_baga', 1, 0.4, 0.7], ['samambaia', 1, 0.6, 1], ['arbusto_flor', 1, 0.4, 0.7]]],
+    arv: [['arvore_carvalho', 3, 0.95, 1.6], ['arvore_carvalho2', 3, 0.9, 1.6], ['arvore_carvalho3', 2.2, 0.9, 1.5], ['arvore_betula', 0.8, 0.95, 1.5], ['arbusto', 1.6, 0.8, 1.3], ['arbusto_baga', 1.2, 0.8, 1.3], ['toco', 0.5, 0.8, 1.2], ['rocha_1', 0.4, 0.6, 1.4]],
+    chao: [['planta', 1, '#6f9c45'], ['seixo', 0.5, '#9a968c'], ['trevo', 1.4, '#5f9a3e']], solta: ['#9cb84a', '#d9a53a', '#c9742e', '#f3b6cf', '#7fa83e'] },
+  outono: { nome: 'Bosque de Outono', solo: { outono: 0.95 }, cor: ['#b58548', '#94603a'], petalas: ['#d3a04a', '#a8553a'], espalha: 0.3, capim: [0.35, 0.95, '#c99b46'], flores: [3], florido: 0.15, dens: [0.22, 0.74], musgo: 0.15,
+    sub: [0.4, [['arbusto_ocre', 5, 0.4, 0.85], ['samambaia', 1, 0.7, 1.1], ['cogumelao', 0.5, 0.5, 1], ['tronco_caido', 0.5, 0.8, 1.2]]],
+    arv: [['arvore_outono', 4, 0.95, 1.75], ['arvore_outono2', 3.2, 0.95, 1.7], ['arvore_ouro', 3, 1, 1.7], ['arbusto_ocre', 1.8, 0.8, 1.4], ['toco', 0.5, 0.8, 1.3], ['rocha_placas', 0.3, 0.7, 1.3]],
+    chao: [['folhas', 6, '#d9772a'], ['folhas', 3, '#b8402a'], ['folhas', 3, '#e5b43a'], ['galho', 0.8, '#6a4a34'], ['cogu', 0.5, '#d98a3a']], solta: ['#e07b28', '#c23f26', '#e8b838', '#b5642a', '#d9902e'], muitas: 1.6, ar: ['#ffd9a0', 0.28, 0.1] },
+  pinheiral: { nome: 'Pinheiral', solo: { musgo: 0.35, outono: 0.55 }, cor: ['#7a6440', '#5d6a3c'], capim: [0.3, 0.8, '#7f9a4c'], flores: [1], florido: 0.1, dens: [0.3, 0.74], musgo: 0.5,
+    sub: [0.42, [['samambaia', 5, 0.7, 1.3], ['arbusto', 1, 0.4, 0.7], ['cogumelao', 0.8, 0.6, 1.3], ['tronco_caido', 0.9, 0.9, 1.3]]],
+    arv: [['arvore_pinheiro', 3, 0.95, 1.7], ['arvore_pinheiro2', 3.4, 0.95, 1.7], ['arvore_pinheiro3', 2, 0.9, 1.6], ['toco', 0.6, 0.8, 1.3], ['tronco_musgo', 0.4, 0.8, 1.2], ['rocha_musgo', 0.5, 0.7, 1.4]],
+    chao: [['cogu', 1, '#c9503a'], ['galho', 2, '#6a4c38'], ['planta', 0.8, '#5d8a40'], ['pinha', 1.2, '#6b4a30']], ar: ['#cfe4dc', 0.12, 0.1] },
+  araucaria: { nome: 'Mata das Araucárias', solo: { campo: 0.4, musgo: 0.45 }, cor: ['#8a944b', '#6f7f3f'], capim: [0.75, 1.15, '#a7ad5a'], flores: [1, 3], florido: 0.3, dens: [0.1, 0.36], musgo: 0.35,
+    sub: [0.3, [['planta_pampa', 2.4, 0.5, 0.9], ['samambaia', 3, 0.7, 1.2], ['arbusto', 1.4, 0.4, 0.8]]],
+    arv: [['arvore_araucaria', 4, 0.95, 1.45], ['arvore_araucaria2', 2, 0.9, 1.4], ['arvore_carvalho3', 0.6, 0.8, 1.2], ['planta_pampa', 2.4, 0.8, 1.3], ['arbusto', 0.8, 0.8, 1.2], ['rocha_alta', 0.35, 0.6, 1.2]],
+    chao: [['pinha', 2, '#7a4a2c'], ['galho', 1.4, '#6d5240'], ['planta', 0.8, '#7c9a48'], ['seco', 0.8, '#c9b36a']], ar: ['#e6ecd8', 0.1, 0.14] },
+  ipe: { nome: 'Vale dos Ipês', solo: { campo: 0.75 }, cor: ['#86a550', '#7a9a48'], capim: [0.85, 0.85], flores: [0, 2, 1], florido: 1.6, dens: [0.16, 0.52], musgo: 0.1, petalas: ['#f2c52a', '#ec86b6'], espalha: 0.14,
+    sub: [0.3, [['arbusto_flor', 4, 0.4, 0.85], ['arbusto', 1, 0.4, 0.7], ['samambaia', 0.6, 0.6, 1]]],
+    arv: [['arvore_ipe', 3.2, 0.95, 1.6], ['arvore_ipe_rosa', 3, 0.95, 1.6], ['arvore_ipe_roxo', 2, 0.95, 1.6], ['arbusto_flor', 2, 0.8, 1.4], ['arvore_carvalho2', 0.5, 0.8, 1.2]],
+    chao: [['folhas', 4, '#f4c824'], ['folhas', 4, '#f08aba'], ['folhas', 1.6, '#b983e0'], ['trevo', 1, '#6aa244'], ['planta', 0.6, '#78a84a']], solta: ['#f7cf2e', '#f394c0', '#f7cf2e', '#c08ee8', '#ffd9ea'], muitas: 1.6, ar: ['#ffe3ec', 0.16, 0.05] },
+  bambu: { nome: 'Bambuzal Cochichante', solo: { folhedo: 0.85 }, cor: ['#a39a56', '#7f8a44'], espalha: 0.12, capim: [0.15, 0.7, '#a5b25a'], flores: [1], florido: 0.05, dens: [0.46, 0.7], musgo: 0.35,
+    sub: [0.36, [['samambaia', 4, 0.7, 1.3], ['planta_folhona', 1.4, 0.5, 0.9], ['tronco_caido', 0.3, 0.8, 1.2]]],
+    arv: [['bambu', 5, 0.9, 1.4], ['bambu2', 4, 0.9, 1.5], ['samambaia_arvore', 0.5, 0.7, 1.1], ['rocha_musgo2', 0.6, 0.7, 1.3], ['planta_folhona', 0.8, 0.8, 1.3]],
+    chao: [['folhas', 5, '#c6bd62'], ['folhas', 2, '#94a84c'], ['planta', 1, '#6c9440'], ['seixo', 0.6, '#8b8c80']], solta: ['#b9c45e', '#9fb24c', '#d3c86c'], ar: ['#dcefc0', 0.2, 0.16] },
+  brejo: { nome: 'Brejo da Neblina', solo: { lama: 0.95 }, cor: ['#5e563a', '#4d5a34'], capim: [0.55, 1.35, '#8a9444'], flores: [1], florido: 0.1, dens: [0.1, 0.34], musgo: 0.7,
+    sub: [0.55, [['samambaia', 3, 0.8, 1.4], ['planta_taboa', 3.4, 0.6, 1.1], ['junco', 3, 0.8, 1.4], ['cogumelao', 0.5, 0.6, 1.2], ['tronco_caido', 0.6, 0.9, 1.3]]],
+    arv: [['arvore_salgueiro', 3.4, 0.95, 1.6], ['arvore_mangue', 2.6, 0.9, 1.5], ['planta_taboa', 3, 0.8, 1.3], ['tronco_musgo', 0.8, 0.8, 1.3], ['samambaia_arvore', 0.5, 0.7, 1.1]],
+    chao: [['planta', 2.4, '#5c7f3c'], ['cogu', 0.8, '#b98a5a'], ['galho', 1.6, '#4f4030'], ['seixo', 0.6, '#6f6c60']], solta: ['#8a9a4a', '#6d7f3c'], ar: ['#b9c9a8', 0.42, 0.5] },
+  sombria: { nome: 'Mata Fechada', solo: { musgo: 0.55, folhedo: 0.6 }, cor: ['#4d6334', '#3e4a28'], capim: [0.4, 0.85, '#4d7a3a'], flores: [2], florido: 0.12, dens: [0.34, 0.6], musgo: 0.95,
+    sub: [0.62, [['samambaia', 6, 0.8, 1.7], ['cogumelao', 1, 0.7, 1.6], ['tronco_caido', 0.9, 0.9, 1.4], ['planta_folhona', 1, 0.6, 1], ['arbusto', 1, 0.5, 0.9]]],
+    arv: [['arvore_sombria', 4, 0.95, 1.7], ['arvore_sombria2', 3.6, 0.95, 1.6], ['cogumelo_gigante', 1.1, 0.7, 1.5], ['arvore_mangue', 0.6, 0.9, 1.3], ['tronco_musgo', 0.7, 0.8, 1.3], ['rocha_musgo2', 0.5, 0.8, 1.4]],
+    chao: [['cogu', 2.4, '#8f6ad0'], ['folhas', 2, '#5c5a34'], ['planta', 2, '#3f7040'], ['galho', 1.4, '#46382c']], solta: ['#5c7a3c', '#6f6a38'], poros: 1, ar: ['#5f8078', 0.5, 0.34] },
+  tropical: { nome: 'Mata Molhada', solo: { musgo: 0.7 }, cor: ['#55903a', '#437a34'], capim: [0.85, 1.2, '#57a03e'], flores: [0, 2, 3], florido: 0.5, dens: [0.36, 0.68], musgo: 0.75,
+    sub: [0.7, [['samambaia', 3, 0.8, 1.6], ['planta_folhona', 4, 0.6, 1.3], ['planta_coracao', 2.2, 0.6, 1.2], ['arbusto_flor', 1, 0.5, 0.9]]],
+    arv: [['arvore_tropical', 2.6, 0.9, 1.5], ['bananeira', 2.6, 0.9, 1.5], ['palmeira2', 2, 0.9, 1.4], ['samambaia_arvore', 2, 0.9, 1.5], ['planta_folhona', 2, 0.9, 1.7], ['planta_coracao', 1.4, 0.9, 1.6], ['rocha_musgo', 0.4, 0.7, 1.4]],
+    chao: [['planta', 4, '#3f8a38'], ['trevo', 1.6, '#4f9a3c'], ['folhas', 1, '#8a6a34'], ['cogu', 0.5, '#e0a03a']], solta: ['#5f9a3c', '#8fb84a'], ar: ['#cdeccb', 0.2, 0.24] },
+  cerrado: { nome: 'Cerrado Dourado', solo: { campo: 0.6 }, cor: ['#cfae5c', '#c08a48'], capim: [1.25, 1.5, '#dcbc66'], flores: [3, 1], florido: 0.22, dens: [0.08, 0.3], musgo: 0,
+    sub: [0.3, [['arbusto_seco', 4, 0.4, 0.9], ['planta_pampa', 1.6, 0.5, 0.9], ['arbusto_ocre', 0.6, 0.35, 0.6]]],
+    arv: [['arvore_cerrado', 3.2, 0.95, 1.7], ['arvore_cerrado2', 2.4, 0.95, 1.6], ['mandacaru', 1.1, 0.8, 1.4], ['cupinzeiro', 1.3, 0.8, 1.6], ['arbusto_seco', 1.8, 0.8, 1.4], ['buriti', 0.7, 0.9, 1.4], ['rocha_placas', 0.4, 0.8, 1.5]],
+    chao: [['seco', 5, '#dcbf72'], ['seixo', 1.4, '#b5764a'], ['galho', 0.7, '#7a5a3e']], solta: ['#d9b85c', '#c98f42'], ar: ['#ffe2a8', 0.26, 0.05] },
+  gigantes: { nome: 'Floresta dos Gigantes', solo: { musgo: 0.95 }, cor: ['#587f3e', '#66703a'], capim: [0.5, 0.95, '#6f9c46'], flores: [1, 2], florido: 0.2, dens: [0.12, 0.26], musgo: 0.9,
+    sub: [0.6, [['samambaia', 6, 0.9, 2], ['planta_folhona', 1.4, 0.7, 1.4], ['cogumelao', 0.9, 0.8, 1.9], ['tronco_caido', 0.8, 1, 1.6], ['arbusto', 1, 0.5, 1]]],
+    arv: [['arvore_gigante', 1.5, 0.95, 1.45], ['arvore_gigante2', 1.7, 0.9, 1.4], ['samambaia_arvore', 2.6, 0.8, 1.4], ['cogumelo_gigante2', 0.7, 0.7, 1.4], ['tronco_musgo', 1, 1, 1.7], ['rocha_musgo2', 0.9, 0.9, 1.9], ['planta_folhona', 1.4, 0.9, 1.5]],
+    chao: [['planta', 3, '#4d8a3c'], ['cogu', 1, '#d9503a'], ['galho', 1.2, '#5f4636'], ['folhas', 1.4, '#7f7a3c']], solta: ['#7fa83e', '#a59a44'], poros: 0.5, ar: ['#d9ecc4', 0.24, 0.2] },
+  praia: { nome: 'Lago Sereno', solo: {}, cor: ['#7da04e', '#6a9448'], capim: [0.8, 1], flores: [1, 3], florido: 0.4, dens: [0.05, 0.16], musgo: 0.1,
+    sub: [0.22, [['arbusto_flor', 1, 0.4, 0.7], ['planta_pampa', 1.4, 0.5, 0.9], ['samambaia', 1, 0.6, 1]]],
+    arv: [['palmeira', 4, 0.9, 1.45], ['palmeira2', 1.6, 0.9, 1.3], ['arbusto_flor', 1, 0.8, 1.2], ['planta_pampa', 1, 0.8, 1.2]], chao: [['seixo', 2, '#c9bfa6'], ['planta', 0.6, '#7aa24a']] },
+
+  taiga: { neve: true, nome: 'Taiga Nevada', solo: { vento: 0.2 }, cor: ['#f1f6fb', '#d3e3ef'], dens: [0.18, 0.56],
+    sub: [0.26, [['arbusto_neve', 3, 0.4, 0.8], ['monte_neve', 2, 0.35, 0.8], ['tronco_caido', 0.6, 0.9, 1.3], ['arvore_pinheirinho_neve', 1, 0.35, 0.6]]],
+    arv: [['arvore_pinheiro_neve', 3, 0.95, 1.7], ['arvore_pinheiro_neve2', 3.4, 0.95, 1.7], ['arvore_pinheiro_neve3', 2, 0.9, 1.6], ['arvore_pinheirinho_neve', 1.6, 0.9, 1.6], ['arbusto_neve', 1.2, 0.8, 1.4], ['tronco_musgo', 0.3, 0.8, 1.2], ['rocha_neve', 0.6, 0.7, 1.6]],
+    chao: [['seco', 3, '#b9a672'], ['galho', 1, '#6a5444'], ['seixo', 0.6, '#8d95a0']] },
+  cristais: { neve: true, nome: 'Floresta de Cristal', solo: { gelo: 0.42, vento: 0.2 }, cor: ['#eeeafc', '#cfd0f2'], dens: [0.14, 0.32], brilho: 1,
+    sub: [0.34, [['cristal_lilas', 3, 0.18, 0.42], ['cristal_torre', 1.4, 0.14, 0.3], ['monte_neve', 1.4, 0.35, 0.8], ['espinho_gelo', 0.6, 0.2, 0.35]]],
+    arv: [['arvore_cristal', 4, 0.95, 1.8], ['cristal_lilas', 2.6, 0.7, 1.6], ['cristal_torre', 1.4, 0.7, 1.4], ['cristal_gelo', 1.2, 0.8, 1.6], ['rocha_negra_neve', 0.6, 0.7, 1.3]],
+    chao: [['caco', 3, '#c4a8f6'], ['caco', 2, '#7fe6da'], ['seixo', 0.5, '#5a5c6c']], ar: ['#dccdf8', 0.42, 0.12] },
+  baia: { neve: true, nome: 'Baía dos Icebergs', solo: { gelo: 1 }, cor: ['#e4f2fc', '#c4e2f4'], dens: [0.03, 0.08], 
+    sub: [0.16, [['bloco_gelo', 2, 0.2, 0.45], ['monte_neve', 1.6, 0.35, 0.8], ['floco', 1, 0.3, 0.6]]],
+    arv: [['bloco_gelo', 3, 0.7, 1.5], ['floco', 2, 0.7, 1.3], ['rocha_neve', 0.8, 0.7, 1.4], ['monte_neve', 1, 0.8, 1.3]], chao: [['caco', 2, '#bfe8fb'], ['seixo', 1, '#8a97a4']], ar: ['#bfe4f8', 0.3, 0.2] },
+  pico: { neve: true, nome: 'Espinhaço Gelado', solo: { gelo: 0.45, vento: 0.5 }, cor: ['#e2ebf8', '#b4c8e6'], dens: [0.06, 0.16],
+    sub: [0.3, [['espinho_gelo', 3, 0.18, 0.4], ['monte_neve', 2, 0.4, 0.9], ['rocha_negra_neve', 1.4, 0.2, 0.4]]],
+    arv: [['espinho_gelo', 3.4, 0.6, 1.4], ['rocha_negra_neve', 2.6, 0.8, 1.9], ['estalagmite', 1.4, 0.8, 1.6], ['cristal_gelo', 1, 1, 2]], chao: [['caco', 2, '#a8d8f6'], ['seixo', 2, '#4a4f5c']], ar: ['#a9b8dc', 0.4, 0.2] },
+  penitentes: { neve: true, nome: 'Campo dos Penitentes', solo: { vento: 0.95 }, cor: ['#f5f8fd', '#dae7f5'], dens: [0.3, 0.45],
+    sub: [0.34, [['penitentes', 3, 0.22, 0.45], ['penitentes2', 3, 0.22, 0.45], ['monte_neve', 1, 0.35, 0.7]]],
+    arv: [['penitentes', 5, 0.7, 1.3], ['penitentes2', 4, 0.7, 1.4], ['rocha_neve', 0.4, 0.7, 1.3]], alinhado: 0.5, chao: [['caco', 1, '#e6f4fc']], ar: ['#e8f0fa', 0.2, 0.05] },
+  geleira: { neve: true, nome: 'Geleira Azul', solo: { gelo: 0.95 }, cor: ['#cfe8f8', '#a4d2ee'], dens: [0.1, 0.24],
+    sub: [0.3, [['bloco_gelo', 2.4, 0.2, 0.5], ['estalagmite', 2, 0.2, 0.42], ['monte_neve', 2, 0.35, 0.9]]],
+    arv: [['serac', 2.6, 0.8, 1.6], ['serac_muro', 1.2, 0.7, 1.2], ['bloco_gelo', 2.6, 0.8, 1.8], ['estalagmite', 2, 0.7, 1.5], ['arvore_congelada', 1.2, 0.9, 1.4]], chao: [['caco', 3, '#8fd2f4'], ['caco', 1.4, '#e4f6fd']], ar: ['#a8dcf6', 0.4, 0.1] },
+  dunas: { neve: true, nome: 'Dunas de Neve', solo: { vento: 1 }, cor: ['#faf8f5', '#e0e8f4'], dens: [0.05, 0.1], ventania: 1,
+    sub: [0.12, [['monte_neve', 3, 0.4, 0.9], ['mesa_gelo', 0.8, 0.25, 0.45], ['arbusto_seco', 1, 0.4, 0.7]]],
+    arv: [['hoodoo_neve', 2, 0.9, 2], ['hoodoo_neve2', 2.2, 0.8, 1.7], ['mesa_gelo', 1.8, 0.8, 1.7], ['arvore_curvada', 2.6, 0.9, 1.6], ['monte_neve', 2, 0.8, 1.6]], alinhado: 0.7, chao: [['seco', 1.4, '#c4b588'], ['caco', 0.5, '#e6f2fa']], ar: ['#f2ece4', 0.3, 0.42] },
+  negro: { neve: true, nome: 'Costa Negra', solo: { seixos: 0.95 }, cor: ['#3d424d', '#565e6a'], dens: [0.12, 0.2], neveNoChao: 0.35,
+    sub: [0.34, [['diamante', 4, 0.2, 0.55], ['rocha_negra', 1.6, 0.2, 0.45], ['monte_neve', 1, 0.35, 0.7]]],
+    arv: [['diamante', 4, 0.7, 1.9], ['coluna_basalto', 2, 0.8, 1.7], ['rocha_negra_neve', 1.6, 0.7, 1.6], ['arvore_congelada', 0.8, 0.9, 1.3], ['rocha_negra', 1.2, 0.6, 1.3]], chao: [['caco', 3, '#9fe6e2'], ['seixo', 3, '#3a3e48']], ar: ['#8d9cb0', 0.34, 0.3] },
+};
+export const IDS = Object.keys(REGIOES);
+
+const MATO = [
+  ['campo', 0, 0], ['campo', -42, 96], ['campo', 62, 44], ['campo', -58, -22], ['campo', 40, 110], ['bambu', -135, 46], ['bambu', -178, 84], ['ipe', -150, 142], ['ipe', -214, 138], ['ipe', -112, 218], ['ipe', -90, 150],
+  ['araucaria', -250, -22], ['araucaria', -330, 40], ['araucaria', -292, -80], ['araucaria', -205, -30], ['araucaria', -340, 130], ['pinheiral', -90, -98], ['pinheiral', 0, -104], ['pinheiral', 92, -100], ['pinheiral', -190, -104], ['pinheiral', 180, -108], ['pinheiral', 330, -104],
+  ['outono', 196, -20], ['outono', 262, -48], ['outono', 336, -30], ['outono', 146, -42], ['outono', 306, 26], ['brejo', 128, 212], ['brejo', 168, 246], ['brejo', 150, 290], ['tropical', -36, 330], ['tropical', 56, 356], ['tropical', -124, 316], ['tropical', 146, 366], ['tropical', -20, 396],
+  ['cerrado', 262, 236], ['cerrado', 338, 196], ['cerrado', 252, 330], ['cerrado', 352, 320], ['cerrado', 366, 76], ['sombria', 48, 236], ['sombria', 6, 212], ['sombria', 40, 284], ['sombria', 74, 200], ['gigantes', -300, 300], ['gigantes', -226, 258], ['gigantes', -350, 212], ['gigantes', -236, 366],
+];
+const GELO = [
+  ['taiga', 0, -150], ['taiga', -104, -158], ['taiga', 84, -166], ['taiga', -56, -206], ['taiga', 236, -164], ['taiga', 340, -160], ['taiga', -190, -140], ['taiga', 24, -216], ['cristais', 168, -250], ['cristais', 196, -206], ['cristais', 140, -216], ['cristais', 186, -330],
+  ['pico', 72, -334], ['pico', 22, -330], ['pico', 122, -330], ['pico', 72, -384], ['penitentes', -44, -316], ['penitentes', -62, -380], ['penitentes', -26, -262], ['geleira', -158, -242], ['geleira', -196, -296], ['geleira', -126, -300], ['geleira', -110, -238], ['geleira', -150, -360],
+  ['dunas', -272, -172], ['dunas', -340, -160], ['dunas', -226, -190], ['negro', -322, -306], ['negro', -262, -344], ['negro', -366, -236], ['negro', -250, -392],
+];
+const _r = { a: 'campo', b: 'campo', k: 1 };
+/** Em que regiao fica um ponto: `a` e a principal, `b` a vizinha e `k` o quanto e da principal (0,5 a 1). O objeto e sempre o mesmo: copie se for guardar. */
+export function regiaoEm(x, z, neve) {
+  const wx = x + (ruido(x * 0.021 + 3, z * 0.021) - 0.5) * 44 + (ruido(x * 0.09, z * 0.09 + 5) - 0.5) * 12, wz = z + (ruido(x * 0.021, z * 0.021 + 60) - 0.5) * 44 + (ruido(x * 0.09 + 8, z * 0.09) - 0.5) * 12;
+  let a = '', b = '', d1 = 1e9, d2 = 1e9;
+  const ve = (id, d) => { if (id === a) { if (d < d1) d1 = d; } else if (d < d1) { d2 = d1; b = a; d1 = d; a = id; } else if (d < d2) { d2 = d; b = id; } };
+  const l = neve > 0.5 ? GELO : MATO; for (let i = 0; i < l.length; i++) { const s = l[i], dx = wx - s[1], dz = wz - s[2]; ve(s[0], dx * dx + dz * dz); }
+  d1 = Math.sqrt(d1); d2 = Math.sqrt(d2);
+  if (neve > 0.5) { const d = Math.hypot(x - BAIA.x, z - BAIA.z) + (ruido(x * 0.05, z * 0.05) - 0.5) * 18; ve('baia', Math.max(0, d1 + (d - BAIA.raio - 24) * 1.5)); } else { const d = Math.hypot(x - LAGO.x, z - LAGO.z) + (ruido(x * 0.06, z * 0.06) - 0.5) * 16; ve('praia', Math.max(0, d1 + (d - LAGO.raio - 24) * 1.5)); }
+  _r.a = a; _r.b = b || a; _r.k = 0.5 + 0.5 * suave(0, 15, d2 - d1); return _r;
+}
+
+/** Peca grande que nao e um pilar so: onde ela barra a passagem [x, z, raio], em metros no tamanho 1. */
+export const SOLIDOS = {
+  raiz_arco: [[-2.6, 0, 0.6], [2.6, 0, 0.6]], arco_gelo: [[-3.8, 0, 1.3], [3.8, 0, 1.3]], iceberg_arco: [[-4.6, 0, 2.2], [4.6, 0, 2.2]],
+  tunel_gelo: [-3.5, -1.75, 0, 1.75, 3.5].flatMap((z) => [[-3.3, z, 1.1], [3.3, z, 1.1]]), tronco_tunel: [-3, -2, -1, 0, 1, 2, 3].flatMap((z) => [[-1.75, z, 0.5], [1.75, z, 0.5]]),
+  cascata_gelo: [-5.4, -3.6, -1.8, 0, 1.8, 3.6, 5.4].map((x) => [x, -0.2, 1.7]), serac_muro: [-4, -2.4, -0.8, 0.8, 2.4, 4].map((x) => [x, 0, 1]), fossil: [[0, 5.8, 1], [0, 2.4, 0.5], [0, 0, 0.5], [0, -2.4, 0.5]], tronco_musgo: [[-1.4, 0, 0.4], [-0.5, 0, 0.4], [0.4, 0, 0.4], [1.3, 0, 0.4]],
+  geodo: [[-1.2, -0.3, 0.8], [1.2, -0.3, 0.8], [0, -1, 1]], iceberg_mesa: [[-4, 0, 3.6], [0, 0, 4.6], [4, 0, 3.6]],
+};
+/** Quanto cada peca barra a passagem quando nao esta em SOLIDOS. Fora da lista: arvore 0,3 e o resto nada. */
+export const RAIO = { arvore_gigante: 1.7, arvore_gigante2: 1.3, arvore_araucaria: 0.4, arvore_mangue: 0.9, arvore_salgueiro: 0.55, arvore_cristal: 0.3, bambu: 0.75, bambu2: 0.5, bananeira: 0.35, palmeira: 0.28, palmeira2: 0.28, buriti: 0.28, samambaia_arvore: 0.25, mandacaru: 0.35, cupinzeiro: 0.7, toco: 0.4, rocha_musgo: 0.85, rocha_musgo2: 1.1, rocha_alta: 0.95, rocha_placas: 1, pedra_equilibrio: 1.6, menir: 0.5, cogumelo_gigante: 0.45, cogumelo_gigante2: 0.4,
+  rocha_neve: 0.75, bloco_gelo: 1.05, serac: 2, estalagmite: 0.85, espinho_gelo: 1.25, diamante: 0.75, coluna_basalto: 1.35, rocha_negra: 0.95, rocha_negra_neve: 1.1, cristal_lilas: 0.65, cristal_torre: 1.1, cristal_gelo: 0.55, penitentes: 1.35, penitentes2: 0, mesa_gelo: 0.75, hoodoo_neve: 0.85, hoodoo_neve2: 0.75, floco: 0.8, iceberg_pico: 3.4, iceberg_liso: 3.6, iglu: 2, buraco_pesca: 0.9, rocha_1: 0.75, rocha_2: 0.75, rocha_3: 0.75, rocha_vulcao: 0.7, arbusto_neve: 0 };
+
+/** Um de cada: o que da para lembrar de cada lugar. */
+export const UNICOS = [
+  // mata
+  { peca: 'arvore_gigante', x: -262, z: 284, esc: 2.1 }, { peca: 'tronco_tunel', x: -238, z: 300, r: 0.7, esc: 1.35 }, { peca: 'raiz_arco', x: -286, z: 262, r: 1.1, esc: 1.5 }, { peca: 'raiz_arco', x: 18, z: 262, r: 0.4, esc: 1.2 },
+  { peca: 'pedra_equilibrio', x: -238, z: -66, r: 0.6, esc: 1.5 }, { peca: 'pedra_equilibrio', x: 320, z: 248, r: 2, esc: 1.25 }, { peca: 'arvore_ipe', x: -168, z: 176, esc: 2.5 }, { peca: 'arvore_salgueiro', x: 142, z: 236, esc: 1.9 }, { peca: 'arvore_outono', x: 240, z: -78, esc: 2.4 },
+  ...Array.from({ length: 9 }, (_, i) => ({ peca: 'menir', x: 292 + Math.cos(i * 0.698) * 8.5, z: -66 + Math.sin(i * 0.698) * 8.5, r: Math.PI / 2 - i * 0.698, esc: 1 + (i % 3) * 0.18 })),
+  ...Array.from({ length: 9 }, (_, i) => ({ peca: i % 2 ? 'cogumelo_gigante' : 'cogumelo_gigante2', x: -22 + Math.cos(i * 0.698) * 6.5, z: 256 + Math.sin(i * 0.698) * 6.5, r: i, esc: 0.7 + (i % 3) * 0.2 })),
+  // gelo
+  { peca: 'cascata_gelo', x: -196, z: -262, r: 0.8, esc: 1.35 }, { peca: 'arco_gelo', x: -128, z: -278, r: 0.5, esc: 1.5 }, { peca: 'tunel_gelo', x: -176, z: -316, r: 0.2, esc: 1.3 }, { peca: 'arco_gelo', x: 214, z: -262, r: 1.3, esc: 1.25 },
+  { peca: 'geodo', x: 190, z: -252, r: 0.4, esc: 1.7 }, { peca: 'geodo', x: 148, z: -232, r: 2.4, esc: 1.2 }, { peca: 'cristal_torre', x: 168, z: -272, esc: 2.4 }, { peca: 'fossil', x: -302, z: -182, r: 1.9, esc: 1.7 }, { peca: 'iglu', x: 224, z: -286, r: -0.9, esc: 1.15 }, { peca: 'iglu', x: 230, z: -298, r: -1.6, esc: 0.95 }, { peca: 'buraco_pesca', x: 231, z: -290, r: 0.6, esc: 1.1 },
+  { peca: 'coluna_basalto', x: -318, z: -282, esc: 2.6 }, { peca: 'coluna_basalto', x: -324, z: -276, esc: 1.9 }, { peca: 'espinho_gelo', x: 40, z: -300, esc: 1.9 }, { peca: 'espinho_gelo', x: 104, z: -372, esc: 2.3 }, { peca: 'mesa_gelo', x: -258, z: -204, esc: 2.4 },
+];

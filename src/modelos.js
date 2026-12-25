@@ -18,7 +18,7 @@ function abrir(o) {
   o.updateWorldMatrix(true, false); g.applyMatrix4(o.matrixWorld); return g;
 }
 export async function carregarModelos(aoAvancar, ladoTextura = 512) {
-  const arquivos = ['personagens', 'criaturas', 'mundo', 'historia'];
+  const arquivos = ['personagens', 'criaturas', 'mundo', 'natureza', 'historia'];
   let prontos = 0;
   const passo = () => aoAvancar?.(++prontos / (arquivos.length + 1));
   await Promise.all([carregarTexturas(ladoTextura).then(passo), ...arquivos.map(async (a) => {
@@ -32,7 +32,8 @@ export async function carregarModelos(aoAvancar, ladoTextura = 512) {
   })]);
 }
 
-const FOLHAGEM = new Set(['folha', 'folha2', 'pinho', 'neve']);
+/** Materiais de copa: ganham folhas soltas por cima (folhagem.js) e clareiam no alto. */
+export const ehCopa = (m) => /^(folha|florada|pinho)\d?$|^neve$/.test(m), ehGelo = (m) => /^(gelo2?|glaciar2?|lilas|aqua)$/.test(m);
 const PELE = new Set(['pele', 'pele2', 'sombra', 'olho', 'branco', 'boca', 'estampa', 'estampa2']);
 const LUMINOSO = new Set(['brilho', 'fogo', 'vidro']);
 const cacheCor = new Map();
@@ -47,11 +48,12 @@ function pintada({ geo, material, cor }, cores) {
   const n = geo.attributes.position.count, a = new Float32Array(n * 3), mt = new Float32Array(n * 3), pos = geo.attributes.position, sombra = geo.attributes.color;
   const [camada, , , , aspero, metal] = dadosDoMaterial(material, cores?._texturas), luz = LUMINOSO.has(material);
   geo.boundingBox || geo.computeBoundingBox();
-  const { min, max } = geo.boundingBox, folha = FOLHAGEM.has(material);
+  const { min, max } = geo.boundingBox, folha = ehCopa(material), gelo = ehGelo(material);
   for (let i = 0; i < n; i++) {
     const f = (folha ? 0.7 + 0.42 * ((pos.getY(i) - min.y) / (max.y - min.y || 1)) : 1) * (sombra && !luz ? (PELE.has(material) ? 0.62 + 0.38 * sombra.getX(i) : sombra.getX(i)) : 1);  // copa clara no alto, frestas escuras
     mt[i * 3] = camada; mt[i * 3 + 1] = aspero; mt[i * 3 + 2] = metal;
-    a[i * 3] = c.r * f; a[i * 3 + 1] = c.g * f; a[i * 3 + 2] = c.b * f;
+    // na fresta o gelo nao escurece: fica mais azul
+    a[i * 3] = c.r * (gelo ? f * f * f : f); a[i * 3 + 1] = c.g * (gelo ? 0.25 + 0.75 * f : f); a[i * 3 + 2] = c.b * (gelo ? 0.45 + 0.55 * f : f);
   }
   g.setAttribute('color', new THREE.BufferAttribute(a, 3)); g.setAttribute('aMat', new THREE.BufferAttribute(mt, 3));
   return g;

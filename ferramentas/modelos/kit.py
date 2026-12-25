@@ -13,8 +13,9 @@ from mathutils.bvhtree import BVHTree
 
 
 # Pedaços que aparecem aos milhares no mapa ficam com menos lados.
-LEVES = ("arvore", "pinheiro", "grama", "flor", "capim", "arbusto", "mato", "folhagem", "tufo", "galho", "toco", "junco", "samambaia", "tronco_caido", "cogumelao", "nenufar", "girassol", "canteiro", "vaso")
-FACETADO = {"gelo", "gelo2", "brilho", "vidro"}  # cristal bonito tem quina
+LEVES = ("arvore", "pinheiro", "grama", "flor", "capim", "arbusto", "mato", "folhagem", "tufo", "galho", "toco", "junco", "samambaia", "tronco_caido", "cogumelao", "nenufar", "girassol", "canteiro", "vaso",
+         "bambu", "palmeira", "coqueiro", "buriti", "bananeira", "raiz", "penitentes", "planta")
+FACETADO = {"gelo", "gelo2", "brilho", "vidro", "glaciar", "glaciar2", "lilas", "aqua"}  # cristal bonito tem quina
 
 
 class Kit:
@@ -135,6 +136,57 @@ class Peca:
             v.co *= 1 + self.rng.uniform(-ruido, ruido)
         bm.transform(Matrix.Diagonal((*r, 1)))
         self._junta(bm, mat, pos, rot, **k)
+
+    def casco(self, mat, pontos, pos=(0, 0, 0), rot=(0, 0, 0), bisel=0.0, topo=None, **k):
+        """Pedaco solido em volta de uma nuvem de pontos: blocos de gelo, lascas e rochas. `topo` cobre o que olha para cima."""
+        bm = bmesh.new()
+        for q in pontos:
+            bm.verts.new(q)
+        r = bmesh.ops.convex_hull(bm, input=bm.verts[:])
+        fora = [v for v in {*r["geom_interior"], *r["geom_unused"]} if isinstance(v, bmesh.types.BMVert) and v.is_valid]
+        bmesh.ops.delete(bm, geom=fora, context="VERTS")
+        bmesh.ops.dissolve_limit(bm, angle_limit=0.09, verts=bm.verts[:], edges=bm.edges[:])
+        if bisel:
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bisel, segments=1, profile=0.5, affect="EDGES", clamp_overlap=True)
+        if topo:
+            bm.normal_update(); bm.verts.index_update()
+            alto = max(v.co.z for v in bm.verts)
+            em = Euler([math.radians(a) for a in rot]).to_matrix()
+            cima = [f for f in bm.faces if (em @ f.normal).z > 0.72 and f.calc_center_median().z > alto * 0.35]
+            if cima:  # uma capa por cima, com um pouco de espessura
+                cp = bmesh.new(); mapa = {}
+                for f in cima:
+                    for v in f.verts:
+                        if v.index not in mapa:
+                            mapa[v.index] = cp.verts.new(v.co)
+                    cp.faces.new([mapa[v.index] for v in f.verts])
+                r = bmesh.ops.extrude_face_region(cp, geom=cp.faces[:])
+                esp = 0.05 + alto * 0.035
+                for v in r["geom"]:
+                    if isinstance(v, bmesh.types.BMVert):
+                        v.co.z += esp
+                self._junta(cp, topo, pos, rot)
+        self._junta(bm, mat, pos, rot, **k)
+
+    def fronde(self, mat, base, az, comp, larg, ergue=0.5, cai=0.9, n=6, serra=0.0, vinco=0.25, gira=0.0, **k):
+        """Folha comprida e curva (palmeira, bananeira, samambaia, cipo): nasce em `base` e aponta para `az` graus."""
+        a, bm = math.radians(az), bmesh.new()
+        d, lado = Vector((math.cos(a), math.sin(a), 0)), Vector((-math.sin(a), math.cos(a), gira))
+        ant = None
+        passos = n * 2 if serra else n
+        for i in range(passos + 1):
+            t = i / passos
+            c = Vector(base) + d * comp * (t - 0.28 * cai * t * t) + Vector((0, 0, comp * (ergue * t - cai * t * t)))
+            w = larg * max(0.0, math.sin(math.pi * min(1, 0.06 + t * 0.94)) ** 0.6) * (1 - serra * (i % 2)) * 0.5
+            meio = bm.verts.new(c)
+            fila = [meio] if i == passos else [bm.verts.new(c + lado * w - Vector((0, 0, w * vinco * 2))), meio, bm.verts.new(c - lado * w - Vector((0, 0, w * vinco * 2)))]
+            if ant:
+                if len(fila) == 3:
+                    bm.faces.new((ant[0], ant[1], fila[1], fila[0])); bm.faces.new((ant[1], ant[2], fila[2], fila[1]))
+                else:
+                    bm.faces.new((ant[0], ant[1], meio)); bm.faces.new((ant[1], ant[2], meio))
+            ant = fila
+        self._junta(bm, mat, **k)
 
     def caixa(self, mat, pos, tam, rot=(0, 0, 0), bisel=0.028, topo=(1, 1), **k):
         bm = bmesh.new()

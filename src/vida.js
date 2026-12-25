@@ -1,9 +1,12 @@
 // Vida do lugar: borboletas nas flores, bandos no ceu e folhas que o vento leva. So enfeite, roda no aparelho de cada um.
 import * as THREE from 'three';
+import { REGIOES } from './regioes.js';
 import { AGUA, altura, cinzaEm, neveEm } from './terreno.js';
 
 const { sin, cos, hypot, random, PI } = Math, CORES = ['#ffb13d', '#ff7eb0', '#8fb4ff', '#fff3d6', '#c79bff'];
 const asa = (pontos) => { const s = new THREE.Shape(); s.moveTo(0, 0); for (const c of pontos) s.bezierCurveTo(...c); const g = new THREE.ShapeGeometry(s, 5); g.rotateX(-PI / 2); return g; };
+
+const _cor = new THREE.Color();
 
 export class Vida {
   constructor(cena) {
@@ -12,11 +15,13 @@ export class Vida {
     this.borboletas = Array.from({ length: 9 }, (_, i) => { const m = new THREE.MeshLambertMaterial({ color: CORES[i % 5], side: THREE.DoubleSide, emissive: CORES[i % 5], emissiveIntensity: 0.25 }), b = new THREE.Group(), d = new THREE.Mesh(ga, m), e = new THREE.Mesh(ga, m); e.scale.x = -1; b.add(d, e); this.g.add(b); return { b, d, e, x: 0, z: 0, y: 0, a: random() * 6, f: random() * 9, longe: true }; });
     const gp = asa([[0.3, 0.16, 0.75, 0.1, 1.05, -0.12], [0.7, -0.03, 0.35, -0.06, 0, -0.16]]), mp = new THREE.MeshBasicMaterial({ color: '#39424f', side: THREE.DoubleSide });
     this.bando = new THREE.Group(); this.passaros = Array.from({ length: 9 }, (_, i) => { const b = new THREE.Group(), d = new THREE.Mesh(gp, mp), e = new THREE.Mesh(gp, mp); e.scale.x = -1; b.add(d, e); const k = Math.ceil(i / 2), l = i % 2 ? 1 : -1; b.position.set(k * 1.6 * l + random(), random() * 0.8, -k * 1.8 + random()); this.bando.add(b); return { b, d, e, f: random() * 6 }; }); this.g.add(this.bando); this.voo = null;
-    const gf = asa([[0.035, 0.03, 0.04, 0.09, 0, 0.13], [-0.04, 0.09, -0.035, 0.03, 0, 0]]); this.nf = 46; this.folhas = new THREE.InstancedMesh(gf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), this.nf); this.folhas.frustumCulled = false; const c = new THREE.Color(); for (let i = 0; i < this.nf; i++) this.folhas.setColorAt(i, c.set(['#9cb84a', '#d9a53a', '#c9742e', '#f3b6cf', '#7fa83e'][i % 5])); this.g.add(this.folhas);
+    const gf = asa([[0.035, 0.03, 0.04, 0.09, 0, 0.13], [-0.04, 0.09, -0.035, 0.03, 0, 0]]); this.nf = 90; this.folhas = new THREE.InstancedMesh(gf, new THREE.MeshLambertMaterial({ side: THREE.DoubleSide }), this.nf); this.folhas.frustumCulled = false; const c = new THREE.Color(); for (let i = 0; i < this.nf; i++) this.folhas.setColorAt(i, c.set(['#9cb84a', '#d9a53a', '#c9742e', '#f3b6cf', '#7fa83e'][i % 5])); this.g.add(this.folhas);
     this.solta = Array.from({ length: this.nf }, () => ({ x: 1e6, y: 0, z: 0, f: random() * 9, v: 0.5 + random() * 0.6 })); this.o = new THREE.Object3D();
   }
-  atualizar(dt, p, noite, neve, brasa, nivel) {
-    const t = (this.t += dt), dia = noite < 0.55, campo = dia && neve < 0.3 && brasa < 0.2; this.folhas.visible = neve < 0.5 && brasa < 0.3 && nivel > 0; dt = Math.min(dt, 0.1);
+  /** Folhas e petalas da cor das arvores do lugar. */
+  _tingir(id) { if (id === this.regiao) return; this.regiao = id; const R = REGIOES[id], l = R?.solta; this.quantas = l ? Math.min(this.nf, Math.round(46 * (R.muitas || 1))) : 0; if (!l) return; for (let i = 0; i < this.nf; i++) this.folhas.setColorAt(i, _cor.set(l[i % l.length])); this.folhas.instanceColor.needsUpdate = true; }
+  atualizar(dt, p, noite, neve, brasa, nivel, regiao) {
+    const t = (this.t += dt), dia = noite < 0.55, campo = dia && neve < 0.3 && brasa < 0.2; this._tingir(regiao); this.folhas.count = this.quantas || 0; this.folhas.visible = neve < 0.5 && brasa < 0.3 && nivel > 0 && this.quantas > 0; dt = Math.min(dt, 0.1);
     for (const q of this.borboletas) {
       q.b.visible = campo; if (!campo) continue; const d = hypot(q.x - p.x, q.z - p.z);
       if (d > 17 || q.longe) { const a = random() * 6.283, r = 5 + random() * 10; q.x = p.x + sin(a) * r; q.z = p.z + cos(a) * r; q.y = altura(q.x, q.z) + 0.8; q.longe = altura(q.x, q.z) < AGUA || neveEm(q.x, q.z) > 0.4 || cinzaEm(q.x, q.z) > 0.3; if (q.longe) { q.b.visible = false; continue; } }
