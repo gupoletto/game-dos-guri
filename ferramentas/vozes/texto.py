@@ -38,6 +38,7 @@ TROCAS = {
         "1khric90iv4pl4": "One, two, one, two, testing. You stole my heart! And my little pet rock too!",
         "0e39cpo03o1yl4": "Hmm... I'm not sleeping... I'm watching the ceiling... what ceiling?",
         "179ayad104dguz": "Muahahaha! Was that a twig?",
+        "1nv184j1879jfj": "I closed grave thirteen... And planted cabbage.",  # sem a pausa, a gravacao sai muda
         "1jrt9kx14sgehu": "Good evening, mortal. I am Count Valdomiro. Tremble.",
     },
 }
