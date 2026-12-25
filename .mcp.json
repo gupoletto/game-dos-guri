@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "estudio": {
+      "command": "uv",
+      "args": ["run", "-q", "--script", "ferramentas/servidor_mcp.py"]
+    }
+  }
+}

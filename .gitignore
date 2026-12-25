@@ -1,0 +1,10 @@
+node_modules/
+dist/
+__pycache__/
+*.blend1
+
+# Fotos de referencia: nunca vao para o repositorio (ele e publico)
+/fotos/
+*.jpg
+*.jpeg
+*.heic
