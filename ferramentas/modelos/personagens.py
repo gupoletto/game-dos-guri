@@ -32,8 +32,7 @@ def rosto(x, z, fora=0.0):
 with k.peca("base_tronco") as p:
     p.torno("pele", [(0.13, -0.04), (0.165, 0.02), (0.15, 0.14), (0.175, 0.28), (0.165, 0.36), (0.075, 0.42), (0.07, 0.48)], esc=(1.12, 0.82))
 with k.peca("base_cabeca") as p:
-    p.esfera("pele", HC, HR, seg=20)
-    p.esfera("pele", (0, -0.05, 0.12), (0.17, 0.19, 0.12), seg=14)
+    p.fundidas("pele", [(HC, HR), ((0, -0.05, 0.12), (0.17, 0.19, 0.12))], seg=22)
     p.esfera("pele", (0.285, 0.01, 0.25), (0.045, 0.06, 0.075), seg=8, esp=True)
 
 def nariz(nome, larg, alt, sai, z=0.21, ponte=0.0):

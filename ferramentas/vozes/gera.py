@@ -5,6 +5,7 @@ Uso: python gera.py <pt|en> <falas.json> <pasta de referencias> <pasta de saida>
 import argparse, json, sys, time
 from pathlib import Path
 
+import numpy as np
 import soundfile as sf
 import torch
 
@@ -40,11 +41,20 @@ voz = {}
 def ref(v):
     if v not in voz: voz[v] = m.create_voice_clone_prompt(ref_audio=str(Path(a.refs) / f"{v}_{a.lang}.wav"), ref_text=ELENCO[v][1 if a.lang == "pt" else 2])[0]
     return voz[v]
+# A biblioteca decodifica a referencia inteira junto com cada fala e depois joga fora. Os ultimos 50 quadros
+# (4 s) dao o mesmo som (diferenca medida: 0,4 dB no espectro) em metade do tempo. Com 25 ja muda (1,1 dB).
+QUADRO, CONTEXTO, tam_ref, _decode = 1920, 50, [], m.model.speech_tokenizer.decode
+def decode(lista, *r, **k):
+    corte = [max(0, n - CONTEXTO) for n in tam_ref]
+    w, sr = _decode([{"audio_codes": c["audio_codes"][n:]} for c, n in zip(lista, corte, strict=True)], *r, **k)
+    return [np.concatenate([np.zeros(n * QUADRO, x.dtype), x]) for x, n in zip(w, corte)], sr
+m.model.speech_tokenizer.decode = decode
 feito = 0.0; t0 = time.time()
 while itens:
     lote, itens = itens[:a.lote], itens[a.lote:]; t1 = time.time()
+    vozes = [ref(i[2]) for i in lote]; tam_ref[:] = [v.ref_code.shape[0] for v in vozes]
     with torch.inference_mode():
-        w, sr = m.generate_voice_clone(text=[i[3] for i in lote], language=[nome] * len(lote), voice_clone_prompt=[ref(i[2]) for i in lote], max_new_tokens=int(40 + max(len(i[3]) for i in lote) * 1.9))
+        w, sr = m.generate_voice_clone(text=[i[3] for i in lote], language=[nome] * len(lote), voice_clone_prompt=vozes, max_new_tokens=int(40 + max(len(i[3]) for i in lote) * 1.9))
     s = 0
     for i, x in zip(lote, w): sf.write(saida / f"{i[1]}.wav", x, sr); s += len(x) / sr
     feito += s; print(f"{len(itens)} faltam | lote {s:.0f} s de fala em {time.time() - t1:.0f} s (x{(time.time() - t1) / s:.2f}) | total {feito / 60:.1f} min em {(time.time() - t0) / 60:.1f}", flush=True)

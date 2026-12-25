@@ -106,6 +106,27 @@ class Peca:
                 bmesh.ops.solidify(bm, geom=bm.faces[:], thickness=espessura)
         self._junta(bm, mat, pos, rot, **k)
 
+    def fundidas(self, mat, bolas, seg=16, liga=0.035, **k):
+        """Varias bolas (centro, raios) viram uma pele so, sem emenda. A primeira e a principal e da o centro."""
+        def dist(q):
+            d = None
+            for c, r in bolas:
+                v = [(q[i] - c[i]) / r[i] for i in range(3)]; n = math.sqrt(sum(x * x for x in v)); g = math.sqrt(sum((v[i] / r[i]) ** 2 for i in range(3))) or 1e-6
+                e = n * (n - 1) / g
+                if d is None: d = e
+                else: h = max(0.0, liga - abs(d - e)) / liga; d = min(d, e) - h * h * liga / 4
+            return d
+        c0 = bolas[0][0]; bm = bmesh.new(); u = self.lados(seg, mat)
+        bmesh.ops.create_uvsphere(bm, u_segments=u, v_segments=max(6, u * 2 // 3), radius=1)
+        for v in bm.verts:
+            n = v.co.normalized(); a, b = 0.02, 2.0
+            for _ in range(26):
+                m = (a + b) / 2
+                if dist([c0[i] + n[i] * m for i in range(3)]) < 0: a = m
+                else: b = m
+            v.co = n * a
+        self._junta(bm, mat, c0, **k)
+
     def pedra(self, mat, pos, raio, rot=(0, 0, 0), div=2, ruido=0.12, **k):
         bm = bmesh.new()
         bmesh.ops.create_icosphere(bm, subdivisions=div, radius=1)
