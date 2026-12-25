@@ -39,7 +39,9 @@ m = Qwen3TTSModel.from_pretrained(a.modelo, device_map="cpu", dtype=torch.bfloat
 nome = "Portuguese" if a.lang == "pt" else "English"
 voz = {}
 def ref(v):
-    if v not in voz: voz[v] = m.create_voice_clone_prompt(ref_audio=str(Path(a.refs) / f"{v}_{a.lang}.wav"), ref_text=ELENCO[v][1 if a.lang == "pt" else 2])[0]
+    if v not in voz:
+        l = a.lang if (Path(a.refs) / f"{v}_{a.lang}.wav").exists() else "pt"  # sem referencia no idioma, a mesma voz do portugues fala o outro
+        voz[v] = m.create_voice_clone_prompt(ref_audio=str(Path(a.refs) / f"{v}_{l}.wav"), ref_text=ELENCO[v][1 if l == "pt" else 2])[0]
     return voz[v]
 # A biblioteca decodifica a referencia inteira junto com cada fala e depois joga fora. Os ultimos 50 quadros
 # (4 s) dao o mesmo som (diferenca medida: 0,4 dB no espectro) em metade do tempo. Com 25 ja muda (1,1 dB).
