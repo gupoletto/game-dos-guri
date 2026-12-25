@@ -42,7 +42,7 @@ const PRECO_MAT = { minerio: 14, essencia: 90, raiz_tita: 60, po_sombra: 60, erv
 
 const convite = (j) => `${location.origin}${location.pathname}?sala=${j.rede.codigo}`;
 const comDesconto = (j, p) => Math.ceil(p * (1 - (j.vantagem?.desconto || 0) / 100));
-const CREDITOS = `<details class="creditos"><summary>Créditos</summary><p>História, personagens e mundo feitos para os guris: Meira, Gusta, Cezinha, Luiz, Luca e Felpes.</p><p>As vozes são inventadas por computador com o <a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a>. Nenhuma imita uma pessoa real.</p><p>Fotos das texturas: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0). Modelos feitos no Blender. Também usa Three.js, Trystero, noble-secp256k1, Lucide, Baloo 2 e Nunito.</p></details>`;
+const CREDITOS = `<details class="creditos"><summary>Créditos</summary><p>História, personagens e mundo feitos para os guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.</p><p>As vozes são inventadas por computador com o <a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a>. Nenhuma imita uma pessoa real.</p><p>Fotos das texturas: <a href="https://polyhaven.com" target="_blank" rel="noopener">Poly Haven</a> (CC0). Modelos feitos no Blender. Também usa Three.js, Trystero, noble-secp256k1, Lucide, Baloo 2 e Nunito.</p></details>`;
 export const PAINEIS = {
   ranking: RANKING,
   mochila: {

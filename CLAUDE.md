@@ -17,7 +17,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
 - Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo` e `historia`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
-- Nomes dos guris: Meira, Gusta, Cezinha, Luiz, Luca e Felpes.
+- Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## História
