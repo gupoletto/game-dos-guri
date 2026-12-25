@@ -1,6 +1,7 @@
 // Junta todas as falas do jogo, uma por linha de dialogo, para gerar as vozes.
 // Uso: node ferramentas/vozes/falas.mjs saida.json
 import { readFileSync, writeFileSync } from 'node:fs';
+import { pathToFileURL } from 'node:url';
 import { ler } from '../../src/conversa.js';
 import { chaveDaFala } from '../../src/falas.js';
 import * as estranhos from '../../src/historia/estranhos.js';
@@ -18,9 +19,13 @@ const andar = (o, de) => {
 };
 for (const m of [principal, estranhos, tesouros]) andar({ ...m }, '');
 for (const [q, p] of Object.entries(PAPO)) for (const l of Object.values(p)) for (const t of l) por(q, t, 'papo');
-const en = JSON.parse(readFileSync(new URL('./ingles.json', import.meta.url))), lista = [...falas.values()]; for (const f of lista) f.en = en[f.k] || '';
-const faltam = lista.filter((f) => !f.en); if (faltam.length) console.log(faltam.length, 'sem ingles:', faltam.slice(0, 5).map((f) => f.t).join(' | '));
-if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(lista, null, 1));
-const c = {}; for (const f of lista) { const x = (c[f.q] ||= [0, 0]); x[0]++; x[1] += f.t.split(/\s+/).length; }
-console.log(lista.length, 'falas', lista.reduce((a, f) => a + f.t.split(/\s+/).length, 0), 'palavras');
-console.log(Object.entries(c).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, w]]) => `${k} ${n}/${w}`).join('  '));
+const en = JSON.parse(readFileSync(new URL('./ingles.json', import.meta.url)));
+/** Todas as falas do jogo: { k, q, t, de, en, op? }. */
+export const FALAS = [...falas.values()].map((f) => ({ ...f, en: en[f.k] || '' }));
+
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
+  if (process.argv[2]) writeFileSync(process.argv[2], JSON.stringify(FALAS, null, 1));
+  const c = {}, faltam = FALAS.filter((f) => !f.en); for (const f of FALAS) { const x = (c[f.q] ||= [0, 0]); x[0]++; x[1] += f.t.split(/\s+/).length; }
+  console.log(FALAS.length, 'falas', FALAS.reduce((a, f) => a + f.t.split(/\s+/).length, 0), 'palavras'); if (faltam.length) console.log(faltam.length, 'sem ingles:', faltam.slice(0, 5).map((f) => f.t).join(' | '));
+  console.log(Object.entries(c).sort((a, b) => b[1][1] - a[1][1]).map(([k, [n, w]]) => `${k} ${n}/${w}`).join('  '));
+}
