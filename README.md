@@ -107,6 +107,16 @@ Tudo isso pode mudar em *Ajustes → Controles*:
 - **No celular**, arraste cada botão para onde quiser, mude o tamanho e a opacidade, espelhe para canhotos ou deixe a alavanca nascer onde o dedo tocar. A posição é guardada separada para o aparelho em pé e deitado.
 - **Macros** (nos dois): até 6 sequências de até 8 ações, com tecla ou botão próprio.
 
+### No celular
+
+O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; quem quiser continua em pé mesmo assim.
+
+- A alavanca nasce onde o dedo esquerdo tocar, e os golpes ficam em arco ao redor do ataque. Segurar o ataque e arrastar gira a câmera.
+- A câmera acompanha quem anda para o lado e procura o inimigo da vez. Dá para desligar em **Ajustes → Controles**.
+- Dois dedos no lado direito mudam a distância da câmera; dois toques rápidos ali voltam tudo ao normal.
+
+**Instalar como aplicativo:** toque em **Instalar no celular** na tela inicial. No Android ele instala na hora. No iPhone aparece o passo a passo (Compartilhar → Adicionar à Tela de Início). Depois de aberto uma vez, o jogo solo abre até sem internet; salas, ranking e vozes ainda não ouvidas precisam dela. No iPhone o aplicativo guarda os personagens separado do Safari: o seu vai junto no endereço salvo e, se não for, use **Copiar personagem** lá e **Colar personagem** aqui.
+
 ## Como o código está dividido
 
 | Arquivo | Cuida de |
@@ -120,6 +130,8 @@ Tudo isso pode mudar em *Ajustes → Controles*:
 | `src/personagem.js`, `src/golpes.js`, `src/amigos.js` | Bonecos, animações de ataque e os seis guris |
 | `src/mundo.js`, `src/terreno.js`, `src/materiais.js`, `src/imagem.js` | Mundo, luz, sombra, texturas e shaders |
 | `src/ui.js`, `src/paineis.js`, `src/inicio.js`, `src/editor.js` | Telas |
+| `src/celular.js`, `src/seguir.js`, `public/sw.js`, `public/app.webmanifest` | Zoom da página, tela cheia, instalar como aplicativo, abrir sem internet e a câmera que acompanha |
+| `src/arquivos.js`, `vite.config.js` | Versão de cada modelo e textura no endereço, para o aparelho guardar sem ficar com arquivo velho |
 | `src/controles.js`, `src/ajusteControles.js` | Teclado, mouse, toque, macros e a tela de ajustes deles |
 | `src/rede.js` | Salas |
 | `src/social.js`, `src/troca.js`, `src/duelo.js` | Convites, troca e PvP entre jogadores. As regras da troca e do duelo não têm tela e são testadas |

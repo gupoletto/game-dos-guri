@@ -2,6 +2,7 @@
 // relevo, metal, luz de contorno, folhas translucidas, sombra de nuvem e neblina com sol.
 import * as THREE from 'three';
 import { LAGO } from './dados.js';
+import { arquivo } from './arquivos.js';
 import { insistir } from './baixar.js';
 
 export const tempo = { value: 0 };
@@ -53,9 +54,8 @@ async function emCamadas(url, quadros, lado, espacoCor, anis = 4) {
   return t;
 }
 export async function carregarTexturas(lado = 512) {
-  const b = `${import.meta.env.BASE_URL}texturas/`;
   const g = lado >= 512; // no computador o chao vem com o dobro de detalhe
-  [U.uObjetos.value, U.uChao.value, U.uChaoN.value] = await Promise.all([emCamadas(`${b}objetos.webp`, CAM, lado), emCamadas(`${b}chao${g ? '_g' : ''}.webp`, SOLO, g ? 1024 : lado, null, g ? 8 : 4), emCamadas(`${b}chao_${g ? 'g' : ''}n.webp`, SOLO, g ? 1024 : lado, null, g ? 8 : 4)]);
+  [U.uObjetos.value, U.uChao.value, U.uChaoN.value] = await Promise.all([emCamadas(arquivo('texturas/objetos.webp'), CAM, lado), emCamadas(arquivo(`texturas/chao${g ? '_g' : ''}.webp`), SOLO, g ? 1024 : lado, null, g ? 8 : 4), emCamadas(arquivo(`texturas/chao_${g ? 'g' : ''}n.webp`), SOLO, g ? 1024 : lado, null, g ? 8 : 4)]);
 }
 
 const COMUM = /* glsl */`

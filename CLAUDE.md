@@ -44,6 +44,13 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Quem apanha é quem confere o golpe (`Conferente`): nunca aplicar dano vindo da rede sem passar por ele.
 - Para testar com duas pessoas, abra dois navegadores com o servidor de salas local (abaixo).
 
+## Celular
+- O foco é **deitado**: ninguém joga em pé. Tudo de `.toque.deitado` fica no fim de `src/estilo.css`; em pé só precisa funcionar.
+- Medidas para conferir: 852x393 com entalhe, 734x343, 667x331 e 800x360. Nenhum botão pode cobrir outro, nem com macros, montaria e sala abertas.
+- O iPhone ignora `user-scalable=no`: dois dedos em botões viram zoom da página. `segurarZoom` (`src/celular.js`) impede; `touch-action` é `none` em tudo e só as listas rolam.
+- Arquivo de `public/modelos` ou `public/texturas` se abre com `arquivo('modelos/x.glb')` (`src/arquivos.js`), para levar a versão no endereço.
+- O aplicativo é testado no `npm run build` + `npx vite preview`; em `npm run dev` o `sw.js` não liga.
+
 ## Jogo
 - `npm run dev` abre, `npm test` testa regras e simulação, `npm run build` confere se compila.
 - O README explica a divisão dos arquivos. Números de equilíbrio ficam em `src/dados.js` e `src/regras.js`.

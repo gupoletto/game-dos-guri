@@ -1,6 +1,8 @@
 // Sala entre jogadores, direto de navegador para navegador (Trystero/WebRTC). Sem servidor nosso.
 // Quem esta na sala ha mais tempo e o anfitriao: so ele simula os inimigos.
 const estrategia = async () => (import.meta.env.VITE_RELAY ? import('@trystero-p2p/ws-relay') : import('trystero'));
+/** Codigo da sala, digitado ou tirado do link do convite inteiro. */
+export const codigoDe = (t) => { const s = String(t ?? ''), m = s.match(/[?&]sala=([A-Za-z0-9]+)/); return (m ? m[1] : /[:/]/.test(s) ? '' : s).toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12); };
 export const codigoNovo = () => Array.from({ length: 5 }, () => 'ABCDEFGHJKMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 31)]).join('');
 export class Rede {
   constructor() { this.eu = 'eu'; this.sala = null; this.codigo = null; this.gente = new Map(); this.entrei = Date.now(); this.ouvir = () => {}; }

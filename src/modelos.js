@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { carregarTexturas, dadosDoMaterial, matCenario, matLuz, matLuzCenario } from './materiais.js';
+import { arquivo } from './arquivos.js';
 import { insistir } from './baixar.js';
 import { imagemDe } from './desenhos.js';
 
@@ -30,7 +31,7 @@ export async function carregarModelos(aoAvancar, ladoTextura = 512) {
   let prontos = 0;
   const passo = () => aoAvancar?.(++prontos / (arquivos.length + 1));
   await Promise.all([carregarTexturas(ladoTextura).then(passo), ...arquivos.map(async (a) => {
-    const { scene } = await insistir(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${import.meta.env.BASE_URL}modelos/${a}.glb`));
+    const { scene } = await insistir(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(arquivo(`modelos/${a}.glb`)));
     for (const filho of scene.children) {
       const partes = [];
       filho.traverse((o) => { if (o.isMesh) partes.push({ geo: abrir(o), material: o.material.name, cor: o.material.color }); });

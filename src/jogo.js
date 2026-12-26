@@ -3,7 +3,8 @@ import * as THREE from 'three';
 import { som, clima } from './audio.js';
 import { Coleta } from './coletar.js';
 import { Aventura } from './aventura.js';
-import { etiqueta } from './controles.js';
+import { etiqueta, toque } from './controles.js';
+import { atras, giroSozinho } from './seguir.js';
 import { criarInimigo } from './criaturas.js';
 import { ARENA, COLETA, CORES_TIRO, ELEMENTOS, HABILIDADES, INIMIGOS, LUGARES, MATERIAIS, MOVEIS, RARIDADES, TIPO_ARMA } from './dados.js';
 import { GOLPES } from './golpes.js';
@@ -23,7 +24,7 @@ import { Ranking, fichaDoRanking } from './ranking.js';
 import { gritar } from './voz.js';
 import { Rede } from './rede.js';
 import { abriuEspaco, calcularFicha, criarItem, danoRecebido, ganharXp, itemValido, limitar, multElemento, multHabilidade, ouroInimigo, rolarGolpe, semente, sortear, sortearRaridade, vantagem, xpInimigo } from './regras.js';
-import { config, salvar } from './save.js';
+import { config, salvar, salvarConfig } from './save.js';
 import { Simulacao, lerLinha, raioDe } from './simulacao.js';
 import { AGUA, CASAS, altura, cinzaEm, colidir, dentroDeCasa, lavaEm, mover, neveEm, DITOS, nomeDoLugar, rampaDe, PODIO } from './terreno.js';
 
@@ -50,7 +51,7 @@ export class Jogo {
     this.heroi = heroi; this.t = 0; this.agenda = []; const fechou = virarSemana(heroi);
     const c = CASAS[0], p = FRENTE_CASA(c), novo = heroi.nivel === 1 && !heroi.hist.feitas.c0_poco && !heroi.hist.ativas.c0_poco;
     this.eu = { x: novo ? (random() - 0.5) * 7 : p.x, z: novo ? 13 + random() * 2.5 : p.z, y: 0, r: PI, vel: 0, vida: 1, mana: 1, escudo: 0, vivo: true, ativos: [], recargas: {}, combo: 0, status: {}, esquivas: 2, lote: 0, invul: 0, b: new Boneco(), ultimoCombate: -99 };
-    this.cena.add(this.eu.b.grupo); this.mudou(true); this.eu.vida = this.ficha.vidaMax; this.eu.mana = this.ficha.manaMax; this.cam.yaw = novo ? 0 : c.r; this.cam.x = this.eu.x; this.cam.z = this.eu.z; this.cam.y = altura(this.eu.x, this.eu.z);
+    this.cena.add(this.eu.b.grupo); this.mudou(true); this.eu.vida = this.ficha.vidaMax; this.eu.mana = this.ficha.manaMax; this.cam.yaw = novo ? 0 : c.r; this.cam.dist = this.cam.zoom = config.distancia || this.distPadrao(); this.cam.x = this.eu.x; this.cam.z = this.eu.z; this.cam.y = altura(this.eu.x, this.eu.z);
     if (codigo) await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(codigo ? null : 0.37);
     this.eu.id = this.rede.eu; this._novaSim(); this._casas(); this.ligado = true; this.ui.entrar();
     this.aventura.iniciar(novo);
@@ -504,6 +505,16 @@ export class Jogo {
     if (this._q % 6 === 0) { this.perto = this.eu.vivo && !this.ui.aberto && !this.emCena ? this._perto() : null; this.ui.dica(this._dicaColeta() || this.perto?.dica || null); this._clima(); }
     this.palco.quadro(real); this._macro(dt); this._camera(dt); this.ef.atualizar(dt); this.ui.quadro(real);
   }
+  /** Distancia da camera de fabrica: em tela pequena ela chega mais perto, senao o boneco some. */
+  distPadrao() { return innerHeight < 520 && innerWidth > innerHeight ? 6.4 : 8; }
+  _guardaDist() { clearTimeout(this._gd); this._gd = setTimeout(() => { config.distancia = +this.cam.dist.toFixed(1); salvarConfig(); }, 600); }
+  /** Volta a camera para tras do heroi, na distancia de fabrica. */
+  centrar() { if (this.emCena || dentroDeCasa(this.eu.x)) return; const c = this.cam; c.volta = 0.5; c.alt = 0.36; c.dist = this.distPadrao(); config.distancia = null; salvarConfig(); }
+  /** Celular: a camera acompanha quem anda e procura o inimigo da vez. */
+  _segue(dt, ent, livre) {
+    const c = this.cam, e = this.eu; if (!livre || dentroDeCasa(e.x)) return; const a = this.alvo, luta = a && !a.morto && this.t - e.ultimoCombate < 4 && dist(a, e) < 13 && dist(a, e) > 0.8;
+    c.yaw += giroSozinho({ yaw: c.yaw, x: ent.x, y: ent.y, livre: (performance.now() - this.ctl.mexeu) / 1000, alvo: luta ? atan2(a.x - e.x, a.z - e.z) : null, dt });
+  }
   /** Macro: cada passo espera o heroi poder agir, faz a acao e aguarda o tempo pedido. */
   macro(m) { if (this._mac?.m === m) { this._mac = null; return; } if (m?.passos?.length && this.eu.vivo) this._mac = { m, i: 0, espera: 0, limite: 0 }; }
   _macro(dt) {
@@ -511,14 +522,14 @@ export class Jogo {
     const p = k.m.passos[k.i]; if (!p) { this._mac = null; return; } const ocupado = e.dash || e.rola || (e.acao && e.acao.t < (e.acao.basico ? 0.8 : 0.72)); if (ocupado && p.a !== 'esquivar' && k.limite < 1.6) return; this.fazer(p.a); k.i++; k.limite = 0; k.espera = limitar(+p.espera || 0, 0, 5);
   }
   /** Acoes de luta por nome: teclas, botoes da tela e macros passam por aqui. */
-  fazer(n) { if (this.coleta && /^(hab|forte|pocao)/.test(n)) this._paraColeta(); if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'montar') this.montar(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
+  fazer(n) { if (this.coleta && /^(hab|forte|pocao)/.test(n)) this._paraColeta(); if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'montar') this.montar(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (n === 'centrar') this.centrar(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
   _clima() {
     const e = this.eu, luta = this.t - e.ultimoCombate < 6, chefe = this._alvos().find((i) => i.d.chefe && i.bravo && dist(i, e) < 40); if (chefe && chefe !== this.chefe && chefe.d.chefe && chefe.tipo !== 'mboitata' && this._jaVi !== chefe.id) { this._jaVi = chefe.id; this.grita('chefe', { espera: 4 }); } this.chefe = chefe || null; const ng = noiteGrande(this.heroi.hist); clima(noFundo(e.x) ? (chefe ? 'fundo' : 'misterio') : chefe ? 'chefe' : this.palco.ativa ? 'conversa' : luta ? 'luta' : ng ? 'noite' : dentroDeCasa(e.x) || hypot(e.x, e.z) < 55 ? (capitulo(this.heroi.hist) === 8 ? 'manha' : 'vila') : cinzaEm(e.x, e.z) > 0.4 ? 'brasa' : neveEm(e.x, e.z) > 0.5 ? 'neve' : 'floresta');
     const l = nomeDoLugar(e.x, e.z), perto = l !== 'Casa' && this.lugar && this.lugar !== 'Casa'; if (l !== this.quase) { this.quase = l; this.chegou = this.t; }
     if (l !== this.lugar && (!perto || this.t - this.chegou > 0.9)) { if (perto && this.t - (this.vistos[l] ?? -99) > 45) this.ui.lugar(l, LUGARES.find((x) => x.nome === l)?.nivel, DITOS[l]); this.vistos[l] = this.t; this.lugar = l; } // na divisa o nome nao fica piscando
   }
   _heroi(dt, da) {
-    const e = this.eu, f = this.ficha, b = e.b, ent = this.ctl.ler(), livre = !this.ui.aberto && !this.emCena && e.vivo; this.cam.yaw += ent.giro.x; this.cam.alt = limitar(this.cam.alt + ent.giro.y, 0.08, 1.25); this.cam.dist = limitar(this.cam.dist + ent.giro.zoom, 3.2, 15);
+    const e = this.eu, f = this.ficha, b = e.b, ent = this.ctl.ler(), livre = !this.ui.aberto && !this.emCena && e.vivo; this.cam.yaw += ent.giro.x; this.cam.alt = limitar(this.cam.alt + ent.giro.y, 0.08, 1.25); if (ent.giro.zoom) { this.cam.dist = limitar(this.cam.dist + ent.giro.zoom, 3.2, 15); this._guardaDist(); } if (toque && config.segue) this._segue(dt, ent, livre);
     const n = e.ativos.length; e.ativos = e.ativos.filter((a) => a.ate > this.t); if (e.ativos.length !== n) this.mudou(); if (e.escudo && e.escudoAte < this.t) e.escudo = 0; e.esquivas = min(2, e.esquivas + dt / 1.6);
     const calmo = this.t - e.ultimoCombate > 5; if (e.vivo) { e.vida = min(f.vidaMax, e.vida + (f.regenVida * (calmo ? 5 : 1) + (f.vidaMax * f.regenPct) / 100) * dt); e.mana = min(f.manaMax, e.mana + f.regenMana * (calmo ? 2 : 1) * dt); }
     // direcao relativa a camera
@@ -566,7 +577,7 @@ export class Jogo {
   _camera(dt) {
     if (this.palco.ativa) { this.palco.camera(this.camera, dt); recorte.dist.value = dentroDeCasa(this.eu.x) || noFundo(this.eu.x) ? 0 : this.camera.position.distanceTo(this.palco.olho); recorte.dir.value.set(0, 0, -1); this.mundo.atualizar(dt, this.eu, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9; return; }
     if (this.vitrine) { const e = this.eu, h = this.vitrine === 'rosto' ? 1.15 : 0.8, d = this.vitrine === 'rosto' ? 2.1 : 4.1, a = e.r + 0.25 + (this.giroVitrine || 0), t = v2.set(e.x + sin(a) * d, e.y + h + 0.25, e.z + cos(a) * d); this.camera.position.lerp(t, 1 - Math.exp(-dt * 7)); this.camera.lookAt(e.x, e.y + h, e.z); this.camera.updateMatrixWorld(); recorte.dist.value = 0; this.mundo.atualizar(dt, e, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9; return; }
-    const c = this.cam, e = this.eu, dentro = dentroDeCasa(e.x), k = 1 - Math.exp(-dt * 11), longeDemais = hypot(e.x - c.x, e.z - c.z) > 12; c.sela = (c.sela || 0) + ((e.monta ? e.monta.m.sela[0] * e.monta.m.escala + (e.monta.m.voa || 0) - 0.3 : 0) - (c.sela || 0)) * (1 - Math.exp(-dt * 5)); const alt = (dentro ? 1.1 : 1.45) * (e.esc || 1) + c.sela * 0.75; if (longeDemais) { c.x = e.x; c.z = e.z; c.y = e.y; c.fx = c.fz = 0; }
+    const c = this.cam, e = this.eu, dentro = dentroDeCasa(e.x); if (c.volta > 0) { c.volta -= dt; c.yaw += atras(c.yaw, e.r) * (1 - Math.exp(-dt * 11)); } const k = 1 - Math.exp(-dt * 11), longeDemais = hypot(e.x - c.x, e.z - c.z) > 12; c.sela = (c.sela || 0) + ((e.monta ? e.monta.m.sela[0] * e.monta.m.escala + (e.monta.m.voa || 0) - 0.3 : 0) - (c.sela || 0)) * (1 - Math.exp(-dt * 5)); const alt = (dentro ? 1.1 : 1.45) * (e.esc || 1) + c.sela * 0.75; if (longeDemais) { c.x = e.x; c.z = e.z; c.y = e.y; c.fx = c.fz = 0; }
     // a camera olha um pouco adiante de quem corre, respira com a velocidade e nunca da tranco
     const corre = min(1, e.vel / 7), adiante = 1 - Math.exp(-dt * 2.2); c.fx = (c.fx || 0) + (sin(e.r) * corre * 0.75 - (c.fx || 0)) * adiante; c.fz = (c.fz || 0) + (cos(e.r) * corre * 0.75 - (c.fz || 0)) * adiante; c.x += (e.x + c.fx * (dentro ? 0 : 1) - c.x) * k; c.z += (e.z + c.fz * (dentro ? 0 : 1) - c.z) * k; c.y += (e.y + (e.pulo || e.monta?.pulo || 0) * 0.45 - c.y) * (1 - Math.exp(-dt * 7)); c.zoom = (c.zoom ?? c.dist) + (c.dist - (c.zoom ?? c.dist)) * (1 - Math.exp(-dt * 9));
     const campo = 50 + (config.tremor ? corre * 3.5 + (e.rola || e.dash ? 5 : 0) : 0); if (abs(campo - this.camera.fov) > 0.05) { this.camera.fov += (campo - this.camera.fov) * (1 - Math.exp(-dt * 4.5)); this.camera.updateProjectionMatrix(); }

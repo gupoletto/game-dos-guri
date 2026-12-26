@@ -2,12 +2,22 @@
 <html lang="pt-BR">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, minimum-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no" />
     <meta name="theme-color" content="#241b16" />
     <meta name="description" content="RPG de mundo aberto no navegador: floresta, neve, chefes, hordas, poções e os guris. Jogue sozinho ou com os amigos." />
     <meta property="og:title" content="Game dos Guri" />
     <meta property="og:description" content="RPG de mundo aberto no navegador. Jogue sozinho ou com os amigos." />
     <link rel="icon" type="image/svg+xml" href="/icone.svg" />
+    <link rel="apple-touch-icon" href="/app-apple.png" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-title" content="Game dos Guri" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <link rel="manifest" href="/app.webmanifest" />
+    <script>
+      // iPhone e iPad: sem o manifesto, o icone guarda o endereco da hora, e e nele que o personagem vai junto para o aplicativo (src/celular.js).
+      if (/iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1)) document.querySelector('link[rel=manifest]').remove();
+    </script>
     <title>Game dos Guri</title>
     <style>
       html, body { margin: 0; height: 100%; overflow: hidden; background: #241b16; color: #f6ead6; }

@@ -6,7 +6,7 @@ export const toque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' i
 export const COMANDOS = {
   frente: ['Andar para a frente', 'Andar', ['KeyW', 'ArrowUp']], tras: ['Andar para trás', 'Andar', ['KeyS', 'ArrowDown']], esquerda: ['Andar para a esquerda', 'Andar', ['KeyA', 'ArrowLeft']], direita: ['Andar para a direita', 'Andar', ['KeyD', 'ArrowRight']], esquivar: ['Esquivar', 'Andar', ['Space']], interagir: ['Interagir e falar', 'Andar', ['KeyF', 'KeyE']], montar: ['Montar e desmontar', 'Andar', ['KeyH']],
   atacar: ['Atacar (segure)', 'Lutar', ['Mouse0']], forte: ['Golpe especial da arma', 'Lutar', ['KeyC', 'Mouse2']], alvo: ['Trocar de alvo', 'Lutar', ['Tab']], hab0: ['Habilidade 1', 'Lutar', ['Digit1']], hab1: ['Habilidade 2', 'Lutar', ['Digit2']], hab2: ['Habilidade 3', 'Lutar', ['Digit3']], hab3: ['Habilidade 4', 'Lutar', ['Digit4']], pocao0: ['Poção 1', 'Lutar', ['KeyQ']], pocao1: ['Poção 2', 'Lutar', ['KeyR']], pocao2: ['Poção 3', 'Lutar', ['KeyT']],
-  camera: ['Girar a câmera (segure)', 'Câmera', ['Mouse2']], travar: ['Travar o mouse na câmera', 'Câmera', ['KeyX']], giraE: ['Girar para a esquerda', 'Câmera', []], giraD: ['Girar para a direita', 'Câmera', []], perto: ['Aproximar', 'Câmera', ['RodaCima']], longe: ['Afastar', 'Câmera', ['RodaBaixo']],
+  camera: ['Girar a câmera (segure)', 'Câmera', ['Mouse2']], travar: ['Travar o mouse na câmera', 'Câmera', ['KeyX']], giraE: ['Girar para a esquerda', 'Câmera', []], giraD: ['Girar para a direita', 'Câmera', []], perto: ['Aproximar', 'Câmera', ['RodaCima']], longe: ['Afastar', 'Câmera', ['RodaBaixo']], centrar: ['Câmera atrás de você', 'Câmera', []],
   mochila: ['Mochila', 'Telas', ['KeyI', 'KeyB']], habilidades: ['Habilidades', 'Telas', ['KeyK']], missoes: ['Diário de missões', 'Telas', ['KeyJ']], mapa: ['Mapa', 'Telas', ['KeyM']], grupo: ['Grupo', 'Telas', ['KeyG']], ranking: ['Ranking', 'Telas', ['KeyL']], roupa: ['Mostrar armadura ou roupa', 'Telas', ['KeyN']], emotes: ['Gestos', 'Telas', ['KeyV']], chat: ['Conversar', 'Telas', ['Enter']], fechar: ['Fechar ou abrir ajustes', 'Telas', ['Escape']],
 };
 export const teclasDe = (a) => config.teclas[a] || COMANDOS[a]?.[2] || [];
@@ -33,20 +33,26 @@ export class Controles {
     });
     addEventListener('keyup', (e) => this._sobe(e.code)); addEventListener('blur', () => { this.teclas.clear(); this.ataque = false; this.arrasta = null; });
     tela.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; this.aoTravar?.(this.travado); });
-    const dedos = new Map(); let pinca = 0;
+    // toque: um dedo gira a camera; dois dedos so mudam a distancia se os dois comecarem no lado da camera, longe da alavanca
+    const dedos = new Map(); let pinca = null, tapa = null; this.mexeu = -9e9;
+    const larga = () => { dedos.clear(); pinca = null; this.soltarTudo(); };
+    for (const t of ['touchend', 'touchcancel']) addEventListener(t, (e) => { if (!e.touches.length) larga(); }, { passive: true }); addEventListener('blur', larga); document.addEventListener('visibilitychange', () => { if (document.hidden) larga(); });
     tela.addEventListener('pointerdown', (e) => {
-      acao('tela'); if (e.pointerType !== 'mouse') { dedos.set(e.pointerId, { x: e.clientX, y: e.clientY }); return; }
+      acao('tela'); if (e.pointerType !== 'mouse') {
+        if (e.isPrimary) { dedos.clear(); pinca = null; } const agora = performance.now(), rapido = tapa && agora - tapa.fim < 300 && Math.hypot(tapa.x - e.clientX, tapa.y - e.clientY) < 48; dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, camera: e.clientX > innerWidth * (innerWidth > innerHeight ? 0.42 : 0), andou: 0, quando: agora, duplo: rapido }); tapa = null; return;
+      }
       const c = `Mouse${e.button}`; this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (this.captura?.(c, e)) return; if (e.button === 1) e.preventDefault(); tela.setPointerCapture(e.pointerId);
       if (config.travarMouse && this.livre() && !this.travado) { this.prender(); if (e.button === 0) return; }
       if (!this.travado && teclasDe('camera').includes(c)) { this.arrasta = { id: e.pointerId, c, puxou: 0, quando: performance.now() }; return; } this._desce(c);
     });
     addEventListener('pointermove', (e) => {
       if (e.pointerType === 'mouse') { this.mouse.x = e.clientX; this.mouse.y = e.clientY; this.mouse.viu = performance.now(); if (this.travado) return this._girar(e.movementX, e.movementY, 0.0032); if (this.arrasta?.id === e.pointerId) { this.arrasta.puxou += Math.abs(e.movementX) + Math.abs(e.movementY); this._girar(e.movementX, e.movementY, 0.0042); } return; }
-      const d = dedos.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY;
-      if (dedos.size === 2) { const [a, b] = dedos.values(), q = Math.hypot(a.x - b.x, a.y - b.y); if (pinca) this.giro.zoom += (pinca - q) * 0.02; pinca = q; } else this._girar(dx, dy, 0.0062);
+      const d = dedos.get(e.pointerId); if (!d) return; const dx = e.clientX - d.x, dy = e.clientY - d.y; d.x = e.clientX; d.y = e.clientY; d.andou += Math.abs(dx) + Math.abs(dy); const l = [...dedos.values()].filter((x) => x.camera);
+      if (l.length === 2 && d.camera) { const q = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); pinca ||= { q0: q, q, vale: false }; if (!pinca.vale && Math.abs(q - pinca.q0) > 28) { pinca.vale = true; pinca.q = q; } if (pinca.vale) { this.giro.zoom += (pinca.q - q) * 0.02; pinca.q = q; } } else if (d.camera && d.andou > 5) this._girar(dx, dy, 0.0062);
     });
     const solta = (e) => {
-      if (e.pointerType === 'mouse') { const c = `Mouse${e.button}`, a = this.arrasta; if (a && a.c === c) { this.arrasta = null; if (a.puxou < 8 && performance.now() - a.quando < 260) { this._desce(c); this._sobe(c); } } else this._sobe(c); } dedos.delete(e.pointerId); pinca = 0;
+      if (e.pointerType === 'mouse') { const c = `Mouse${e.button}`, a = this.arrasta; if (a && a.c === c) { this.arrasta = null; if (a.puxou < 8 && performance.now() - a.quando < 260) { this._desce(c); this._sobe(c); } } else this._sobe(c); return; }
+      const d = dedos.get(e.pointerId); dedos.delete(e.pointerId); pinca = null; if (d && e.type === 'pointerup' && d.camera && d.andou < 12 && performance.now() - d.quando < 240) { if (d.duplo) acao('centrar'); else tapa = { x: d.x, y: d.y, fim: performance.now() }; }
     };
     addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
     tela.addEventListener('wheel', (e) => { e.preventDefault(); const c = e.deltaY < 0 ? 'RodaCima' : 'RodaBaixo'; if (this.captura?.(c, e)) return; for (const a of ['perto', 'longe']) if (teclasDe(a).includes(c)) { this.giro.zoom += a === 'perto' ? -0.9 : 0.9; return; } this._desce(c); this._sobe(c); }, { passive: false });
@@ -60,17 +66,23 @@ export class Controles {
   destravar() { if (this.travado) document.exitPointerLock?.(); }
   /** Liga ou desliga a camera presa no mouse. Ligada, ela volta sozinha ao fechar um painel ou clicar no jogo. */
   travar(liga = !(config.travarMouse && this.travado)) { config.travarMouse = liga; salvarConfig(); if (liga) this.prender(); else this.destravar(); return liga; }
-  _girar(x, y, f) { this.giro.x -= x * f * config.sensibilidade * (config.inverterX ? -1 : 1); this.giro.y += y * f * config.sensibilidade * (config.inverterY ? -1 : 1); }
+  /** Solta alavanca e ataque. Quando o aparelho some com um dedo (aviso, ligacao, gesto do sistema), nada fica preso. */
+  soltarTudo() { this.ataque = false; this.manete = { x: 0, y: 0 }; this._soltaAlavanca?.(); }
+  _girar(x, y, f) { this.mexeu = performance.now(); this.giro.x -= x * f * config.sensibilidade * (config.inverterX ? -1 : 1); this.giro.y += y * f * config.sensibilidade * (config.inverterY ? -1 : 1); }
   /** Alavanca na tela: `area` recebe o dedo, `pino` se mexe. Na opcao flutuante, `chao` (metade da tela) tambem serve e a alavanca vai ate o dedo. */
   alavanca(area, pino, chao) {
     let id = null, cx = 0, cy = 0, R = 52;
-    const pega = (e, x, y) => { if (id !== null) return; id = e.pointerId; e.currentTarget.setPointerCapture(id); cx = x; cy = y; R = Math.max(30, area.getBoundingClientRect().width * 0.4); mexe(e); };
+    this._soltaAlavanca = () => { id = null; pino.style.transform = ''; area.style.translate = ''; area.classList.remove('viva'); };
+    const pega = (e, x, y) => { if (id !== null) return; area.classList.add('viva'); id = e.pointerId; e.currentTarget.setPointerCapture(id); cx = x; cy = y; R = Math.max(30, area.getBoundingClientRect().width * 0.4); mexe(e); };
     area.addEventListener('pointerdown', (e) => { const r = area.getBoundingClientRect(); pega(e, r.left + r.width / 2, r.top + r.height / 2); }); chao.addEventListener('pointerdown', (e) => { area.style.translate = ''; const r = area.getBoundingClientRect(), x = e.clientX - r.left - r.width / 2, y = e.clientY - r.top - r.height / 2; area.style.translate = `${x}px ${y}px`; pega(e, e.clientX, e.clientY); });
     const mexe = (e) => { if (e.pointerId !== id) return; let x = (e.clientX - cx) / R, y = (e.clientY - cy) / R; const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } this.manete = m < 0.12 ? { x: 0, y: 0 } : { x, y }; pino.style.transform = `translate(${x * 52}px, ${y * 52}px)`; };
-    const fim = (e) => { if (e.pointerId !== id) return; id = null; this.manete = { x: 0, y: 0 }; pino.style.transform = ''; area.style.translate = ''; }; for (const o of [area, chao]) { o.addEventListener('pointermove', mexe); o.addEventListener('pointerup', fim); o.addEventListener('pointercancel', fim); }
+    const fim = (e) => { if (e.pointerId !== id) return; this.manete = { x: 0, y: 0 }; this._soltaAlavanca(); }; for (const o of [area, chao]) { o.addEventListener('pointermove', mexe); o.addEventListener('pointerup', fim); o.addEventListener('pointercancel', fim); }
   }
-  /** Botao da tela: `aperta` no toque e `solta` ao largar. */
-  botao(el, aperta, solta) { el.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('arrumando')) return; e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add('fundo'); aperta(); }); const f = () => { if (el.classList.contains('fundo')) { el.classList.remove('fundo'); solta?.(); } }; el.addEventListener('pointerup', f); el.addEventListener('pointercancel', f); }
+  /** Botao da tela: `aperta` no toque e `solta` ao largar. Com `gira`, arrastar o dedo sem soltar vira a camera. */
+  botao(el, aperta, solta, gira = false) {
+    if (gira) { let u = null; el.addEventListener('pointerdown', (e) => { u = { id: e.pointerId, x: e.clientX, y: e.clientY, andou: 0 }; }); el.addEventListener('pointermove', (e) => { if (u?.id !== e.pointerId || !el.classList.contains('fundo')) return; const dx = e.clientX - u.x, dy = e.clientY - u.y; u.x = e.clientX; u.y = e.clientY; u.andou += Math.hypot(dx, dy); if (u.andou > 16) this._girar(dx, dy, 0.0062); }); }
+    el.addEventListener('pointerdown', (e) => { if (document.body.classList.contains('arrumando')) return; e.preventDefault(); e.stopPropagation(); el.setPointerCapture(e.pointerId); el.classList.add('fundo'); aperta(); }); const f = () => { if (el.classList.contains('fundo')) { el.classList.remove('fundo'); solta?.(); } }; el.addEventListener('pointerup', f); el.addEventListener('pointercancel', f); el.addEventListener('lostpointercapture', f);
+  }
   ler() {
     const t = (a) => (teclasDe(a).some((c) => this.teclas.has(c)) ? 1 : 0); let x = t('direita') - t('esquerda'), y = t('tras') - t('frente'); const gk = t('giraE') - t('giraD'); if (gk) this.giro.x += gk * 0.045 * config.sensibilidade;
     const m = Math.hypot(x, y); if (m > 1) { x /= m; y /= m; } if (!x && !y) ({ x, y } = this.manete); this.mover = { x, y }; const g = this.giro; this.giro = { x: 0, y: 0, zoom: 0 }; return { x, y, giro: g };

@@ -2,7 +2,7 @@
 let ctx, mestre, musica, efeitos, ruido, vozes, manto;
 export const volumes = { efeitos: 0.7, musica: 0.35, vozes: 0.9 };
 export function ligarSom() {
-  if (ctx) { if (ctx.state === 'suspended') ctx.resume(); return; }
+  if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }
   const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
   ctx = new C(); mestre = ctx.createDynamicsCompressor(); mestre.connect(ctx.destination);
   efeitos = ctx.createGain(); musica = ctx.createGain(); efeitos.connect(mestre); manto = ctx.createGain(); musica.connect(manto).connect(mestre); vozes = ctx.createGain(); vozes.connect(mestre); aplicarVolume();

@@ -1,0 +1,20 @@
+{
+  "id": "/",
+  "name": "Game dos Guri",
+  "short_name": "Game dos Guri",
+  "description": "RPG de mundo aberto: floresta, neve, chefes, hordas e os guris. Sozinho ou com os amigos.",
+  "lang": "pt-BR",
+  "start_url": "/",
+  "scope": "/",
+  "display": "fullscreen",
+  "display_override": ["fullscreen", "standalone"],
+  "orientation": "landscape",
+  "background_color": "#241b16",
+  "theme_color": "#241b16",
+  "categories": ["games"],
+  "icons": [
+    { "src": "/app-192.png", "sizes": "192x192", "type": "image/png" },
+    { "src": "/app-512.png", "sizes": "512x512", "type": "image/png" },
+    { "src": "/app-mascara.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
