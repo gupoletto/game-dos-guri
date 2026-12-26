@@ -1,19 +1,42 @@
 // Sons e musica feitos na hora, sem nenhum arquivo.
-let ctx, mestre, musica, efeitos, ruido, vozes, manto;
-export const volumes = { efeitos: 0.7, musica: 0.35, vozes: 0.9 };
-export function ligarSom() {
-  if (ctx) { if (ctx.state !== 'running') ctx.resume().catch(() => {}); return; }
-  const C = window.AudioContext || window.webkitAudioContext; if (!C) return;
-  ctx = new C(); mestre = ctx.createDynamicsCompressor(); mestre.connect(ctx.destination);
+import { iphone } from './celular.js';
+let ctx, mestre, musica, efeitos, ruido, vozes, manto, presoDesde = 0, refeitos = 0, tocandoMusica = false, mudo = null; const falando = new Set();
+export const volumes = { efeitos: 0.7, musica: 0.35, vozes: 0.9, sempre: true };
+/** Aqui o navegador deixa ligar o som? No toque, o `pointerdown` ainda nao vale: so quando o dedo sai da tela. */
+const gesto = (e) => !e || (e.pointerType && e.pointerType !== 'mouse' ? e.type !== 'pointerdown' : true);
+/** A chave de silencioso do iPhone cala todo som feito na hora pela pagina, e as vozes passam por ai. Tratado como video, o jogo toca. */
+export function sessaoDeSom() {
+  const s = globalThis.navigator?.audioSession, quer = volumes.sempre ? 'playback' : 'ambient';
+  if (s) { try { if (s.type !== quer) s.type = quer; } catch { /* aparelho nao deixa */ } return; }
+  if (!iphone) return; if (!volumes.sempre) { mudo?.pause(); return; } // iPhone antigo: um audio vazio tocando faz o mesmo efeito
+  if (!mudo) { const n = 4000, d = new DataView(new ArrayBuffer(44 + n)), t = (i, x) => [...x].forEach((c, k) => d.setUint8(i + k, c.charCodeAt(0))); t(0, 'RIFF'); d.setUint32(4, 36 + n, true); t(8, 'WAVEfmt '); d.setUint32(16, 16, true); d.setUint16(20, 1, true); d.setUint16(22, 1, true); d.setUint32(24, 8000, true); d.setUint32(28, 8000, true); d.setUint16(32, 1, true); d.setUint16(34, 8, true); t(36, 'data'); d.setUint32(40, n, true); for (let i = 0; i < n; i++) d.setUint8(44 + i, 128); mudo = new Audio(URL.createObjectURL(new Blob([d], { type: 'audio/wav' }))); mudo.loop = true; mudo.setAttribute('playsinline', ''); }
+  if (mudo.paused) mudo.play().catch(() => {});
+}
+function montarSom(C) {
+  ctx = new C(); presoDesde = 0; mestre = ctx.createDynamicsCompressor(); mestre.connect(ctx.destination);
   efeitos = ctx.createGain(); musica = ctx.createGain(); efeitos.connect(mestre); manto = ctx.createGain(); musica.connect(manto).connect(mestre); vozes = ctx.createGain(); vozes.connect(mestre); aplicarVolume();
   ruido = ctx.createBuffer(1, ctx.sampleRate, ctx.sampleRate); const d = ruido.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
-  tocarMusica();
+  for (const k in ultimo) delete ultimo[k]; if (!tocandoMusica) { tocandoMusica = true; tocarMusica(); }
 }
+/** Liga o som, ou acorda o que o aparelho parou (ligacao, outro aplicativo, tela apagada). Chame em todo toque, clique ou tecla. */
+export function ligarSom(e) {
+  const C = window.AudioContext || window.webkitAudioContext; if (!C || !gesto(e)) return; sessaoDeSom(); if (ctx?.state === 'running') { presoDesde = refeitos = 0; return; }
+  // o iOS as vezes deixa o som preso em "interrupted" e nenhum resume() resolve: depois de tentar, comeca outro do zero
+  if (ctx && presoDesde && performance.now() - presoDesde > 700 && refeitos < 6) { refeitos++; ctx.close().catch(() => {}); ctx = null; for (const f of falando) f(); falando.clear(); }
+  if (!ctx) montarSom(C); if (ctx.state !== 'running') { presoDesde ||= performance.now(); const c = ctx; Promise.resolve(c.resume()).then(() => { if (c === ctx && c.state === 'running') presoDesde = 0; }).catch(() => {}); }
+}
+/** No celular o jogo se cala quando sai da tela e volta a tocar quando ela volta. */
+export function pausarSom(sim) { if (!ctx) return; if (sim) { mudo?.pause(); ctx.suspend().catch(() => {}); } else { sessaoDeSom(); ctx.resume().catch(() => {}); } }
+const agora = () => ctx;
+export const estadoDoSom = () => ctx?.state || 'desligado';
+const acordado = (ms) => new Promise((ok) => { const ate = performance.now() + ms, ve = () => { if (ctx?.state === 'running') ok(true); else if (!ctx || performance.now() > ate) ok(false); else setTimeout(ve, 60); }; ve(); });
+/** Safari antigo so avisa por funcao, sem promessa: atende os dois jeitos. */
+const decifrar = (c, d) => new Promise((ok, ruim) => { const p = c.decodeAudioData(d, ok, (e) => ruim(e || new Error('formato'))); p?.then?.(ok, ruim); });
 export function aplicarVolume() { if (ctx) { efeitos.gain.value = volumes.efeitos; musica.gain.value = volumes.musica * 0.5; vozes.gain.value = volumes.vozes * 1.15; } }
 /** Gravacao pronta para tocar. `nivel()` diz quanto a boca deve abrir agora, de 0 a 1. */
 export async function abrirVoz(dados) {
-  if (!ctx || ctx.state !== 'running') return null; const b = await ctx.decodeAudioData(dados), s = ctx.createBufferSource(), g = ctx.createGain(), a = ctx.createAnalyser(), q = new Uint8Array(256); s.buffer = b; a.fftSize = 256; s.connect(a); a.connect(g).connect(vozes);
-  return { comecar: (fim) => { s.onended = fim; s.start(); }, volume: (v) => g.gain.setTargetAtTime(v, ctx.currentTime, 0.05), parar: () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); try { s.stop(ctx.currentTime + 0.12); } catch { /* nem comecou */ } }, nivel: () => { a.getByteTimeDomainData(q); let n = 0; for (const x of q) n += ((x - 128) / 128) ** 2; return Math.min(1, Math.sqrt(n / 256) * 5.5); } };
+  if (!(await acordado(2500))) return null; const ctx = agora(), b = await decifrar(ctx, dados), s = ctx.createBufferSource(), g = ctx.createGain(), a = ctx.createAnalyser(), q = new Uint8Array(256); s.buffer = b; a.fftSize = 256; s.connect(a); a.connect(g).connect(vozes);
+  return { comecar: (fim) => { falando.add(fim); s.onended = () => { falando.delete(fim); fim(); }; s.start(); }, volume: (v) => g.gain.setTargetAtTime(v, ctx.currentTime, 0.05), parar: () => { g.gain.setTargetAtTime(0, ctx.currentTime, 0.02); try { s.stop(ctx.currentTime + 0.12); } catch { /* nem comecou */ } }, nivel: () => { a.getByteTimeDomainData(q); let n = 0; for (const x of q) n += ((x - 128) / 128) ** 2; return Math.min(1, Math.sqrt(n / 256) * 5.5); } };
 }
 /** Musica mais baixa enquanto alguem fala. */
 export function abaixar(v) { if (!ctx) return; manto.gain.setTargetAtTime(0.4, ctx.currentTime, 0.15); clearInterval(abaixar.r); abaixar.r = setInterval(() => { if (!v.fim) return; clearInterval(abaixar.r); manto.gain.setTargetAtTime(1, ctx.currentTime, 0.5); }, 250); }
@@ -27,7 +50,7 @@ const SONS = {
   critico: () => { nota(220, 0.2, { ate: 50, tipo: 'square', vol: 0.3 }); chiado(0.2, { f: 3600, ate: 600, vol: 0.5 }); nota(1500 * v(), 0.28, { ate: 900, tipo: 'triangle', vol: 0.16 }); }, impacto: () => { nota(95, 0.5, { ate: 28, vol: 0.9 }); chiado(0.45, { f: 500, ate: 80, vol: 0.7, tipo: 'lowpass' }); },
   flecha: () => { chiado(0.16, { f: 2600, ate: 900, q: 2, vol: 0.3 }); nota(320 * v(), 0.09, { ate: 140, tipo: 'triangle', vol: 0.3 }); }, magia: () => { nota(520 * v(), 0.3, { ate: 1250, vol: 0.18 }); nota(780 * v(), 0.26, { ate: 1700, tipo: 'triangle', vol: 0.1, t: 0.03 }); }, fogo: () => { chiado(0.6, { f: 900, ate: 160, vol: 0.55, tipo: 'lowpass' }); nota(110, 0.4, { ate: 40, vol: 0.4 }); },
   gelo: () => [1800, 2300, 2900].forEach((f, i) => nota(f * v(), 0.3, { ate: f * 0.8, tipo: 'triangle', vol: 0.09, t: i * 0.04 })), raio: () => { chiado(0.25, { f: 4500, ate: 700, vol: 0.6, q: 0.7 }); nota(90, 0.2, { ate: 35, tipo: 'sawtooth', vol: 0.3 }); }, cura: () => [523, 659, 784].forEach((f, i) => nota(f, 0.5, { vol: 0.13, t: i * 0.07, ataque: 0.03 })), grito: () => { nota(150 * v(), 0.5, { ate: 95, tipo: 'sawtooth', vol: 0.25, ataque: 0.05 }); chiado(0.45, { f: 700, ate: 350, q: 2, vol: 0.3, ataque: 0.06 }); },
-  dor: () => { nota(260 * v(), 0.16, { ate: 130, tipo: 'triangle', vol: 0.4 }); chiado(0.1, { f: 900, vol: 0.3 }); }, morte: () => [330, 262, 196, 131].forEach((f, i) => nota(f, 0.5, { tipo: 'triangle', vol: 0.25, t: i * 0.16 })), nivel: () => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, 0.55, { tipo: 'triangle', vol: 0.2, t: i * 0.09 })), esquiva: () => chiado(0.24, { f: 500, ate: 1500, q: 0.8, vol: 0.28, ataque: 0.06 }), perfeita: () => { nota(1400, 0.5, { ate: 1900, vol: 0.16 }); chiado(0.4, { f: 5000, ate: 2000, vol: 0.2 }); },
+  dor: () => { nota(260 * v(), 0.16, { ate: 130, tipo: 'triangle', vol: 0.4 }); chiado(0.1, { f: 900, vol: 0.3 }); }, morte: () => [330, 262, 196, 131].forEach((f, i) => nota(f, 0.5, { tipo: 'triangle', vol: 0.25, t: i * 0.16 })), nivel: () => [523, 659, 784, 1047, 1319].forEach((f, i) => nota(f, 0.55, { tipo: 'triangle', vol: 0.2, t: i * 0.09 })), esquiva: () => chiado(0.24, { f: 500, ate: 1500, q: 0.8, vol: 0.28, ataque: 0.06 }), bloqueio: () => { nota(620 * v(), 0.16, { ate: 380, tipo: 'square', vol: 0.09 }); nota(1700 * v(), 0.2, { ate: 1450, tipo: 'triangle', vol: 0.14 }); chiado(0.08, { f: 2600, ate: 900, vol: 0.45 }); nota(120, 0.12, { ate: 60, vol: 0.4 }); }, abriu: () => { nota(300, 0.4, { ate: 70, tipo: 'sawtooth', vol: 0.2 }); chiado(0.3, { f: 1800, ate: 300, vol: 0.5 }); }, pulo: () => { nota(230 * v(), 0.16, { ate: 430, tipo: 'triangle', vol: 0.16 }); chiado(0.12, { f: 600, ate: 1300, q: 0.8, vol: 0.14, ataque: 0.03 }); }, perfeita: () => { nota(1400, 0.5, { ate: 1900, vol: 0.16 }); chiado(0.4, { f: 5000, ate: 2000, vol: 0.2 }); },
   moeda: () => { nota(1250 * v(), 0.09, { tipo: 'square', vol: 0.06 }); nota(1870 * v(), 0.2, { tipo: 'square', vol: 0.05, t: 0.06 }); }, pegar: () => { nota(620, 0.1, { ate: 930, tipo: 'triangle', vol: 0.2 }); }, item: () => [784, 988, 1175].forEach((f, i) => nota(f, 0.3, { tipo: 'triangle', vol: 0.16, t: i * 0.06 })), raro: () => [659, 880, 1109, 1319, 1760].forEach((f, i) => nota(f, 0.6, { tipo: 'triangle', vol: 0.15, t: i * 0.08 })), clique: () => nota(700, 0.05, { ate: 520, tipo: 'triangle', vol: 0.12 }), erro: () => nota(190, 0.16, { ate: 140, tipo: 'square', vol: 0.09 }),
   picareta: () => { nota(1900 * v(), 0.22, { ate: 1500, tipo: 'triangle', vol: 0.16 }); nota(2900 * v(), 0.12, { ate: 2500, tipo: 'sine', vol: 0.09 }); chiado(0.07, { f: 3200, ate: 900, vol: 0.4 }); chiado(0.22, { f: 700, ate: 260, q: 2, vol: 0.3, t: 0.03 }); },
   cristal: () => { [2100, 2650, 3400].forEach((f, i) => nota(f * v(), 0.4, { ate: f * 0.96, tipo: 'sine', vol: 0.1, t: i * 0.03 })); chiado(0.05, { f: 5000, ate: 2500, vol: 0.22 }); }, machadada: () => { nota(180 * v(), 0.12, { ate: 80, tipo: 'triangle', vol: 0.5 }); chiado(0.08, { f: 1500, ate: 420, q: 1.6, vol: 0.5 }); chiado(0.16, { f: 620, ate: 240, q: 2, vol: 0.25, t: 0.05 }); },

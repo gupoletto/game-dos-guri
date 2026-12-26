@@ -1,5 +1,5 @@
 // Contas do RPG. Funcoes puras, sem tela e sem rede: da para testar sozinhas.
-import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
+import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
 
 export const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const sortear = (lista, rng = Math.random) => lista[Math.floor(rng() * lista.length)];
@@ -97,6 +97,13 @@ export function rolarGolpe(ficha, mult, nivel, nivelAlvo, { critExtra = 0, rng =
 }
 export function danoRecebido(bruto, nivelInimigo, ficha, nivel) {
   return Math.max(1, Math.round(bruto * (1 - reducao(ficha.defesa, nivelInimigo)) * vantagem(nivelInimigo, nivel)));
+}
+/** O que a guarda faz com um golpe. `mao2`: o que ha na outra mao; `lado`: angulo entre a frente e o golpe; `desde`: segundos com a guarda alta. */
+export function bloquear({ dano, vidaMax, folego = 100, mao2 = null, lado = 0, desde = 9, duelo = false }) {
+  if (Math.abs(lado) > GUARDA.lado) return { como: 'fora', dano, folego };
+  if (desde <= GUARDA.perfeito) return { como: 'perfeito', dano: 0, folego: Math.min(100, folego + 20) };
+  const s = (GUARDA.segura[mao2] ?? GUARDA.segura.arma) * (duelo ? GUARDA.duelo : 1), sobra = folego - Math.min(65, 10 + (dano / Math.max(1, vidaMax)) * 170 * (1.25 - s));
+  return sobra > 0 ? { como: 'segurou', dano: Math.max(1, Math.round(dano * (1 - s))), folego: sobra } : { como: 'abriu', dano: Math.max(1, Math.round(dano * (1 - s / 2))), folego: 0 };
 }
 /** Fraqueza e resistencia: 1.4 contra o ponto fraco, 0.65 contra o forte. */
 export const multElemento = (tipo, elem) => (!elem ? 1 : INIMIGOS[tipo]?.fraco?.includes(elem) ? 1.4 : INIMIGOS[tipo]?.forte?.includes(elem) ? 0.65 : 1);

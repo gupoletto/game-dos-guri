@@ -95,12 +95,16 @@ O ranking não tem servidor próprio: cada placar é assinado e guardado em pont
 | Andar | WASD ou setas | alavanca |
 | Câmera | arrastar com o botão direito | arrastar a tela |
 | Atacar / ataque carregado | clique / C | botão vermelho / estrela |
-| Esquivar | espaço | botão do vento |
+| Rolar (esquivar) | Shift | botão do vento |
+| Pular (a pé ou montado) | espaço | botão das setas |
+| Bloquear | segurar Z ou o botão do meio do mouse | segurar o escudo |
 | Habilidades / poções | 1 a 4 / Q, R, T | botões |
 | Interagir e conversar | F | tocar no aviso |
 | Montar e descer | H | botão da pata |
 | Travar o mouse na câmera | X | não precisa |
 | Diário / mapa / mochila / ranking | J / M / I / L | botões |
+
+O bloqueio segura golpes que vêm de frente: escudo segura mais que arma. Levantar bem na hora do golpe não deixa passar nada e dá +40% de dano por 3 segundos. Bloquear demais seguido cansa e a guarda abre por um instante.
 
 Tudo isso pode mudar em *Ajustes → Controles*:
 
@@ -114,7 +118,9 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 
 - A alavanca nasce onde o dedo esquerdo tocar, e os golpes ficam em arco ao redor do ataque. Segurar o ataque e arrastar gira a câmera.
 - A câmera acompanha quem anda para o lado e procura o inimigo da vez. Dá para desligar em **Ajustes → Controles**.
-- Dois dedos no lado direito mudam a distância da câmera; dois toques rápidos ali voltam tudo ao normal.
+- Dois dedos no lado direito mudam a distância da câmera.
+- Ao redor do ataque ficam **rolar**, **pular** e o **escudo**: segure para bloquear. Dá para andar e girar a câmera com ele levantado.
+- **Sem som?** Em **Ajustes → Geral**, toque em **Testar a voz**: ele toca uma fala e diz o que houve se não conseguir. No iPhone o jogo toca mesmo com a chave no silencioso (dá para desligar ali).
 
 **Instalar como aplicativo:** toque em **Instalar no celular** na tela inicial. No Android ele instala na hora. No iPhone aparece o passo a passo (Compartilhar → Adicionar à Tela de Início). Depois de aberto uma vez, o jogo solo abre até sem internet; salas, ranking e vozes ainda não ouvidas precisam dela. No iPhone o aplicativo guarda os personagens separado do Safari: o seu vai junto no endereço salvo e, se não for, use **Copiar personagem** lá e **Colar personagem** aqui.
 

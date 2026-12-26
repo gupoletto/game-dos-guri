@@ -45,6 +45,16 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Cada fala gravada é achada pelo texto exato e por quem fala (`src/falas.js`). Mudou o texto, a gravação antiga deixa de valer: refaça com `ferramentas/vozes/` (passos no README). Atualize também a tradução em `ferramentas/vozes/ingles.json`; `testes/vozes.test.js` confere.
 - As vozes são inventadas por descrição. Nunca clonar a voz de uma pessoa real.
 
+## Som no celular
+- `ligarSom` (`src/audio.js`) roda em todo toque, clique e tecla, na fase de captura: no toque, `pointerdown` ainda não libera o som; só quando o dedo sai da tela. O iPhone também para o som em "interrupted" (ligação, troca de aplicativo): nunca testar só por "suspended".
+- O silencioso do iPhone cala o Web Audio; `sessaoDeSom` pede "playback" para tocar mesmo assim. Fala nova passa por `abrirVoz`, que espera o som acordar.
+
+## Luta
+- Bloqueio: números em `GUARDA` (`src/dados.js`), conta em `bloquear` (`src/regras.js`), uso em `defender` (`src/jogo.js`). No duelo só entra depois do `Conferente`. Pulo em `PULO`.
+- O clique fica na fila (`ctl.clicou`, `eu.pediu`): nunca olhar só se o botão está apertado no quadro, porque um clique rápido termina antes dele.
+- Mudou uma tecla de fábrica? Aumente `teclasV` e ajuste `acertarTeclas` (`src/controles.js`), para não repetir tecla de quem já personalizou. `testes/guarda.test.js` confere.
+- Ação de painel que muda a lista embaixo do dedo entra em `MEXE` (`src/ui.js`), para o duplo clique não vender o item seguinte.
+
 ## Ranking
 - Só vai para a internet quem aceitou no painel, e só apelido, classe, nível, pontos e aparência. Tudo que chega passa por `placarValido`.
 - Vantagens e pontos ficam em `src/pontos.js`; `testes/ranking.test.js` confere os limites.

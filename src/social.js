@@ -89,7 +89,8 @@ export class Social {
   }
   _apanhar(d, o) {
     const j = this.j, e = j.eu; if (!d || typeof d !== 'object' || !this.pode(o) || hypot(o.x - e.x, o.z - e.z) > 42) return; const q = this.conf.aceitar(d.f, j.t); if (!q || j.desviou()) return; this.ultimoGolpe = { id: o.id, t: j.t };
-    if (d.l && !(e.status.gelo?.ate > j.t)) e.status.gelo = { ate: j.t + 0.9, dps: 0 }; j.apanhou(max(1, q * j.ficha.vidaMax * vantagemDuelo(j.heroi.nivel, o.nivel || 1)), null, o.x, o.z, max(-3, min(3, Number(d.p) || 0)));
+    const dano = max(1, q * j.ficha.vidaMax * vantagemDuelo(j.heroi.nivel, o.nivel || 1)), passou = j.defender(dano, o.x, o.z, true); if (passou !== null) { if (passou) j._perder(passou); return; }
+    if (d.l && !(e.status.gelo?.ate > j.t)) e.status.gelo = { ate: j.t + 0.9, dps: 0 }; j.apanhou(dano, null, o.x, o.z, max(-3, min(3, Number(d.p) || 0)));
   }
   /** Cai em PvP livre: avisa quem derrubou e nao custa ouro. */
   caiu() { const g = this.ultimoGolpe; if (!g || this.j.t - g.t > 6) return false; this.j.rede.enviar('du', ['cai'], g.id); this.j.ui.mensagem(null, `${this.nome(g.id)} derrubou você`); return true; }

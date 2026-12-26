@@ -106,7 +106,7 @@ export class Boneco {
     this.limpar();
     const E = ESPECIES[especie], proprio = PROPRIO.has(especie);
     if (E) { ap = { ...aparenciaPadrao(), ...E.ap, cores: { ...aparenciaPadrao().cores, ...E.ap.cores } }; visual = { ...E.v, ...visual }; }
-    this.arma = visual.arma; this.duas = !!ARMAS[visual.arma]?.duas && !ARMAS[visual.arma].projetil; this.ponta = ARMAS[visual.arma]?.ponta || 0; this.malhaArma = null;
+    this.arma = visual.arma; this.mao2 = visual.mao2; this.duas = !!ARMAS[visual.arma]?.duas && !ARMAS[visual.arma].projetil; this.ponta = ARMAS[visual.arma]?.ponta || 0; this.malhaArma = null;
     if (proprio) {
       ap = {};
       for (const parte of ['tronco', 'cabeca']) this._por(parte, [{ peca: `${especie}_${parte}`, cores: coresEspecie }]);
@@ -207,7 +207,7 @@ export class Boneco {
     const capa = mola(M.capa, 0.03 + min(0.72, v * 0.095) + (s.noAr ? 0.35 : 0) + abs(onda2) * 0.09 * anda + sin(t * 2.3) * 0.02, 55, 8, d) * (this.pano ? 1 : 0.08); j.costas.rotation.set(max(-0.02, capa), 0, (mola(M.lado, limite(-vira * 1.5, -0.45, 0.45), 45, 7, d) + sin(this.fase) * 0.07 * anda) * (this.pano ? 1 : 0.15));
     this.corpo.rotation.set(0, 0, -vira); this.corpo.position.set(0, 0, 0);
 
-    if (g > 0.01 && !s.acao) this._guarda(g, t); else if (this.duas && !s.acao) { j.maoD.rotation.x = -0.75; j.antebracoD.rotation.x = -0.55 - corre * 0.5; j.bracoD.rotation.z = -0.24; }
+    if (s.bloqueia && !s.acao) this._bloqueia(t, s.baque || 0); else if (g > 0.01 && !s.acao) this._guarda(g, t); else if (this.duas && !s.acao) { j.maoD.rotation.x = -0.75; j.antebracoD.rotation.x = -0.55 - corre * 0.5; j.bracoD.rotation.z = -0.24; }
     if (s.noAr) { const cai = limite((s.sobe ?? 0) * 0.14, -1, 1); this._dobrar('D', 0.13, alto - 0.36 - cai * 0.04, alto, 0.35); this._dobrar('E', -0.12, alto - 0.42 - cai * 0.05, alto, 0.6); j.bracoD.rotation.set(-0.3 - max(0, cai) * 0.7, 0, -1.05 + cai * 0.35); j.bracoE.rotation.set(-0.3 - max(0, cai) * 0.7, 0, 1.05 - cai * 0.35); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.6; j.tronco.rotation.x += 0.12 - cai * 0.12; j.cabeca.rotation.x -= 0.1 - cai * 0.1; }
     // ---- gestos de quem espera, de quem conversa e dancinhas
     const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto && !s.monta;
@@ -230,8 +230,8 @@ export class Boneco {
     if (this.noArAntes && !s.noAr) M.amassa[1] -= 2.6; else if (!this.noArAntes && s.noAr) M.amassa[1] += 1.6; this.noArAntes = !!s.noAr;
     const am = limite(mola(M.amassa, 0, 260, 17, d), -0.2, 0.16); this.corpo.scale.set(this.base.x * (1 - am * 0.55), this.base.y * (1 + am), this.base.z * (1 - am * 0.55));
     // ---- troca de pose sem tranco
-    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.monta ? 'mt' : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
-    if (novo) this.modo = modo; else if (modo !== this.modo || volta) { this.modo = modo; this.de.set(this.pose); this.mistura = 0; this.dura = s.acao ? 0.09 : s.rola ? 0.06 : s.noAr ? 0.12 : 0.2; }
+    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.bloqueia ? 'b' : s.monta ? 'mt' : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
+    if (novo) this.modo = modo; else if (modo !== this.modo || volta) { this.modo = modo; this.de.set(this.pose); this.mistura = 0; this.dura = s.acao ? 0.09 : s.rola ? 0.06 : s.bloqueia ? 0.08 : s.noAr ? 0.12 : 0.2; }
     if (s.morto) this._cair(dt); else if (this.queda) { this.queda = 0; this.mistura = 1; }
     this._misturar(dt); this._rosto(dt, s);
   }
@@ -254,6 +254,13 @@ export class Boneco {
     else if (this.duas) { P('bracoD', -0.75 + r, 0, 0.1); P('antebracoD', -0.95, 0, 0); P('maoD', -0.1, 0, 0); P('bracoE', -0.95 + r, 0, -0.35); P('antebracoE', -0.85, 0, 0); }
     else if (a.projetil) { P('bracoD', -0.7 + r, 0, -0.2); P('antebracoD', -0.8, 0, 0); P('bracoE', -0.9 - r, 0, 0.35); P('antebracoE', -0.9, 0, 0); }
     else { P('bracoD', -0.45 + r, 0, -0.35); P('antebracoD', -1.25, 0, 0); P('maoD', 0.35, 0, 0); P('bracoE', -0.75 - r, 0, 0.2); P('antebracoE', -1.45, 0, -0.35); }
+  }
+  /** Guarda alta: o escudo na frente do peito ou, sem ele, a arma atravessada. `baque` afunda o corpo quando o golpe bate. */
+  _bloqueia(t, baque) {
+    const j = this.j, r = Math.sin(t * 3) * 0.02 + baque * 0.16, P = (k, x, y, z) => j[k].rotation.set(x, y, z), esc = this.mao2 === 'escudo' || this.mao2 === 'escudo_torre';
+    P('tronco', 0.2 + r, esc ? -0.5 : -0.12, 0); P('cabeca', -0.02 - r, esc ? 0.46 : 0.1, 0); j.quadril.position.y -= 0.03 + baque * 0.03;
+    if (esc) { P('bracoE', -1.25 + r, 0, -0.35); P('antebracoE', -0.95, 0, -0.5); P('maoE', 1.58, 1.33, 0.54); P('bracoD', -0.35, 0, -0.4); P('antebracoD', -1.3, 0, 0); P('maoD', 0.3, 0, 0); }
+    else { P('bracoD', -1.15 + r, 0, 0.45); P('antebracoD', -1.05, 0, 0.35); P('maoD', 0, 0, 1.1); P('bracoE', -1.1 + r, 0, -0.3); P('antebracoE', -1.25, 0, -0.45); }
   }
   /** Maos que conversam: um gesto se dissolve no outro. */
   _gesticular(t) {

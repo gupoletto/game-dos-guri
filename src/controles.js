@@ -4,8 +4,8 @@ export const toque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' i
 
 /** Tudo que aceita tecla: [nome, grupo, teclas de fabrica]. Botoes do mouse tambem sao teclas: Mouse0, Mouse1, Mouse2... */
 export const COMANDOS = {
-  frente: ['Andar para a frente', 'Andar', ['KeyW', 'ArrowUp']], tras: ['Andar para trás', 'Andar', ['KeyS', 'ArrowDown']], esquerda: ['Andar para a esquerda', 'Andar', ['KeyA', 'ArrowLeft']], direita: ['Andar para a direita', 'Andar', ['KeyD', 'ArrowRight']], esquivar: ['Esquivar', 'Andar', ['Space']], interagir: ['Interagir e falar', 'Andar', ['KeyF', 'KeyE']], montar: ['Montar e desmontar', 'Andar', ['KeyH']],
-  atacar: ['Atacar (segure)', 'Lutar', ['Mouse0']], forte: ['Golpe especial da arma', 'Lutar', ['KeyC', 'Mouse2']], alvo: ['Trocar de alvo', 'Lutar', ['Tab']], hab0: ['Habilidade 1', 'Lutar', ['Digit1']], hab1: ['Habilidade 2', 'Lutar', ['Digit2']], hab2: ['Habilidade 3', 'Lutar', ['Digit3']], hab3: ['Habilidade 4', 'Lutar', ['Digit4']], pocao0: ['Poção 1', 'Lutar', ['KeyQ']], pocao1: ['Poção 2', 'Lutar', ['KeyR']], pocao2: ['Poção 3', 'Lutar', ['KeyT']],
+  frente: ['Andar para a frente', 'Andar', ['KeyW', 'ArrowUp']], tras: ['Andar para trás', 'Andar', ['KeyS', 'ArrowDown']], esquerda: ['Andar para a esquerda', 'Andar', ['KeyA', 'ArrowLeft']], direita: ['Andar para a direita', 'Andar', ['KeyD', 'ArrowRight']], pular: ['Pular', 'Andar', ['Space']], esquivar: ['Rolar (esquivar)', 'Andar', ['ShiftLeft']], interagir: ['Interagir e falar', 'Andar', ['KeyF', 'KeyE']], montar: ['Montar e desmontar', 'Andar', ['KeyH']],
+  atacar: ['Atacar (segure)', 'Lutar', ['Mouse0']], bloquear: ['Bloquear (segure)', 'Lutar', ['KeyZ', 'Mouse1']], forte: ['Golpe especial da arma', 'Lutar', ['KeyC', 'Mouse2']], alvo: ['Trocar de alvo', 'Lutar', ['Tab']], hab0: ['Habilidade 1', 'Lutar', ['Digit1']], hab1: ['Habilidade 2', 'Lutar', ['Digit2']], hab2: ['Habilidade 3', 'Lutar', ['Digit3']], hab3: ['Habilidade 4', 'Lutar', ['Digit4']], pocao0: ['Poção 1', 'Lutar', ['KeyQ']], pocao1: ['Poção 2', 'Lutar', ['KeyR']], pocao2: ['Poção 3', 'Lutar', ['KeyT']],
   camera: ['Girar a câmera (segure)', 'Câmera', ['Mouse2']], travar: ['Travar o mouse na câmera', 'Câmera', ['KeyX']], giraE: ['Girar para a esquerda', 'Câmera', []], giraD: ['Girar para a direita', 'Câmera', []], perto: ['Aproximar', 'Câmera', ['RodaCima']], longe: ['Afastar', 'Câmera', ['RodaBaixo']], centrar: ['Câmera atrás de você', 'Câmera', []],
   mochila: ['Mochila', 'Telas', ['KeyI', 'KeyB']], habilidades: ['Habilidades', 'Telas', ['KeyK']], missoes: ['Diário de missões', 'Telas', ['KeyJ']], mapa: ['Mapa', 'Telas', ['KeyM']], grupo: ['Grupo', 'Telas', ['KeyG']], ranking: ['Ranking', 'Telas', ['KeyL']], roupa: ['Mostrar armadura ou roupa', 'Telas', ['KeyN']], emotes: ['Gestos', 'Telas', ['KeyV']], chat: ['Conversar', 'Telas', ['Enter']], fechar: ['Fechar ou abrir ajustes', 'Telas', ['Escape']],
 };
@@ -21,28 +21,36 @@ export function trocarTecla(a, i, codigo) {
   const perdeu = codigo ? usosDe(codigo, a) : []; for (const b of perdeu) { if (b.startsWith('macro')) config.macros[+b.slice(5)].tecla = null; else config.teclas[b] = teclasDe(b).filter((c) => c !== codigo); }
   if (a.startsWith('macro')) config.macros[+a.slice(5)].tecla = codigo; else { const l = [...teclasDe(a)].filter((c) => c !== codigo); if (codigo) l.splice(i, l[i] ? 1 : 0, codigo); else l.splice(i, 1); config.teclas[a] = l.slice(0, 2); } salvarConfig(); return perdeu;
 }
+/** Quando o jogo muda uma tecla de fabrica, quem ja tinha arrumado os controles do seu jeito nao pode ficar com uma tecla fazendo duas coisas. */
+export function acertarTeclas(c) {
+  if (c.teclasV >= 2) return false; const usa = (k, fora) => Object.entries(c.teclas).some(([a, l]) => a !== fora && a !== 'camera' && l.includes(k)) || c.macros.some((m) => m.tecla === k);
+  const e = c.teclas.esquivar; if (e?.includes('Space')) c.teclas.esquivar = [...new Set(e.map((k) => (k === 'Space' ? 'ShiftLeft' : k)))].filter((k) => !usa(k, 'esquivar')); // o Espaco agora pula
+  for (const a of ['esquivar', 'pular', 'bloquear']) { if (c.teclas[a]) continue; const f = COMANDOS[a][2], l = f.filter((k) => !usa(k, a)); if (l.length < f.length) c.teclas[a] = l; }
+  c.teclasV = 2; return true;
+}
+if (acertarTeclas(config)) salvarConfig();
 export function teclasDeFabrica() { config.teclas = {}; for (const m of config.macros) if (m.tecla && usosDe(m.tecla, `macro${config.macros.indexOf(m)}`).length) m.tecla = null; salvarConfig(); }
 
 export class Controles {
   constructor(tela, acao) {
-    this.acao = acao; this.teclas = new Set(); this.mover = { x: 0, y: 0 }; this.giro = { x: 0, y: 0, zoom: 0 }; this.ataque = false; this.livre = () => true; this.captura = null; this.manete = { x: 0, y: 0 }; this.mouse = { x: innerWidth / 2, y: innerHeight / 2, viu: 0 }; this.tela = tela; this.travado = false;
+    this.acao = acao; this.teclas = new Set(); this.mover = { x: 0, y: 0 }; this.giro = { x: 0, y: 0, zoom: 0 }; this.ataque = false; this.clicou = false; this.guarda = false; this.livre = () => true; this.captura = null; this.manete = { x: 0, y: 0 }; this.mouse = { x: innerWidth / 2, y: innerHeight / 2, viu: 0 }; this.tela = tela; this.travado = false;
     const digita = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
     addEventListener('keydown', (e) => {
       if (digita(e)) return; if (this.captura?.(e.code, e) || this.cena?.(e.code, e.repeat)) { e.preventDefault(); return; } if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (/^F\d/.test(e.code) && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12') || e.code.startsWith('Alt')) { if (this._usada(e.code)) e.preventDefault(); }
       if (!e.repeat) this._desce(e.code);
     });
-    addEventListener('keyup', (e) => this._sobe(e.code)); addEventListener('blur', () => { this.teclas.clear(); this.ataque = false; this.arrasta = null; });
+    addEventListener('keyup', (e) => this._sobe(e.code)); addEventListener('blur', () => { this.teclas.clear(); this.ataque = this.guarda = false; this.arrasta = null; });
     tela.addEventListener('contextmenu', (e) => e.preventDefault()); document.addEventListener('pointerlockchange', () => { this.travado = document.pointerLockElement === tela; this.aoTravar?.(this.travado); });
     // toque: um dedo gira a camera; dois dedos so mudam a distancia se os dois comecarem no lado da camera, longe da alavanca
-    const dedos = new Map(); let pinca = null, tapa = null; this.mexeu = -9e9;
+    const dedos = new Map(); let pinca = null; this.mexeu = -9e9;
     const larga = () => { dedos.clear(); pinca = null; this.soltarTudo(); };
     for (const t of ['touchend', 'touchcancel']) addEventListener(t, (e) => { if (!e.touches.length) larga(); }, { passive: true }); addEventListener('blur', larga); document.addEventListener('visibilitychange', () => { if (document.hidden) larga(); });
     tela.addEventListener('pointerdown', (e) => {
       acao('tela'); if (e.pointerType !== 'mouse') {
-        if (e.isPrimary) { dedos.clear(); pinca = null; } const agora = performance.now(), rapido = tapa && agora - tapa.fim < 300 && Math.hypot(tapa.x - e.clientX, tapa.y - e.clientY) < 48; dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, camera: e.clientX > innerWidth * (innerWidth > innerHeight ? 0.42 : 0), andou: 0, quando: agora, duplo: rapido }); tapa = null; return;
+        if (e.isPrimary) { dedos.clear(); pinca = null; } dedos.set(e.pointerId, { x: e.clientX, y: e.clientY, camera: e.clientX > innerWidth * (innerWidth > innerHeight ? 0.42 : 0), andou: 0 }); return;
       }
-      const c = `Mouse${e.button}`; this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (this.captura?.(c, e)) return; if (e.button === 1) e.preventDefault(); tela.setPointerCapture(e.pointerId);
-      if (config.travarMouse && this.livre() && !this.travado) { this.prender(); if (e.button === 0) return; }
+      const c = `Mouse${e.button}`; this.mouse.x = e.clientX; this.mouse.y = e.clientY; if (this.captura?.(c, e)) return; if (e.button === 1) e.preventDefault(); if (!document.pointerLockElement) try { tela.setPointerCapture(e.pointerId); } catch { /* com o mouse travado o navegador nao deixa, e nem precisa */ }
+      if (config.travarMouse && this.livre() && !this.travado) this.prender(); // o mesmo clique ja vale como golpe
       if (!this.travado && teclasDe('camera').includes(c)) { this.arrasta = { id: e.pointerId, c, puxou: 0, quando: performance.now() }; return; } this._desce(c);
     });
     addEventListener('pointermove', (e) => {
@@ -52,14 +60,18 @@ export class Controles {
     });
     const solta = (e) => {
       if (e.pointerType === 'mouse') { const c = `Mouse${e.button}`, a = this.arrasta; if (a && a.c === c) { this.arrasta = null; if (a.puxou < 8 && performance.now() - a.quando < 260) { this._desce(c); this._sobe(c); } } else this._sobe(c); return; }
-      const d = dedos.get(e.pointerId); dedos.delete(e.pointerId); pinca = null; if (d && e.type === 'pointerup' && d.camera && d.andou < 12 && performance.now() - d.quando < 240) { if (d.duplo) acao('centrar'); else tapa = { x: d.x, y: d.y, fim: performance.now() }; }
+      dedos.delete(e.pointerId); pinca = null;
     };
     addEventListener('pointerup', solta); addEventListener('pointercancel', solta);
-    tela.addEventListener('wheel', (e) => { e.preventDefault(); const c = e.deltaY < 0 ? 'RodaCima' : 'RodaBaixo'; if (this.captura?.(c, e)) return; for (const a of ['perto', 'longe']) if (teclasDe(a).includes(c)) { this.giro.zoom += a === 'perto' ? -0.9 : 0.9; return; } this._desce(c); this._sobe(c); }, { passive: false });
+    tela.addEventListener('wheel', (e) => { e.preventDefault(); if (!e.deltaY) return; const c = e.deltaY < 0 ? 'RodaCima' : 'RodaBaixo'; if (this.captura?.(c, e)) return; for (const a of ['perto', 'longe']) if (teclasDe(a).includes(c)) { this.giro.zoom += a === 'perto' ? -0.9 : 0.9; return; } this._desce(c); this._sobe(c); }, { passive: false });
   }
   _usada(c) { return usosDe(c).length > 0; }
-  _desce(c) { this.teclas.add(c); if (teclasDe('atacar').includes(c) && this.livre()) this.ataque = true; for (const a in COMANDOS) if (a !== 'atacar' && a !== 'camera' && teclasDe(a).includes(c)) this.acao(a); config.macros.forEach((m, i) => { if (m.tecla === c) this.acao(`macro${i}`); }); }
+  _desce(c) { this.teclas.add(c); if (teclasDe('atacar').includes(c) && this.livre()) this.bater(); for (const a in COMANDOS) if (a !== 'atacar' && a !== 'camera' && a !== 'bloquear' && teclasDe(a).includes(c)) this.acao(a); config.macros.forEach((m, i) => { if (m.tecla === c) this.acao(`macro${i}`); }); }
   _sobe(c) { this.teclas.delete(c); if (teclasDe('atacar').includes(c)) this.ataque = false; }
+  /** Aperta o ataque. `clicou` guarda o toque ate o proximo quadro: um clique muito rapido termina antes dele e sumia. */
+  bater() { this.ataque = this.clicou = true; }
+  /** Guarda levantada: tecla segurada ou botao da tela. */
+  get bloqueando() { return this.guarda || teclasDe('bloquear').some((c) => this.teclas.has(c)); }
   /** Da para prender o mouse neste aparelho? */
   get prende() { return !toque && !!this.tela.requestPointerLock; }
   prender() { if (this.prende && !this.travado) this.tela.requestPointerLock()?.catch?.(() => {}); }
@@ -67,7 +79,7 @@ export class Controles {
   /** Liga ou desliga a camera presa no mouse. Ligada, ela volta sozinha ao fechar um painel ou clicar no jogo. */
   travar(liga = !(config.travarMouse && this.travado)) { config.travarMouse = liga; salvarConfig(); if (liga) this.prender(); else this.destravar(); return liga; }
   /** Solta alavanca e ataque. Quando o aparelho some com um dedo (aviso, ligacao, gesto do sistema), nada fica preso. */
-  soltarTudo() { this.ataque = false; this.manete = { x: 0, y: 0 }; this._soltaAlavanca?.(); }
+  soltarTudo() { this.ataque = this.guarda = false; this.manete = { x: 0, y: 0 }; this._soltaAlavanca?.(); }
   _girar(x, y, f) { this.mexeu = performance.now(); this.giro.x -= x * f * config.sensibilidade * (config.inverterX ? -1 : 1); this.giro.y += y * f * config.sensibilidade * (config.inverterY ? -1 : 1); }
   /** Alavanca na tela: `area` recebe o dedo, `pino` se mexe. Na opcao flutuante, `chao` (metade da tela) tambem serve e a alavanca vai ate o dedo. */
   alavanca(area, pino, chao) {

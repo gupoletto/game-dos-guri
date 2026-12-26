@@ -307,3 +307,7 @@ export const PALETA = {
   roupa: ['#1f2027', '#4b4f5a', '#9aa0aa', '#f0ece2', '#6b4428', '#a8743f', '#d8c49a', '#8c2f2b', '#cf4a3c', '#e8863a', '#ecc24a', '#6f9e3f', '#2f6b45', '#2f8f8a', '#3d74c4', '#28407c', '#5a3f9a', '#a04fb8', '#d76a9a'],
 };
 export const EMOTES = { acenar: 'Acenar', dancar: 'Dançar', sentar: 'Sentar', comemorar: 'Comemorar' };
+/** Bloqueio. `segura`: parte do golpe que a guarda para. `lado`: quanto ela cobre para cada lado (radianos). `perfeito`: segundos depois de levantar. O folego vai de 0 a 100; zerou, a guarda abre. */
+export const GUARDA = { segura: { escudo_torre: 0.85, escudo: 0.75, arma: 0.5 }, duelo: 0.6, lado: 1.25, perfeito: 0.22, descanso: 0.45, volta: 30, voltaAlta: 8, aberta: 1.5, anda: 0.45 };
+/** Pulo a pe: altura em metros e duracao em segundos. */
+export const PULO = { alto: 1.25, dura: 0.56 };
