@@ -71,6 +71,7 @@ Chegue perto de um amigo e aperte a tecla de interagir (ou toque no aviso) para:
 
 - **Trocar** itens, materiais e ouro. Só vale quando os dois confirmam, e mexer na oferta desfaz a confirmação.
 - **Duelar** dentro de uma roda. A força é igualada pelo nível, não vale poção, e ninguém morre nem perde nada. O placar aparece na ficha de cada um.
+- Chamar para **duelo** a partir do nível 5: os dois entram na roda com a mesma vida, a mesma força e as quatro habilidades da classe, no nível de quem tem o mais alto. Poção, equipamento e raça não contam.
 - Ligar o **PvP livre** (opcional): fora da vila, quem também ligou pode atacar e ser atacado. Cair assim não custa ouro.
 
 Redes de empresa ou escola podem bloquear essa conexão direta. Nesse caso, use a rede do celular.

@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { Coleta } from '../src/coletar.js';
-import { COLETA, MATERIAIS } from '../src/dados.js';
+import { CLASSES, COLETA, HABILIDADES, MATERIAIS, SLOTS, TALENTOS } from '../src/dados.js';
 import { desenho, imagemDe, temDesenho } from '../src/desenhos.js';
 import { GOLPES } from '../src/golpes.js';
 import { IMOVEIS, casasValidas, casaValida, comprarCasa, guardarTudo, imovelDoLote, impede, loteDoImovel, portaDe, vagasDoBau } from '../src/casas.js';
@@ -11,7 +11,7 @@ import { MARCOS } from '../src/historia/lugares.js';
 import { PESSOAS } from '../src/historia/pessoas.js';
 import { LOCAIS, RESGATES } from '../src/historia/resgates.js';
 import { lugarDe, visivel } from '../src/missoes.js';
-import { criarItem, novoHeroi, semente } from '../src/regras.js';
+import { calcularFicha, criarItem, novoHeroi, semente } from '../src/regras.js';
 import { Simulacao } from '../src/simulacao.js';
 import { Troca, aplicarTroca, cabeTroca, ofertaValida, ofertaVazia, temOferta } from '../src/troca.js';
 import { AGUA, COLHEITA, ESTABULO, NPCS, altura, colidir, mover } from '../src/terreno.js';
@@ -135,4 +135,27 @@ test('duelo: quem apanha não aceita golpe absurdo nem chuva de golpes', async (
   const D = await import('../src/duelo.js'), c = new D.Conferente();
   for (const x of [NaN, -1, 'a', null, undefined, {}]) assert.equal(c.aceitar(x, 0), 0); assert.equal(c.aceitar(999, 0), D.GOLPE_MAX); let s = D.GOLPE_MAX; for (let i = 0; i < 50; i++) s += c.aceitar(0.2, 0.01 * i); assert.ok(s <= D.POR_SEGUNDO + 1e-9); assert.ok(c.aceitar(0.1, 5) > 0.09);
   assert.deepEqual(D.duelosValidos({ v: 'x', d: -3 }), { v: 0, d: 0 }); assert.deepEqual(D.duelosValidos({ v: 3.9, d: 1e9 }), { v: 3, d: 99999 }); assert.deepEqual(D.duelosValidos(null), { v: 0, d: 0 });
+});
+
+/** Alguem forte de tudo e alguem que acabou de chegar ao nivel 5. */
+function rivais() {
+  const forte = novoHeroi({ nome: 'Forte', classe: 'mago', aparencia: { raca: 'orc' } }), novo = novoHeroi({ nome: 'Novo', classe: 'mago', aparencia: { raca: 'elfo' } });
+  forte.nivel = 42; forte.atributos = { forca: 60, destreza: 60, inteligencia: 90, sabedoria: 60, vitalidade: 80 }; for (const s of Object.keys(SLOTS)) forte.equip[s] = criarItem({ nivel: 50, raridade: 4, slot: s, ...(s === 'arma' ? { base: 'cajado' } : {}) }); forte.equip.arma.mais = 10; for (const t of Object.keys(TALENTOS)) forte.talentos[t] = 3; for (const k of forte.barra) forte.habilidades[k] = 5; novo.nivel = 5; return { forte, novo };
+}
+test('duelo: libera no nivel 5 e usa o nivel de quem tem o mais alto', async () => {
+  const D = await import('../src/duelo.js'); assert.equal(D.NIVEL_DUELO, 5); assert.deepEqual([1, 4, 5, 50, undefined, 'x', NaN].map(D.podeDuelar), [false, false, true, true, false, false, false]);
+  assert.equal(D.nivelDoDuelo(5, 42), 42); assert.equal(D.nivelDoDuelo(42, 5), 42); for (const x of [NaN, 'x', null, undefined, -9, 1e9, Infinity]) { const n = D.nivelDoDuelo(7, x); assert.ok(n >= 7 && n <= 50, String(x)); }
+});
+test('duelo: nivel, equipamento lendario, talento, raca e pocao nao mudam nada', async () => {
+  const D = await import('../src/duelo.js'), { forte, novo } = rivais(), pocao = [{ bonus: { dano: 80, vida: 60, critico: 50, gigante: 30, velAtaque: 90 } }], cheia = calcularFicha(forte, pocao), n = D.nivelDoDuelo(forte.nivel, novo.nivel); assert.ok(cheia.dano > calcularFicha(novo).dano * 10, 'fora do duelo a diferenca e enorme');
+  const livre = ({ atributos, ouro, xp, sorte, pocao: p, ...f }) => ({ ...f, poderes: [...f.poderes] }), a = livre(D.fichaDuelo(cheia, n)), b = livre(D.fichaDuelo(calcularFicha(novo), n)); assert.deepEqual(a, b); assert.deepEqual(a.poderes, []);
+  for (const k of ['vidaMax', 'manaMax', 'dano', 'curaBase', 'critico', 'cadencia', 'velocidade', 'regenMana']) assert.ok(a[k] > 0, k); const g = (f) => D.forcaDuelo(f.dano, f.cadBase, false); assert.equal(g(a), g(b));
+});
+test('duelo: habilidade usada dentro da roda vale, e vale igual para os dois', async () => {
+  const D = await import('../src/duelo.js'), { forte, novo } = rivais(), furia = [{ bonus: { velAtaque: 40, roubo: 8, dano: 15 } }], a = D.fichaDuelo(calcularFicha(forte), 42, furia), b = D.fichaDuelo(calcularFicha(novo), 42, furia); assert.equal(a.dano, b.dano); assert.equal(a.cadencia, b.cadencia); assert.ok(a.dano > 1.1 && a.cadencia > a.cadBase && a.roubo === 8);
+  assert.equal(D.passaDuelo(0), 1); assert.ok(D.passaDuelo(30) > 0.75 && D.passaDuelo(30) < 0.9); for (const h of Object.values(HABILIDADES)) if (h.cura) assert.ok(h.cura * 0.03 < 0.1, `${h.nome} nao pode curar um duelo inteiro`);
+});
+test('duelo: cada um entra com as quatro habilidades da classe, na ordem que usa', async () => {
+  const { barraDuelo } = await import('../src/duelo.js'), { forte, novo } = rivais(), c = CLASSES.mago.habs; assert.deepEqual(barraDuelo(novo), c); forte.barra = ['renovar', c[2], c[0], 'drenar']; assert.deepEqual(barraDuelo(forte), [c[1], c[2], c[0], c[3]]); forte.barra = [c[1], c[1], null, undefined]; assert.deepEqual([...barraDuelo(forte)].sort(), [...c].sort()); assert.equal(barraDuelo(forte)[0], c[1]);
+  forte.classe = 'propria'; forte.classePropria = { ...CLASSES.mago, habs: ['luz', 'giro', 'nada'] }; assert.deepEqual(barraDuelo(forte).filter(Boolean).sort(), ['giro', 'luz']);
 });

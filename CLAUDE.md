@@ -61,6 +61,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.
+- Duelo: libera no nível 5 (`NIVEL_DUELO`) e os dois lutam iguais, no nível de quem tem o mais alto (pedido do usuário: só a habilidade decide). Os números saem todos de `fichaDuelo`; nada da jornada (nível, item, poção, raça, talento, ranking, grau de habilidade, ajuda de fora) pode entrar. Número novo na ficha do herói que mexa na briga precisa entrar igual ali. O PvP livre continua com a força de cada um.
 - Quem apanha é quem confere o golpe (`Conferente`): nunca aplicar dano vindo da rede sem passar por ele.
 - Para testar com duas pessoas, abra dois navegadores com o servidor de salas local (abaixo).
 

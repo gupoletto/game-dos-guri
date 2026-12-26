@@ -7,6 +7,7 @@ import { aplicarVolume, sessaoDeSom, som, volumes } from './audio.js';
 import { carregarVozes, testarVoz } from './voz.js';
 import { ARMAS, ATRIBUTOS, AFIXOS, ARENA, CLASSES, DIFICULDADES, EFEITOS_POCAO, HABILIDADES, INIMIGOS, LUGARES, MATERIAIS, MOVEIS, NIVEL_ESPACO, NIVEL_MAX, PALETA, PECAS, PODERES, RACAS, RANK_MAX, RARIDADES, SLOTS, TALENTOS, racaDe } from './dados.js';
 import { desenho } from './desenhos.js';
+import { NIVEL_DUELO, podeDuelar } from './duelo.js';
 import { htmlEditor, mudarAparencia } from './editor.js';
 import { icone } from './icones.js';
 import { IMOVEIS, comprarCasa, guardarTudo, impede, imovel, loteDoImovel, portaDe, temCasa, vagasDoBau } from './casas.js';
@@ -148,8 +149,8 @@ export const PAINEIS = {
     html: (ui, j, e) => {
       const o = j.outros.get(e.id); if (!o?.info) return '<p class="vazio">Essa pessoa saiu da sala.</p>'; const n = o.info, d = n.duelos, eu = j.heroi.duelos, longe = Math.hypot(o.x - j.eu.x, o.z - j.eu.z) > 30;
       return `<div class="pessoa"><img src="${retrato(n.ap, { ...n.visual, arma: null, mao2: null })}" alt=""><div><b>${esc(n.nome)}</b><small>${esc(CLASSES[n.classe]?.nome || n.classe)} nível ${+n.nivel || 1}${n.guilda?.nome ? ` · ${esc(n.guilda.nome)}` : ''}</small><small>Duelos: ${d.v} ${d.v === 1 ? 'vitória' : 'vitórias'}, ${d.d} ${d.d === 1 ? 'derrota' : 'derrotas'}</small></div></div>
-        <div class="acoes">${bt('troca', o.id, 'Trocar itens', { c: 'forte', i: 'Handshake' })}${bt('duelo', o.id, 'Chamar para duelo', { i: 'Swords', d: longe })}${bt('ouro', o.id, `Dar ${ouro(100)}`, { d: j.heroi.ouro < 100 })}</div>
-        <p class="nota"><b>Troca:</b> os dois colocam o que quiserem na mesa e só vale quando os dois confirmam.<br><b>Duelo:</b> três, dois, um e valendo dentro de uma roda. A força é igualada pelo nível, ninguém morre e ninguém perde nada.${longe ? ' Chegue mais perto para chamar.' : ''}</p>${chavePvp(j)}<p class="nota">Seu placar: ${eu.v} ${eu.v === 1 ? 'vitória' : 'vitórias'}, ${eu.d} ${eu.d === 1 ? 'derrota' : 'derrotas'}.</p>`;
+        <div class="acoes">${bt('troca', o.id, 'Trocar itens', { c: 'forte', i: 'Handshake' })}${bt('duelo', o.id, podeDuelar(j.heroi.nivel) && podeDuelar(n.nivel) ? 'Chamar para duelo' : `Duelo (nível ${NIVEL_DUELO})`, { i: 'Swords', d: longe || !podeDuelar(j.heroi.nivel) || !podeDuelar(n.nivel) })}${bt('ouro', o.id, `Dar ${ouro(100)}`, { d: j.heroi.ouro < 100 })}</div>
+        <p class="nota"><b>Troca:</b> os dois colocam o que quiserem na mesa e só vale quando os dois confirmam.<br><b>Duelo:</b> três, dois, um e valendo dentro de uma roda. Os dois lutam com a mesma vida, a mesma força e as quatro habilidades da classe, no nível de quem tem o mais alto. Poção, equipamento, raça e ranking não contam: só a habilidade. Ninguém morre e ninguém perde nada.${!podeDuelar(j.heroi.nivel) ? ` Libera quando você chegar ao nível ${NIVEL_DUELO}.` : !podeDuelar(n.nivel) ? ` ${esc(n.nome)} ainda precisa chegar ao nível ${NIVEL_DUELO}.` : longe ? ' Chegue mais perto para chamar.' : ''}</p>${chavePvp(j)}<p class="nota">Seu placar: ${eu.v} ${eu.v === 1 ? 'vitória' : 'vitórias'}, ${eu.d} ${eu.d === 1 ? 'derrota' : 'derrotas'}.</p>`;
     },
     acoes: { troca: (ui, j, e, v) => { j.social.convidar('troca', v); ui.fechar(); return false; }, duelo: (ui, j, e, v) => { j.social.convidar('duelo', v); ui.fechar(); return false; }, pvp: mudaPvp, ouro: (ui, j, e, v) => { if (j.heroi.ouro < 100) return; j.heroi.ouro -= 100; j.rede.enviar('presente', { ouro: 100 }, v); som('moeda'); } },
   },
