@@ -70,8 +70,7 @@ Um cria a sala e manda o convite; os outros abrem o link. Os navegadores convers
 Chegue perto de um amigo e aperte a tecla de interagir (ou toque no aviso) para:
 
 - **Trocar** itens, materiais e ouro. Só vale quando os dois confirmam, e mexer na oferta desfaz a confirmação.
-- **Duelar** dentro de uma roda. A força é igualada pelo nível, não vale poção, e ninguém morre nem perde nada. O placar aparece na ficha de cada um.
-- Chamar para **duelo** a partir do nível 5: os dois entram na roda com a mesma vida, a mesma força e as quatro habilidades da classe, no nível de quem tem o mais alto. Poção, equipamento e raça não contam.
+- **Duelar** dentro de uma roda, a partir do nível 5. Os dois entram com a mesma vida, a mesma força e as quatro habilidades da classe, no nível de quem tem o mais alto: poção, equipamento e raça não contam. Ninguém morre nem perde nada, e o placar aparece na ficha de cada um.
 - Ligar o **PvP livre** (opcional): fora da vila, quem também ligou pode atacar e ser atacado. Cair assim não custa ouro.
 
 Redes de empresa ou escola podem bloquear essa conexão direta. Nesse caso, use a rede do celular.
@@ -167,18 +166,23 @@ No console do navegador, `guri.parado = true` congela o jogo e `guri.avancar(2)`
 
 ## Gravar as vozes de novo
 
-As vozes são inventadas a partir de uma descrição em `ferramentas/vozes/elenco.py`; nenhuma imita uma pessoa real. Quem mudar um diálogo precisa gravar aquela fala outra vez. Enquanto a gravação não existe, o jogo usa um murmúrio no lugar.
+As vozes são inventadas a partir de uma descrição; nenhuma imita uma pessoa real. Quem mudar um diálogo precisa gravar aquela fala outra vez. Enquanto a gravação não existe, o jogo usa um murmúrio no lugar.
+
+**Português do Brasil** (elenco em `ferramentas/vozes/brasil.py`, vozes escolhidas em `arte/vozes/brasil/`), com o Chatterbox treinado só no nosso português:
 
 ```bash
-pip install qwen-tts faster-whisper          # roda sem placa de vídeo, devagar
+git clone https://huggingface.co/spaces/ResembleAI/Chatterbox-Multilingual-TTS-pt-br chatterbox
+export CHATTERBOX=$PWD/chatterbox                  # roda sem placa de vídeo, devagar
+pip install torch torchaudio transformers==4.57.3 diffusers librosa s3tokenizer omegaconf conformer safetensors soundfile resemble-perth faster-whisper
 cd ferramentas/vozes
-node falas.mjs falas.json                    # junta todas as falas do jogo
-python gera.py pt falas.json ../../arte/vozes wav   # grava só o que falta
-python confere.py pt falas.json wav small ruins.txt # ouve e aponta as que saíram erradas
-python empacota.py pt wav ../../public/vozes        # mp3 e lista para o jogo
+node falas.mjs falas.json                          # junta todas as falas do jogo
+python gera_br.py falas.json ../../arte/vozes/brasil wav      # grava só o que falta
+python confere_br.py falas.json wav notas.tsv ruins.txt       # confere texto, sotaque e grito
+python gera_br.py falas.json ../../arte/vozes/brasil wav --so ruins.txt --semente 2   # refaz as ruins
+python empacota.py pt wav ../../public/vozes       # mp3 e lista para o jogo
 ```
 
-O inglês fica em `ferramentas/vozes/ingles.json`, com a mesma chave de cada fala. Para gravar nele, troque `pt` por `en` e passe `falas.json` também no último passo, para a lista levar o texto traduzido. `npm test` avisa se faltar tradução ou sobrar gravação.
+**Inglês** (elenco em `elenco.py`, textos em `ingles.json`, com a mesma chave de cada fala), com o Qwen3-TTS: `pip install qwen-tts`, depois `python gera.py en falas.json ../../arte/vozes wav_en`, `python confere.py en falas.json wav_en small ruins.txt` e `python empacota.py en wav_en ../../public/vozes falas.json`. `npm test` avisa se faltar tradução ou sobrar gravação.
 
 ## Criar modelos
 
@@ -211,7 +215,8 @@ A primeira execução baixa uns 7 GB de modelos de IA, que ficam em cache na má
 | [Baloo 2](https://github.com/EkType/Baloo2), [Nunito](https://github.com/googlefonts/nunito) (letras) | OFL 1.1 |
 | [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (assinatura do ranking), [meshoptimizer](https://github.com/zeux/meshoptimizer), [glTF Transform](https://github.com/donmccurdy/glTF-Transform) | MIT |
 | [Poly Haven](https://polyhaven.com/license) (fotos das texturas antigas) | CC0 |
-| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (vozes) | Apache 2.0 |
+| [Chatterbox Multilingual pt-BR](https://huggingface.co/ResembleAI/Chatterbox-Multilingual-pt-br) (falas em português do Brasil) | MIT |
+| [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (invenção das vozes e falas em inglês) | Apache 2.0 |
 | [Blender](https://www.blender.org/about/license/) | GPL (o que você cria nele é seu) |
 | [FLUX.2 klein 4B](https://huggingface.co/OpenVINO/FLUX.2-klein-4B-int4-ov) | Apache 2.0 |
 | [TripoSR](https://huggingface.co/stabilityai/TripoSR), [versão ONNX](https://huggingface.co/fernandotonon/QtMeshEditor-triposr-onnx) | MIT |

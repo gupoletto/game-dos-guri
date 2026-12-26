@@ -1,5 +1,6 @@
 // Vozes gravadas: acha a gravacao de cada fala, toca, mede o volume para a boca e abaixa a musica.
-// As gravacoes ficam em public/vozes/<idioma>/ e a lista delas em public/vozes/<idioma>.json (chave: [segundos, texto traduzido]).
+// As gravacoes ficam em public/vozes/<idioma>/ e a lista delas em public/vozes/<idioma>.json (chave: [segundos, texto traduzido, versao]).
+// A versao vai no endereco: gravacao refeita tem endereco novo, e ninguem fica ouvindo a antiga que o navegador guardou.
 import { abrirVoz, abaixar, estadoDoSom, ligarSom } from './audio.js';
 import { chaveDaFala } from './falas.js';
 import { baixar, insistir } from './baixar.js';
@@ -12,7 +13,7 @@ const lista = () => (listas[config.idioma] || carregarVozes())?.d || {}, nomeDe 
 /** Texto da fala no idioma escolhido. */
 export const noIdioma = (q, t) => (config.idioma === 'pt' ? t : lista()[chaveDaFala(q, t)]?.[1] || t);
 function buscar(n) {
-  const k = `${config.idioma}/${n}`; if (prontas.has(k)) { const x = prontas.get(k); prontas.delete(k); prontas.set(k, x); return x; } const x = insistir(() => baixar(`${BASE}vozes/${k}.mp3`, 'arrayBuffer'), 3, 300).catch((e) => { prontas.delete(k); throw e; });
+  const k = `${config.idioma}/${n}`, ver = lista()[n]?.[2]; if (prontas.has(k)) { const x = prontas.get(k); prontas.delete(k); prontas.set(k, x); return x; } const x = insistir(() => baixar(`${BASE}vozes/${k}.mp3${ver ? `?v=${ver}` : ''}`, 'arrayBuffer'), 3, 300).catch((e) => { prontas.delete(k); throw e; });
   prontas.set(k, x); x.catch(() => {}); if (prontas.size > 40) prontas.delete(prontas.keys().next().value); return x;
 }
 const liga = () => config.vozes > 0;
