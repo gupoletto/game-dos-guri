@@ -64,7 +64,7 @@ const chavePvp = (j) => `<label class="linha pvp"><span><b>PvP livre</b><small>F
 const mudaPvp = (ui, j, e, v, el, x) => { j.heroi.pvp = !!x; som('clique'); j.salvar(); ui.aviso(x ? 'PvP livre ligado. Cuidado com os amigos!' : 'PvP livre desligado', x ? 'ruim' : 'bom'); return false; };
 const convite = (j) => `${location.origin}${location.pathname}?sala=${j.rede.codigo}`;
 const comDesconto = (j, p) => Math.ceil(p * (1 - (j.vantagem?.desconto || 0) / 100));
-const CREDITOS = `<details class="creditos"><summary>Créditos</summary><p>História, personagens e mundo feitos para os guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.</p><p>As vozes são inventadas por computador com o <a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a>. Nenhuma imita uma pessoa real.</p><p>Modelos feitos no Blender. Também usa Three.js, Trystero, noble-secp256k1, Lucide, Baloo 2 e Nunito.</p></details>`;
+const CREDITOS = `<details class="creditos"><summary>Créditos</summary><p>História, personagens e mundo feitos para os guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.</p><p>As vozes são inventadas por computador com o <a href="https://github.com/QwenLM/Qwen3-TTS" target="_blank" rel="noopener">Qwen3-TTS</a> e falam português do Brasil com o <a href="https://huggingface.co/ResembleAI/Chatterbox-Multilingual-pt-br" target="_blank" rel="noopener">Chatterbox</a>. Nenhuma imita uma pessoa real.</p><p>Modelos feitos no Blender. Também usa Three.js, Trystero, noble-secp256k1, Lucide, Baloo 2 e Nunito.</p></details>`;
 export const PAINEIS = {
   ranking: RANKING,
   mochila: {

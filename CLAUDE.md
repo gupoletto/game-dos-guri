@@ -45,7 +45,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Cada fala gravada é achada pelo texto exato e por quem fala (`src/falas.js`). Mudou o texto, a gravação antiga deixa de valer: refaça com `ferramentas/vozes/` (passos no README). Atualize também a tradução em `ferramentas/vozes/ingles.json`; `testes/vozes.test.js` confere.
 - As vozes são inventadas por descrição. Nunca clonar a voz de uma pessoa real.
 - Português é **do Brasil** e com cara de desenho animado (pedido do usuário: nada de sotaque de Portugal, nada robótico). Elenco e atuação em `ferramentas/vozes/brasil.py`, gravação com `gera_br.py` (Chatterbox pt-BR). O Qwen3-TTS só inventa as vozes e fala inglês: em português metade das falas dele sai com sotaque de Portugal.
-- Toda gravação nova passa por `confere_br.py`, que confere o texto, o sotaque e a altura da voz. Voz de referência gritada estraga o personagem inteiro: a descrição pede ânimo, nunca grito. `falado` troca "está" por "tá" e "para" por "pra" só no áudio, menos nos personagens de `FORMAIS`.
+- Toda gravação nova passa por `confere_br.py`, que confere o texto, o sotaque e a altura da voz. Voz de referência gritada estraga o personagem inteiro: a descrição pede ânimo, nunca grito. Criança de referência fala perto de 300 Hz: acima de 400 sai esganiçada e com o texto trocado. Se um personagem inteiro sai ruim, troque a referência dele; regravar com outra semente só resolve fala solta. `falado` troca "está" por "tá" e "para" por "pra" só no áudio, menos nos personagens de `FORMAIS`.
 - A lista `public/vozes/pt.json` leva a versão de cada arquivo; sem ela, o navegador continua tocando a gravação antiga.
 
 ## Som no celular
