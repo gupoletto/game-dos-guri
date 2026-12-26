@@ -8,7 +8,9 @@ import { PESSOAS } from '../src/historia/pessoas.js';
 import { MAGIAS, sabe } from '../src/magias.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from '../src/historia/principal.js';
 import { ESTRANHOS } from '../src/historia/estranhos.js';
+import { DOMA } from '../src/historia/doma.js';
 import { LETRAS } from '../src/historia/letras.js';
+import { MASCOTES, adotar, mascote } from '../src/mascotes.js';
 import { LOCAIS, RESGATES } from '../src/historia/resgates.js';
 import { PAGINAS, TESOUROS } from '../src/historia/tesouros.js';
 import { LISTA, MISSOES, acontecer, alvosDe, andamento, assuntos, avancar, comecar, consertarHist, disponiveis, entendeu, etapaDe, faltaLevar, lerOnda, lugarDe, lutaDe, noiteGrande, nomeDe, nomeProprio, podeComecar, pontosDe, premioDe, tocarPonto, total, velasAcesas, visivel, xpDaMissao } from '../src/missoes.js';
@@ -17,7 +19,7 @@ import { AGUA, altura, mover, nomeDoLugar } from '../src/terreno.js';
 import { Simulacao } from '../src/simulacao.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
-const TIPOS = new Set(['falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia']);
+const TIPOS = new Set(['falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada']);
 const textos = (m) => [['abre', m.abre], ...m.etapas.flatMap((e, i) => [[`${i}.d`, e.d], [`${i}.depois`, e.depois], [`${i}.achou`, e.achou], [`${i}.sobra`, e.sobra?.fala], ...(e.pontos || []).map((p, k) => [`${i}.p${k}`, p?.fala])])].filter(([, t]) => t);
 
 test('todo dialogo tem fala de gente que existe e termina, qualquer que seja a escolha', () => {
@@ -34,7 +36,7 @@ test('resposta errada volta para a pergunta; marca muda falas de depois', () => 
   n = c.proximo(); assert.equal(n.op.length, 1); c.escolher(n.op[0]); assert.equal(c.proximo().t, 'Isso.'); assert.equal(c.proximo().t, 'Lembrei.'); assert.equal(c.proximo(), null);
 });
 test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos', () => {
-  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
+  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
   for (const m of LISTA) {
     assert.ok(m.nome && m.peso > 0 && m.nivel >= m.minimo && m.etapas.length, m.id); for (const r of m.requer || []) assert.ok(MISSOES.has(r), `${m.id} pede ${r}`);
     assert.ok(m.de ? PESSOAS[m.de] : m.auto || m.acha, `${m.id}: ninguem entrega`); if (m.de) assert.ok(m.abre, m.id);
@@ -65,7 +67,8 @@ const alcance = (() => {
 test('da para chegar a pe em tudo que a historia pede', () => {
   const ruins = [], ve = (n, x, z, r) => { if (x > 1000) return; if (!alcance(x, z, r)) ruins.push(`${n} (${x}, ${z}) altura ${altura(x, z).toFixed(1)}`); else if (altura(x, z) < AGUA - 0.5) ruins.push(`${n} dentro d'agua`); };
   for (const q of Object.values(PESSOAS)) if (q.x !== undefined) ve(q.nome, q.x, q.z, 2.4);
-  for (const m of LISTA) { if (m.acha) ve(`${m.id} acha`, m.acha.x, m.acha.z, 1.8); m.etapas.forEach((e, i) => { const n = `${m.id}.${i}`; if (e.t === 'mexer') e.pontos.forEach((p, k) => ve(`${n}.${k}`, p.x, p.z, p.r)); if (['cavar', 'ir', 'emote', 'pegar'].includes(e.t)) ve(n, e.x, e.z, e.t === 'cavar' ? 1.6 : 2.5); if (e.t === 'corrida') e.pontos.forEach(([x, z], k) => ve(`${n} anel ${k}`, x, z, 1.6)); if (e.t === 'seguir') ve(n, e.ate.x, e.ate.z, 2); const l = lutaDe(m.id, i); if (l) for (let a = 0; a < 6; a++) ve(`${n} luta`, l.x + Math.cos(a) * 5, l.z + Math.sin(a) * 5, 3.5); }); }
+  for (const m of LISTA) { if (m.acha) ve(`${m.id} acha`, m.acha.x, m.acha.z, 1.8); m.etapas.forEach((e, i) => { const n = `${m.id}.${i}`; if (e.t === 'mexer') e.pontos.forEach((p, k) => ve(`${n}.${k}`, p.x, p.z, p.r)); if (['cavar', 'ir', 'emote', 'pegar', 'rodeio'].includes(e.t)) ve(n, e.x, e.z, e.t === 'cavar' ? 1.6 : 2.5); if (e.t === 'corrida') e.pontos.forEach(([x, z], k) => ve(`${n} anel ${k}`, x, z, 1.6)); if (e.t === 'seguir') ve(n, e.ate.x, e.ate.z, 2); const l = lutaDe(m.id, i); if (l) for (let a = 0; a < 6; a++) ve(`${n} luta`, l.x + Math.cos(a) * 5, l.z + Math.sin(a) * 5, 3.5); }); }
+  for (const m of MASCOTES) ve(m.nome, m.x, m.z, 2);
   for (const p of PAGINAS) ve(`pagina ${p.id}`, p.x, p.z, 1.6);
   assert.deepEqual(ruins, []);
 });
@@ -82,8 +85,9 @@ function campanha({ estranhos = false, extra = 0 } = {}) {
     for (let volta = 0; h.hist.ativas[m.id] && volta < 60; volta++) {
       const e = etapaDe(h.hist, m.id), i = h.hist.ativas[m.id].etapa; assert.ok(andamento(h, m.id).texto || e.t === 'cavar', m.id); alvosDe(h, m.id, { x: 0, z: 0 });
       if (e.t === 'falar') { for (const [k, n] of faltaLevar(h, e)) { h.materiais[k] = (h.materiais[k] || 0) + n; const b = Object.keys(INIMIGOS).find((x) => INIMIGOS[x].solta?.[k] >= 0.25 && !INIMIGOS[x].chefe); if (b) mata(b, Math.max(1, m.nivel - 2), n); } assert.ok(assuntos(h, e.com).some((a) => a.m === m && a.tipo === 'entrega') || e.fundo, m.id); const p = PESSOAS[e.com]; if (!e.fundo) assert.ok(visivel(h.hist, p), `${m.id}: ${e.com} nao esta la`); assert.ok(nomeDe(h.hist, e.com)); const c = new Conversa(e.d, h.hist.marcas); let n; while ((n = c.proximo())) if (n.op) c.escolher(n.op.find((o) => !o.errada && !o.cond && !o.sai)); avancar(h, m.id); }
+      else if (e.t === 'domar') { const q = mascote(e.alvo), [k, n] = q.gosta; assert.ok(q.nivel <= h.nivel, `${m.id}: o bicho ainda foge`); h.materiais[k] = 0; assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length, `${m.id}: sem comida`); h.materiais[k] = n; assert.deepEqual([alvosDe(h, m.id, { x: 0, z: 0 })[0].x, alvosDe(h, m.id, { x: 0, z: 0 })[0].z], [q.x, q.z]); adotar(h, e.alvo); assert.ok(acontecer(h, 'domar', e.alvo)[0].pronta); avancar(h, m.id); }
       else if (e.t === 'mexer') { for (let q = 0; q < 30; q++) { const l = pontosDe(h.hist, m.id); if (!l.length || tocarPonto(h.hist, m.id, l[0].i)) break; } avancar(h, m.id); }
-      else if (['matar', 'colher', 'pocao', 'beber', 'horda', 'chefe', 'aprender', 'magia'].includes(e.t)) { for (let k = 0; k < total(e); k++) { if (e.t === 'aprender') { const q = e.alvo || Object.keys(MAGIAS).find((x) => !sabe(h, x)); assert.ok(q); assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length); if (e.alvo) assert.ok(MAGIAS[q].nivel <= h.nivel, `${m.id}: a pedra ainda dorme`); (h.magias ||= {})[q] = 0; if (acontecer(h, 'aprender', q)[0].pronta) break; continue; } if (e.t === 'magia') assert.ok(sabe(h, e.alvo), m.id); if (e.t === 'matar') mata([].concat(e.alvo || 'lobo')[0], Math.max(1, m.nivel - 1)); if (e.t === 'chefe') mata(e.alvo, { rei_goblin: 8, lorde_ossos: 13, ent_anciao: 17, yeti_colossal: 25, colosso: 29, dragao: 33 }[e.alvo]); acontecer(h, e.t, e.t === 'beber' ? e.efeito : [].concat(e.alvo || [])[0] ?? null); } assert.equal(h.hist.ativas[m.id].n, total(e)); avancar(h, m.id); }
+      else if (['matar', 'colher', 'pocao', 'beber', 'horda', 'chefe', 'aprender', 'magia', 'rodeio', 'arrancada'].includes(e.t)) { for (let k = 0; k < total(e); k++) { if (e.t === 'aprender') { const q = e.alvo || Object.keys(MAGIAS).find((x) => !sabe(h, x)); assert.ok(q); assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length); if (e.alvo) assert.ok(MAGIAS[q].nivel <= h.nivel, `${m.id}: a pedra ainda dorme`); (h.magias ||= {})[q] = 0; if (acontecer(h, 'aprender', q)[0].pronta) break; continue; } if (e.t === 'magia') assert.ok(sabe(h, e.alvo), m.id); if (e.t === 'matar') mata([].concat(e.alvo || 'lobo')[0], Math.max(1, m.nivel - 1)); if (e.t === 'chefe') mata(e.alvo, { rei_goblin: 8, lorde_ossos: 13, ent_anciao: 17, yeti_colossal: 25, colosso: 29, dragao: 33 }[e.alvo]); acontecer(h, e.t, e.t === 'beber' ? e.efeito : [].concat(e.alvo || [])[0] ?? null); } assert.equal(h.hist.ativas[m.id].n, total(e)); avancar(h, m.id); }
       else { const l = lutaDe(m.id, i); if (l) for (const o of l.ondas) for (const x of lerOnda(o)) mata(x.tipo, l.nivel, 1, x.elite ? 3 : 1); avancar(h, m.id); }
     }
     assert.ok(h.hist.feitas[m.id], m.id); ganharXp(h, xpDaMissao(m, h.nivel)); if (extra) for (let k = 0; k < extra; k++) mata('lobo', h.nivel);

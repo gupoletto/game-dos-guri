@@ -26,7 +26,8 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Alquimia**: junte de 2 a 4 ingredientes e descubra poções de força, à prova de fogo, de gigante, de invisibilidade e outras.
 - **Coleta de verdade**: picareta para pedra e minério, machado, foice e outras ferramentas, cada recurso com a sua animação e o seu jeito de acertar. Cada material tem desenho próprio.
 - **Magia desenhada**: nove runas dormem em pedras pelo mapa. Você copia o desenho da pedra e, a partir daí, lança a magia riscando a runa na tela, com o dedo ou o mouse: vaga-lumes, trovoada, furacão, onda, fênix, buraco negro, muralha, jardim de gelo e chuva de estrelas. Traço caprichado bate até 25% mais forte, e usar bastante sobe o grau.
-- **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria.
+- **Mascotes para domar**: seis bichos encantados vivem soltos pelo mapa (Tatu-Estrela, Boto Voador, Arara-de-Brasa, Raposa-Aurora, Onça-Lua e Mula-sem-Cabeça). Ande enquanto ele come, pare quando ele olha, leve a comida preferida e faça carinho no ritmo da respiração dele; os dois últimos ainda exigem um rodeio. Domado, ele segue você, luta do seu lado, ganha nome e cresce com a amizade.
+- **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria. Outras duas, a onça e a mula, só anda nelas quem domou e fez crescer. Quanto mais você cavalga, mais mestre das rédeas fica: arrancada, mais velocidade e sela firme.
 - **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, e serve de ponto de viagem.
 - **Aparência separada da armadura**: use a melhor peça e mostre só a roupa que preferir.
 - **Casa própria** para mobiliar, **guilda** com missões, ferreiro, loja, baú e viagem por portais.
@@ -112,6 +113,7 @@ O ranking não tem servidor próprio: cada placar é assinado e guardado em pont
 | Desenhar magia / repetir a última | 5 ou Y / 6 ou U | botão da runa |
 | Interagir e conversar | F | tocar no aviso |
 | Montar e descer | H | botão da pata |
+| Arrancada (montado, a partir de Peão) | Shift | botão do vento |
 | Travar o mouse na câmera | X | não precisa |
 | Diário / mapa / mochila / ranking | J / M / I / L | botões |
 
@@ -146,6 +148,8 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/simulacao.js` | Inimigos, chefes e hordas; roda em quem manda na sala |
 | `src/jogo.js` | Jogador, combate, câmera e mensagens da rede |
 | `src/runas.js`, `src/magias.js` | Magia, sem tela: o desenho das nove runas, o reconhecimento do traço e os números de cada feitiço |
+| `src/mascotes.js` | Mascotes, sem tela: os seis bichos, a aproximação, o carinho, o rodeio, a amizade e os graus de rédeas |
+| `src/domar.js`, `src/telaMascotes.js` | Os bichos soltos no mapa, a tela de domar, o companheiro que segue e luta, a arrancada e a aba Mascotes |
 | `src/magia.js`, `src/feitico.js`, `src/telaMagias.js` | A tela de desenhar, o que cada magia faz, os efeitos de luz e a aba Magias |
 | `src/personagem.js`, `src/golpes.js`, `src/amigos.js`, `src/raca.js` | Bonecos, animações de ataque, os seis guris e a troca de raça |
 | `src/mundo.js`, `src/terreno.js`, `src/materiais.js`, `src/imagem.js` | Mundo, luz, sombra, cores e shaders |

@@ -37,7 +37,7 @@ export class Controles {
     this.acao = acao; this.teclas = new Set(); this.mover = { x: 0, y: 0 }; this.giro = { x: 0, y: 0, zoom: 0 }; this.ataque = false; this.clicou = false; this.guarda = false; this.livre = () => true; this.captura = null; this.manete = { x: 0, y: 0 }; this.mouse = { x: innerWidth / 2, y: innerHeight / 2, viu: 0 }; this.tela = tela; this.travado = false;
     const digita = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
     addEventListener('keydown', (e) => {
-      if (digita(e)) return; if (this.captura?.(e.code, e) || this.cena?.(e.code, e.repeat) || this.magia?.(e.code)) { e.preventDefault(); return; } if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (/^F\d/.test(e.code) && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12') || e.code.startsWith('Alt')) { if (this._usada(e.code)) e.preventDefault(); }
+      if (digita(e)) return; if (this.captura?.(e.code, e) || this.cena?.(e.code, e.repeat) || this.magia?.(e.code) || this.domar?.(e.code, e.repeat)) { e.preventDefault(); return; } if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (/^F\d/.test(e.code) && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12') || e.code.startsWith('Alt')) { if (this._usada(e.code)) e.preventDefault(); }
       if (!e.repeat) this._desce(e.code);
     });
     addEventListener('keyup', (e) => this._sobe(e.code)); addEventListener('blur', () => { this.teclas.clear(); this.ataque = this.guarda = false; this.arrasta = null; });

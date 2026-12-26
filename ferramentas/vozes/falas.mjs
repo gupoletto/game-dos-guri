@@ -5,6 +5,7 @@ import { pathToFileURL } from 'node:url';
 import { ler } from '../../src/conversa.js';
 import { chaveDaFala } from '../../src/falas.js';
 import * as estranhos from '../../src/historia/estranhos.js';
+import * as doma from '../../src/historia/doma.js';
 import * as letras from '../../src/historia/letras.js';
 import { PAPO } from '../../src/historia/papo.js';
 import { PESSOAS } from '../../src/historia/pessoas.js';
@@ -19,7 +20,7 @@ const andar = (o, de) => {
   if (typeof o === 'string') { if (!/^\s*(\[[^\]]*\]\s*)?\w*: /m.test(o) || !o.includes('\n')) return; try { const l = ler(o); if (l.every((n) => n.op || n.pede || !n.q || n.q === 'eu' || PESSOAS[n.q])) blocos(l, de); } catch { /* nao e conversa */ } return; }
   if (Array.isArray(o)) return o.forEach((x) => andar(x, de)); if (o && typeof o === 'object') for (const v of Object.values(o)) andar(v, o.id || de);
 };
-for (const m of [principal, estranhos, letras, tesouros, resgates]) andar({ ...m }, '');
+for (const m of [principal, estranhos, letras, doma, tesouros, resgates]) andar({ ...m }, '');
 for (const [q, p] of Object.entries(PAPO)) for (const l of Object.values(p)) for (const t of l) por(q, t, 'papo');
 const en = JSON.parse(readFileSync(new URL('./ingles.json', import.meta.url)));
 /** Todas as falas do jogo: { k, q, t, de, en, op? }. */

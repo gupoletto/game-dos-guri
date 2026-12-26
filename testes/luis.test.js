@@ -89,7 +89,7 @@ test('montarias: nivel, ouro, dragao vencido e pelagem', () => {
   for (let i = 1; i < MONTARIAS.length; i++) assert.ok(MONTARIAS[i].nivel > MONTARIAS[i - 1].nivel && MONTARIAS[i].ouro > MONTARIAS[i - 1].ouro); for (const m of MONTARIAS) assert.ok(m.vel >= 30 && m.vel <= 100 && m.pelos.length > 1, m.id);
 });
 test('montaria do jogo salvo e dos amigos passa pela conferencia', () => {
-  assert.deepEqual(montariasValidas({ usa: 'unicornio', tem: { cavalo: 99, unicornio: 1, urso: 'x' } }), { usa: 'cavalo', tem: { cavalo: 4, urso: 0 } }); assert.deepEqual(montariasValidas(undefined), { usa: null, tem: {} }); assert.equal(montariasValidas({ usa: '__proto__', tem: {} }).usa, null);
+  assert.deepEqual(montariasValidas({ usa: 'unicornio', tem: { cavalo: 99, unicornio: 1, urso: 'x' } }), { usa: 'cavalo', tem: { cavalo: 4, urso: 0 }, andou: 0 }); assert.deepEqual(montariasValidas(undefined), { usa: null, tem: {}, andou: 0 }); assert.equal(montariasValidas({ usa: '__proto__', tem: {} }).usa, null);
   assert.equal(montariaDaRede(['__proto__', 0]), null); assert.equal(montariaDaRede('cavalo'), null); assert.equal(montariaDaRede([{ id: 'cavalo' }, 0]), null); const q = montariaDaRede(['cavalo', -5]); assert.equal(q.m.id, 'cavalo'); assert.equal(q.pelo, 0);
 });
 test('o estabulo e a Dona Cota ficam em lugar que da para chegar', () => {

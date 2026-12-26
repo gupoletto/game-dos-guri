@@ -15,6 +15,12 @@ const RIGS = {
   cavalo: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 1.12, 0.46], ['cauda', 0, 1.14, -0.64], ['perna', 0.17, 0.81, 0.34], ['perna', -0.17, 0.81, 0.34], ['perna', 0.17, 0.81, -0.4], ['perna', -0.17, 0.81, -0.4]] },
   capivara: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.66, 0.42], ['cauda', 0, 0.62, -0.62], ['perna', 0.18, 0.32, 0.3], ['perna', -0.18, 0.32, 0.3], ['perna', 0.19, 0.32, -0.34], ['perna', -0.19, 0.32, -0.34]] },
   guara: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 1.12, 0.4], ['cauda', 0, 1.02, -0.5], ['perna', 0.13, 0.87, 0.3], ['perna', -0.13, 0.87, 0.3], ['perna', 0.12, 0.87, -0.34], ['perna', -0.12, 0.87, -0.34]] },
+  tatu: { partes: [['corpo', 0, 0, 0], ['bola', 0, 0.3, 0], ['cabeca', 0, 0.27, 0.32], ['cauda', 0, 0.26, -0.38], ['perna', 0.14, 0.19, 0.2], ['perna', -0.14, 0.19, 0.2], ['perna', 0.14, 0.19, -0.2], ['perna', -0.14, 0.19, -0.2]] },
+  boto: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.02, 0.26], ['asa', 0.17, -0.05, 0.08], ['asa', -0.17, -0.05, 0.08, true], ['cauda', 0, 0.02, -0.42]] },
+  arara: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.16, 0.06], ['asa', 0.1, 0.09, 0], ['asa', -0.1, 0.09, 0, true], ['cauda', 0, -0.1, -0.08]] },
+  raposa: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.52, 0.3], ['cauda', 0, 0.46, -0.28], ['cauda', 0.07, 0.44, -0.27], ['cauda', -0.07, 0.44, -0.27], ['perna', 0.1, 0.36, 0.2], ['perna', -0.1, 0.36, 0.2], ['perna', 0.09, 0.36, -0.18], ['perna', -0.09, 0.36, -0.18]] },
+  onca: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.98, 0.5], ['cauda', 0, 0.9, -0.56], ['perna', 0.17, 0.74, 0.36], ['perna', -0.17, 0.74, 0.36], ['perna', 0.17, 0.74, -0.4], ['perna', -0.17, 0.74, -0.4]] },
+  mula: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 1.52, 0.65], ['cauda', 0, 1.08, -0.6], ['perna', 0.17, 0.78, 0.34], ['perna', -0.17, 0.78, 0.34], ['perna', 0.17, 0.78, -0.4], ['perna', -0.17, 0.78, -0.4]] },
   galinha: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.42, 0.2], ['asa', 0.16, 0.36, 0], ['asa', -0.16, 0.36, 0, true], ['perna', 0.08, 0.19, 0.02], ['perna', -0.08, 0.19, 0.02]] },
 };
 const cache = new Map();
@@ -54,9 +60,12 @@ export class Criatura {
     } else {
       let i = 0; const olha = mola(M.olha, s.olha ? max(-0.9, min(0.9, s.olha[0])) : sin(t * 0.6) * 0.16 * (1 - min(1, m)), 50, 12), quica = galope * sin(f), trote = abs(cos(f)) * (1 - galope);
       for (const { nome, g, x, z } of this.partes) {
+        if (this.rig === 'tatu') { const bola = !!s.bola; g.visible = (nome === 'bola') === bola; if (nome === 'bola') { g.rotation.x += dt * 16; continue; } }
         if (nome === 'corpo') { g.scale.set(1 + resp, 1 + resp, 1); continue; }
-        if (nome === 'cabeca') g.rotation.set(sin(t * 1.4) * 0.05 + bote * 0.45 - junta * 0.55 - empina * 0.6 + cos(f - 0.6) * 0.1 * m * (this.rig === 'galinha' ? 2.6 : 1), olha + deita, sin(t * 0.8) * 0.03);
-        else if (nome === 'cauda') g.rotation.set(this.rig === 'dragao' ? sin(t * 1.1) * 0.08 - bote * 0.2 : 0.2 - galope * 0.35 + cos(f - 1) * 0.12 * m, cauda + sin(t * (this.rig === 'lobo' ? 4.4 : 1.6)) * 0.26, 0);
+        if (this.rig === 'mula' && nome === 'cabeca') { g.scale.set(1 + sin(t * 17) * 0.09, 1 + sin(t * 13 + 1) * 0.14 + bote * 0.5 + (s.sobe || 0), 1 + sin(t * 19 + 2) * 0.09); g.rotation.set(-min(0.9, v * 0.09) + sin(t * 9) * 0.07, 0, sin(t * 7.3) * 0.09 + deita); continue; }
+        if (this.rig === 'boto') { if (nome === 'cauda') g.rotation.x = sin(t * (3 + v * 0.8)) * (0.25 + 0.2 * m); else if (nome === 'asa') g.rotation.z = Math.sign(x) * (-0.25 + sin(t * 2.6) * 0.3); else g.rotation.set(sin(t * 1.4) * 0.06 + bote * 0.3, olha * 0.7, 0); continue; }
+        if (nome === 'cabeca') g.rotation.set((this.come = (this.come || 0) + ((s.come ? 0.85 + sin(t * 9) * 0.12 : 0) - (this.come || 0)) * min(1, d * 9)) + sin(t * 1.4) * 0.05 + bote * 0.45 - junta * 0.55 - empina * 0.6 + cos(f - 0.6) * 0.1 * m * (this.rig === 'galinha' ? 2.6 : 1), olha + deita, sin(t * 0.8) * 0.03);
+        else if (nome === 'cauda') g.rotation.set(this.rig === 'dragao' ? sin(t * 1.1) * 0.08 - bote * 0.2 : 0.2 - galope * 0.35 + cos(f - 1) * 0.12 * m, cauda + sin(t * (this.rig === 'lobo' || s.feliz ? (s.feliz ? 13 : 4.4) : 1.6) + x * 9) * 0.26 + x * 7, 0);
         else if (nome === 'asa' && this.rig === 'galinha') g.rotation.z = Math.sign(x) * (0.1 + (m > 0.5 ? abs(sin(t * 24)) * 1.3 : abs(sin(t * 1.3)) * 0.08));
         else if (nome === 'pescoco') g.rotation.set(sin(t * 1.2) * 0.06 + bote * 0.6 - junta * 0.5, sin(t * 0.7) * 0.14 + deita, sin(t * 0.9) * 0.04);
         else if (nome === 'asa') { const bat = t * (s.voa ? 9 : 1.8); g.rotation.z = Math.sign(x) * (0.15 + (sin(bat) + sin(bat * 2 - 0.7) * 0.22) * (s.voa ? 0.68 : 0.13) + bote * 0.5 + junta * 0.9); g.rotation.x = cos(bat) * (s.voa ? 0.16 : 0.03); }

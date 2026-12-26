@@ -5,7 +5,7 @@ import { criarObjeto, matFosco } from './modelos.js';
 import { montaria } from './montarias.js';
 import { ESTABULO, altura } from './terreno.js';
 
-const RITMO = { capivara: 0.95, cavalo: 0.6, galinha: 0.55, javali: 0.72, guara: 0.58, urso: 0.62, dragao: 0.5 };
+const RITMO = { capivara: 0.95, cavalo: 0.6, galinha: 0.55, javali: 0.72, guara: 0.58, urso: 0.62, dragao: 0.5, onca: 0.6, mula: 0.58 };
 const v = new THREE.Vector3(), QUADRIL = 0.55;
 /** So o bicho, com ou sem sela (as fotos do painel e o estabulo usam sem dono). */
 export function criarMontaria(m, pelo = 0, sela = true) {
@@ -13,7 +13,7 @@ export function criarMontaria(m, pelo = 0, sela = true) {
   if (sela) { const s = criarObjeto('sela', { manta: cores.manta }, { material: matFosco }); s.position.set(0, m.sela[0], m.sela[1]); s.scale.setScalar(m.tamSela); c.partes[0].g.add(s); } return c;
 }
 export class Cavalgada {
-  constructor(cena, m, pelo = 0) { this.m = m; this.pelo = pelo; this.cena = cena; this.c = criarMontaria(m, pelo); this.grupo = this.c.grupo; cena.add(this.grupo); this.t = 0; this.pulo = 0; this.salto = null; this.y = null; }
+  constructor(cena, m, pelo = 0, sela = true) { this.m = m; this.tomba = 0; this.pelo = pelo; this.cena = cena; this.c = criarMontaria(m, pelo, sela); this.grupo = this.c.grupo; cena.add(this.grupo); this.t = 0; this.pulo = 0; this.salto = null; this.y = null; }
   get noAr() { return !!this.salto; }
   saltar() { if (this.salto) return false; this.salto = { t: 0, dur: 0.42 + this.m.salto * 0.14 + (this.m.plana ? 0.3 : 0) }; return true; }
   /** Move o bicho e senta a pessoa nele. `e` tem x, y, z, r, vel; devolve o estado que o Boneco precisa para a pose. */
@@ -22,6 +22,7 @@ export class Cavalgada {
     if (this.salto) { this.salto.t += dt / this.salto.dur; const k = min(1, this.salto.t); this.pulo = (m.plana ? sin(PI * k ** 0.62) : sin(PI * k)) * m.salto; if (k >= 1) { this.salto = null; this.pulo = 0; } }
     const flutua = m.voa ? m.voa + sin(this.t * 2.2) * 0.07 : 0; g.position.set(e.x, e.y + this.pulo + flutua * entra, e.z); g.rotation.y = e.r; g.scale.setScalar(m.escala * esc * (0.6 + 0.4 * entra));
     c.animar(dt, { vel: this.salto ? e.vel * 0.35 : e.vel, rampa, voa: !!m.voa || !!(m.plana && this.salto) }); if (this.salto) c.corpo.rotation.x -= Math.max(-0.3, min(0.35, ((this.pulo - p0) / Math.max(dt, 0.004)) * 0.05));
+    if (this.tomba) c.corpo.rotation.z -= this.tomba; // rodeio: pende para o lado em que a pessoa esta caindo
     // o assento acompanha o galope: sobe, desce e inclina junto com o corpo do bicho
     v.set(0, m.sela[0], m.sela[1]).multiply(c.corpo.scale).applyEuler(c.corpo.rotation).add(c.corpo.position).multiplyScalar(g.scale.x); const s = sin(e.r), k = cos(e.r), h = b.grupo; h.rotation.order = 'YXZ';
     h.position.set(e.x + v.x * k + v.z * s, g.position.y + v.y - (QUADRIL - 0.03) * (b.base?.y || 1) * esc + (1 - entra) * 0.5, e.z - v.x * s + v.z * k); h.rotation.set(c.corpo.rotation.x * 0.55, e.r, c.corpo.rotation.z);

@@ -1,9 +1,11 @@
 // Motor das missoes: puro, sem tela. O progresso mora em heroi.hist; o que cada missao pede mora em historia/.
-import { INIMIGOS, ehPlanta } from './dados.js';
+import { INIMIGOS, MATERIAIS, ehPlanta } from './dados.js';
 import { ESTRANHOS } from './historia/estranhos.js';
+import { DOMA } from './historia/doma.js';
 import { LETRAS } from './historia/letras.js';
 import { PEDRAS } from './historia/lugares.js';
 import { MAGIAS, sabe } from './magias.js';
+import { mascote, temMascote } from './mascotes.js';
 import { HISTORIA } from './historia/principal.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { RESGATES } from './historia/resgates.js';
@@ -11,7 +13,7 @@ import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...LETRAS, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
+export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 
@@ -76,12 +78,14 @@ export const total = (e) => (e.t === 'mexer' ? e.precisa || e.pontos.length : e.
 const contem = (alvo, x) => !alvo || (Array.isArray(alvo) ? alvo.includes(x) : alvo === x);
 /** Quantas das runas pedidas a pessoa ja sabe: quem aprendeu antes da missao nao precisa aprender de novo. */
 export const aprendidas = (heroi, e) => Math.min(total(e), Object.keys(MAGIAS).filter((k) => contem(e.alvo, k) && sabe(heroi, k)).length);
+/** Etapa que a pessoa ja cumpriu antes de chegar nela: runa que sabe, bicho que domou. Devolve quantos, ou -1 quando nao se aplica. */
+export const jaTem = (heroi, e) => (e.t === 'aprender' ? aprendidas(heroi, e) : e.t === 'domar' ? +temMascote(heroi, e.alvo) : -1);
 /** Um acontecimento do jogo (matar, colher, pocao, beber, horda, chefe). Devolve as missoes que mudaram. */
 export function acontecer(heroi, tipo, alvo, n = 1) {
   const h = heroi.hist, l = [];
   for (const id of Object.keys(h.ativas)) {
     const e = etapaDe(h, id), a = h.ativas[id]; if (e.t !== tipo || !contem(tipo === 'beber' ? e.efeito : e.alvo, alvo)) continue;
-    a.n = tipo === 'aprender' ? aprendidas(heroi, e) : Math.min(total(e), a.n + n); l.push({ id, e, n: a.n, pronta: a.n >= total(e) });
+    a.n = jaTem(heroi, e) >= 0 ? jaTem(heroi, e) : Math.min(total(e), a.n + n); l.push({ id, e, n: a.n, pronta: a.n >= total(e) });
   }
   return l;
 }
@@ -134,6 +138,9 @@ export function alvosDe(heroi, id, p) {
     case 'colher': { const c = planta(e.alvo, p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'beber': { const c = planta('erva_fogo', p); return [c && { x: c.x, z: c.z }, ...onde(h, PESSOAS.alquimista)].filter(Boolean); }
     case 'aprender': { const l = Object.values(PEDRAS).filter((q) => contem(e.alvo, q.id) && !sabe(heroi, q.id)), pode = l.filter((q) => MAGIAS[q.id].nivel <= heroi.nivel), c = maisPerto(pode.length ? pode : l, p); return c ? [{ x: c.x + 1.8 * Math.sin(c.r), z: c.z + 1.8 * Math.cos(c.r) }] : []; }
+    case 'domar': { const q = mascote(e.alvo), [k, n] = q.gosta; if ((heroi.materiais[k] || 0) < n) { const pl = COLHEITA.some((c) => c.tipo === k) && planta(k, p), b = fontesDe(k), c = pl || (b.length ? bichos(b, p, heroi.nivel) : null); if (c) return [{ x: c.x, z: c.z, r: 12 }]; } return [{ x: q.x, z: q.z, r: 9 }]; }
+    case 'rodeio': return [{ x: e.x, z: e.z }];
+    case 'arrancada': return [];
     case 'pocao': return onde(h, PESSOAS.alquimista);
     case 'horda': return [{ x: -7.5, z: -22 }];
     case 'chefe': { const l = ACAMPAMENTOS.find((a) => a.chefe === e.alvo); return [{ x: l.x, z: l.z, r: 10 }]; }
@@ -149,6 +156,7 @@ export function alvosDe(heroi, id, p) {
 /** Texto da etapa com o andamento. */
 export function andamento(heroi, id) {
   const h = heroi.hist, e = etapaDe(h, id), a = h.ativas[id]; if (!e) return { texto: '', conta: '' };
+  if (e.t === 'domar') { const [k, q] = mascote(e.alvo).gosta; return { texto: e.o, conta: `${MATERIAIS[k].nome}: ${Math.min(q, heroi.materiais[k] || 0)}/${q}` }; }
   const falta = e.leva && Object.entries(e.leva).map(([k, n]) => `${Math.min(n, heroi.materiais[k] || 0)}/${n}`).join(' · '), n = total(e);
   return { texto: e.o || (e.t === 'cavar' ? `Decifre: ${e.titulo}` : ''), conta: falta || (n > 1 && e.t !== 'luta' ? `${Math.min(n, a.n)}/${n}` : '') };
 }

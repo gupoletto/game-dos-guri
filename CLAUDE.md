@@ -64,6 +64,13 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - As pedras ficam em `PEDRAS` (`src/historia/lugares.js`) e as missões da Dona Zulmira em `src/historia/letras.js`. O que a pessoa sabe mora em `heroi.magias` (`magiasValidas`).
 - Magia não entra no duelo (`_nao` em `src/magia.js`). O tempo só desacelera ao desenhar fora de sala.
 
+## Mascotes
+- `src/mascotes.js` tem os bichos, os números e as três etapas de domar (`Vigia`, `Carinho`, `Rodeio`), sem tela; `src/domar.js` põe tudo na cena; `src/telaMascotes.js` é a aba da mochila. `testes/mascotes.test.js` joga cada etapa com reflexo de gente: rode depois de mexer em qualquer tempo ou força.
+- Os modelos saem de `criaturas.py`, com esqueleto em `RIGS` (`src/criaturas.js`). As missões da Dona Cota ficam em `src/historia/doma.js`.
+- Mascote não entra no duelo, nem o bicho nem o bônus. O que chega de outro jogador passa por `mascoteDaRede`, e o golpe do bicho alheio só aparece: quem fere é o dono.
+- Onça e mula viram montaria (`ENCANTADAS` em `src/montarias.js`) com 5 corações. Elas não ficam em `MONTARIAS`, que é a lista à venda.
+- Na conversa o bicho fica ao lado de quem fala (`_posto`), para não tapar a câmera.
+
 ## Ranking
 - Só vai para a internet quem aceitou no painel, e só apelido, classe, nível, pontos e aparência. Tudo que chega passa por `placarValido`.
 - Vantagens e pontos ficam em `src/pontos.js`; `testes/ranking.test.js` confere os limites.

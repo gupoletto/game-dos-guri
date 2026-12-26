@@ -19,15 +19,25 @@ export const MONTARIAS = [
   { id: 'dragao', nome: 'Dragão Filhote', rig: 'dragao', escala: 0.72, nivel: 30, ouro: 16000, vel: 100, sela: [1.72, 0.18], tamSela: 1.5, abre: 0.85, salto: 2.6, som: 'rugido', voa: 0.55, plana: true, nada: true, chefe: 'dragao', dito: 'O ovo estava no ninho do Pico. Ele acha que você é a mãe dele. Não corrija.', bom: 'Voa por cima da água e da lava',
     pelos: [pelo('Gelo', '#3a6fb0', '#cfe8f5', '#1b1613', '#c9a23a', { gelo: '#9bd4ee', gelo2: '#4f93c9' }), pelo('Brasa', '#a83a2c', '#f0c89a', '#1b1613', '#3a2a20', { gelo: '#f0a24a', gelo2: '#b8432f' }), pelo('Mata', '#3f7a4a', '#dfe8b8', '#1b1613', '#a83a44', { gelo: '#a9d468', gelo2: '#4a8a4f' })] },
 ];
-export const montaria = (id) => MONTARIAS.find((m) => m.id === id);
+/** As duas encantadas nao se compram: vem de um mascote domado que cresceu (mascotes.js). */
+export const ENCANTADAS = [
+  { id: 'onca', nome: 'Onça-Lua', rig: 'onca', escala: 1.16, nivel: 24, doma: true, vel: 92, sela: [1.1, -0.02], tamSela: 0.98, abre: 0.7, salto: 2, som: 'onca', quente: true, dito: 'De noite as pintas acendem e o mato inteiro fica quieto.', bom: 'Salto de onça e nenhum frio',
+    pelos: [pelo('Noite', '#2c2a4c', '#6a66a0', '#15131f', '#c9a23a', { olho: '#d9f06a', osso: '#f6efdf', boca: '#c86a8a', brilho: '#d8d0ff' }), pelo('Lua cheia', '#e8e4f0', '#c9c2dc', '#4a4666', '#3a5a9a', { olho: '#6ad0f0', osso: '#f6efdf', boca: '#e89ab0', brilho: '#ffe88a' })] },
+  { id: 'mula', nome: 'Mula-sem-Cabeça', rig: 'mula', escala: 1.04, nivel: 28, doma: true, vel: 112, sela: [1.27, -0.04], tamSela: 1.1, abre: 0.66, salto: 1.7, som: 'relincho', firme: true, quente: true, rastro: '#ff8a3c', dito: 'Freio não tem. Cabeça também não. Uma coisa explica a outra.', bom: 'A mais rápida de todas, com rastro de fogo',
+    pelos: [pelo('Brasa', '#4a3440', '#6a4a56', '#1f1820', '#a83a44', { brilho: '#ffd45a', fogo: '#ff6a24', ouro: '#e8b84a' }), pelo('Fogo-fátuo', '#2c3a4c', '#4a6a80', '#141a24', '#c9a23a', { brilho: '#c8fff0', fogo: '#3ac8e8', ouro: '#d5d8dc' })] },
+];
+export const TODAS = [...MONTARIAS, ...ENCANTADAS];
+export const montaria = (id) => TODAS.find((m) => m.id === id);
 export const temMontaria = (h, id) => !!h.montarias && Object.hasOwn(h.montarias.tem, id);
 export const montariaEmUso = (h) => (h.montarias?.usa && temMontaria(h, h.montarias.usa) ? montaria(h.montarias.usa) : null);
 /** Por que nao da para comprar agora; vazio quando da. */
-export function impedeMontaria(h, m, ouro = m.ouro) { if (temMontaria(h, m.id)) return 'Já é sua'; if (h.nivel < m.nivel) return `Precisa de nível ${m.nivel}`; if (m.chefe && !h.chefes?.[m.chefe]) return 'Vença o Dragão de Gelo primeiro'; return h.ouro < ouro ? 'Falta ouro' : ''; }
+export function impedeMontaria(h, m, ouro = m.ouro) { if (temMontaria(h, m.id)) return 'Já é sua'; if (m.doma) return 'Dome e faça crescer'; if (h.nivel < m.nivel) return `Precisa de nível ${m.nivel}`; if (m.chefe && !h.chefes?.[m.chefe]) return 'Vença o Dragão de Gelo primeiro'; return h.ouro < ouro ? 'Falta ouro' : ''; }
 export function comprarMontaria(h, id, ouro = montaria(id)?.ouro) { const m = montaria(id); if (!m || impedeMontaria(h, m, ouro)) return false; h.ouro -= ouro; h.montarias.tem[id] = 0; h.montarias.usa = id; return true; }
+/** Bicho que veio sem pagar: presente da Dona Cota ou mascote que cresceu. */
+export function ganharMontaria(h, id, pelo = 0) { if (!montaria(id) || temMontaria(h, id)) return false; h.montarias.tem[id] = pelo; h.montarias.usa = id; return true; }
 export function escolherMontaria(h, id, pelo = null) { const m = montaria(id); if (!m || !temMontaria(h, id)) return false; h.montarias.usa = id; if (pelo !== null) h.montarias.tem[id] = limitar(Math.floor(+pelo) || 0, 0, m.pelos.length - 1); return true; }
 /** Do jogo salvo: so bichos que existem, com pelagem que existe. */
-export function montariasValidas(l) { const tem = {}; for (const m of MONTARIAS) if (l?.tem && Object.hasOwn(l.tem, m.id)) tem[m.id] = limitar(Math.floor(+l.tem[m.id]) || 0, 0, m.pelos.length - 1); return { usa: typeof l?.usa === 'string' && Object.hasOwn(tem, l.usa) ? l.usa : Object.keys(tem)[0] || null, tem }; }
+export function montariasValidas(l) { const tem = {}; for (const m of TODAS) if (l?.tem && Object.hasOwn(l.tem, m.id)) tem[m.id] = limitar(Math.floor(+l.tem[m.id]) || 0, 0, m.pelos.length - 1); return { usa: typeof l?.usa === 'string' && Object.hasOwn(tem, l.usa) ? l.usa : Object.keys(tem)[0] || null, tem, andou: limitar(Math.floor(+l?.andou) || 0, 0, 1e7) }; }
 /** Como a montaria vai para os amigos: [bicho, pelagem]. */
 export const montariaParaRede = (h) => { const m = montariaEmUso(h); return m ? [m.id, h.montarias.tem[m.id]] : null; };
 export function montariaDaRede(v) { const m = Array.isArray(v) && typeof v[0] === 'string' ? montaria(v[0]) : null; return m ? { m, pelo: limitar(Math.floor(+v[1]) || 0, 0, m.pelos.length - 1) } : null; }

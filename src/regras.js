@@ -1,4 +1,5 @@
 // Contas do RPG. Funcoes puras, sem tela e sem rede: da para testar sozinhas.
+import { bonusDoMascote } from './mascotes.js';
 import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
 
 export const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -55,7 +56,7 @@ export function calcularFicha(heroi, ativos = []) {
   soma(RACAS[racaDe(heroi.aparencia)].bonus);
   const ng = nivelGuilda(heroi.guilda?.xp || 0);
   soma({ xp: 2 * (ng - 1), ouro: 2 * (ng - 1) });
-  for (const e of ativos) soma(e.bonus);
+  soma(bonusDoMascote(heroi)); for (const e of ativos) soma(e.bonus);
 
   if (b.gigante) soma({ dano: b.gigante, vida: b.gigante });
   const a = {};
@@ -253,7 +254,7 @@ export function novoHeroi({ nome, classe, classePropria = null, aparencia }) {
     habilidades: { [c.habs[0]]: 1 }, barra: [...c.habs], talentos: {}, ouro: 50,
     equip: {}, mochila: [], materiais: { erva_vida: 3, erva_mana: 2, minerio: 2 },
     pocoes: [{ ...prepararPocao(['erva_vida', 'erva_vida']), qtd: 3 }, { ...prepararPocao(['erva_mana', 'erva_mana']), qtd: 2 }], cinto: [0, 1],
-    casa: { parede: '#e6d9bd', telhado: '#a4483a', moveis: [{ t: 'cama', x: -3.5, z: -2.4, r: 0 }, { t: 'bau', x: 3.9, z: -3.2, r: 0 }, { t: 'tapete', x: 0, z: 0, r: 0 }], bau: [] }, casas: {}, duelos: { v: 0, d: 0 }, pvp: false, montarias: { usa: null, tem: {} },
+    casa: { parede: '#e6d9bd', telhado: '#a4483a', moveis: [{ t: 'cama', x: -3.5, z: -2.4, r: 0 }, { t: 'bau', x: 3.9, z: -3.2, r: 0 }, { t: 'tapete', x: 0, z: 0, r: 0 }], bau: [] }, casas: {}, duelos: { v: 0, d: 0 }, pvp: false, montarias: { usa: null, tem: {} }, mascotes: { usa: null, tem: {} },
     guilda: { nome: '', cor: '#a83a44', xp: 0 }, missoes: [], hist: { feitas: {}, ativas: {}, marcas: {}, segue: null, paginas: [], achados: [], cobra: '' }, bestiario: {}, chefes: {}, portais: ['vila'], recordeHorda: 0, mortes: 0, abates: 0,
   };
   h.equip.arma = criarItem({ nivel: 1, slot: 'arma', base: c.arma });
