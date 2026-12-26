@@ -77,6 +77,15 @@ Redes de empresa ou escola podem bloquear essa conexão direta. Nesse caso, use 
 
 O personagem fica salvo no navegador de cada um. Para levar para outro aparelho, use *Ajustes → Copiar personagem* e cole em *Importar*, na tela inicial.
 
+## Conta com senha
+Na tela inicial, toque em **Entrar ou criar conta**. Com o mesmo apelido e senha, seus personagens aparecem em qualquer celular ou computador.
+
+- Não pede e-mail. Ao criar, o jogo mostra um **código de resgate**: é a única forma de voltar se esquecer a senha.
+- O jogo salva primeiro no aparelho e depois na conta: ao entrar, ao sair, quando a tela some e a cada três minutos. Sem internet, nada se perde.
+- Se o mesmo personagem avançar em dois aparelhos sem internet, fica o mais adiantado. O outro vai para **Versões guardadas**, na tela da conta.
+- A senha nunca é guardada, só um resumo dela. O progresso fica cifrado em pontos públicos e gratuitos da rede Nostr, e só o servidor do jogo abre.
+- Para ligar em outro projeto da Vercel, crie a variável secreta `CONTAS_SEGREDO` com 64 letras de 0 a 9 e a a f. Trocar ou perder essa chave apaga todas as contas.
+
 ## Ranking e vantagens
 
 Inimigos, missões, tesouros e ondas da horda dão pontos. A semana vira toda segunda-feira, à meia-noite de Brasília.
@@ -145,6 +154,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/coletar.js`, `src/desenhos.js` | Jeito de colher cada recurso e o desenho de cada material |
 | `src/montarias.js`, `src/cavalgar.js` | Preço, nível e pelagem das montarias; bicho, pulo e estábulo |
 | `src/casas.js` | Casas à venda, móveis delas e tamanho do baú |
+| `api/`, `src/conta.js`, `src/telaConta.js`, `src/juntar.js` | Contas com senha: servidor, telas e a regra (testada) que junta os aparelhos |
 | `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |
 | `src/voz.js`, `src/falas.js`, `src/audio.js` | Vozes gravadas, efeitos e música |
 | `src/regioes.js`, `src/ruido.js` | As 20 regiões do mapa: chão, árvores, mata baixa, pedras, clima, nome e marcos de cada uma |
@@ -159,6 +169,7 @@ npm run build            # confere se compila
 node testes/relay.mjs    # ponto de encontro local, para testar salas sem internet
 VITE_RELAY=ws://localhost:8787 npm run dev
 node testes/nostr.mjs    # ranking de mentira, para testar sem internet
+node testes/contas.mjs   # contas de mentira, para testar entrar e sair
 VITE_RANKING=ws://localhost:8788 npm run dev
 ```
 

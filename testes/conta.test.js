@@ -23,6 +23,10 @@ test('nivel 5 no celular e 9 no computador: os dois aparecem nos dois', () => {
   cel.h.get('b2').nivel = 10; d = troca(d, cel); d = troca(d, pc); assert.equal(pc.h.get('b2').nivel, 10, 'o que avancou no celular aparece no computador');
   assert.equal(juntar(d, pc.pedido()).mudou, false, 'sem novidade nao grava de novo');
 });
+test('mandou e fechou o jogo antes da resposta: nao vira conflito', () => {
+  const cel = new Aparelho(); let d = docVazio(); cel.h.set('a', heroi('a', 5)); d = troca(d, cel); cel.h.get('a').nivel = 6; const p = cel.pedido(), mandei = { a: [p.locais.a] }; d = juntar(d, p).doc;
+  cel.h.get('a').nivel = 7; const x = juntar(d, { ...cel.pedido(), mandei }); assert.equal(x.doc.herois.a.d.nivel, 7); assert.equal(x.doc.guardados.length, 0); assert.equal(x.resposta.avisos.length, 0);
+});
 test('apagar vale nos dois, mas nao apaga quem avancou em outro lugar', () => {
   const cel = new Aparelho(), pc = new Aparelho(); let d = docVazio(); for (const i of ['a', 'b']) cel.h.set(i, heroi(i, 3)); d = troca(d, cel); d = troca(d, pc);
   cel.apaga('a'); d = troca(d, cel); d = troca(d, pc); assert.equal(pc.h.has('a'), false); pc.h.get('b').nivel = 4; d = troca(d, pc); cel.apaga('b'); d = troca(d, cel); assert.equal(cel.h.get('b')?.nivel, 4);

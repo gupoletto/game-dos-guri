@@ -1,13 +1,11 @@
 // Contas do jogo: apelido e senha, sem e-mail nem dado pessoal. Aqui ficam as regras; onde guardar vem de fora (guarda).
 // A senha nunca e guardada: so o resumo dela (scrypt com sal). O aparelho recebe um passe assinado, que vale 180 dias.
 import { createHmac, randomBytes, randomInt, scrypt, timingSafeEqual } from 'node:crypto';
-import { docVazio, guardadosDe, juntar } from '../src/juntar.js';
+import { chaveDoNome, docVazio, guardadosDe, juntar } from '../src/juntar.js';
 import { Cheia, SemRede, derivar } from './_guarda.js';
 
 const DIA = 864e5, VALE = 180 * DIA, LETRAS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789', CHAVE = /^[0-9a-f]{64}$/;
 export class Recusa extends Error { constructor(codigo, msg, http = 400) { super(msg); this.codigo = codigo; this.http = http; } }
-/** "Luisão  Gamer" e "luisao gamer" sao a mesma conta. */
-export const chaveDoNome = (n) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 const nomeBom = (n) => /^[a-z0-9][a-z0-9 _.-]{1,18}[a-z0-9]$/.test(n), obvias = new Set(['123456', '1234567', '12345678', '123456789', '1234567890', '111111', '000000', '654321', 'senha123', 'abc123', 'qwerty', 'password', 'gamedosguri']);
 const cozinha = (senha, sal) => new Promise((ok, ruim) => scrypt(senha.normalize('NFKC'), sal, 32, { N: 32768, r: 8, p: 1, maxmem: 64e6 }, (e, k) => (e ? ruim(e) : ok(k))));
 const fecho = async (senha) => { const sal = randomBytes(16); return { sal: sal.toString('base64'), k: (await cozinha(senha, sal)).toString('base64') }; };
@@ -44,7 +42,7 @@ export function criarContas({ guarda, segredo, agora = () => Date.now() }) {
     async juntar(p) {
       const { n } = doPasse(p.passe); return naFila(n, async () => {
         const { d, doc, quando } = await comPasse(p), x = juntar(doc, p, agora()); let { mudou } = x, copias = null;
-        const k = p.ranking; if (CHAVE.test(k || '') && !x.doc.ranking) { x.doc.ranking = k; mudou = true; } if (mudou) ({ copias } = await grava(n, x.doc, quando));
+        const k = p.ranking; if (k && CHAVE.test(k.k || '') && Number.isFinite(k.em) && k.em > (x.doc.ranking?.em || 0) && k.em <= agora() + 6e4) { x.doc.ranking = { k: k.k, dentro: k.dentro === true, em: k.em }; mudou = true; } if (mudou) ({ copias } = await grava(n, x.doc, quando));
         return { ...x.resposta, nome: doc.nome, guardados: guardadosDe(x.doc), ranking: x.doc.ranking || null, copias, ...(d.e - agora() < VALE / 2 ? { passe: passe(n, doc.v) } : {}) };
       });
     },

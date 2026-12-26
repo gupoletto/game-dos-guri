@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { aplicarVolume, clima, ligarSom, pausarSom, volumes } from './audio.js';
 import { carregarVozes } from './voz.js';
 import { avisoDeVirar, guardarNoAparelho, pedeVirar, segurarZoom, telaAcesa, telaCheia, temVersaoNova, trazerDoEndereco } from './celular.js';
+import { conta } from './conta.js';
 import { Controles, toque } from './controles.js';
 import { leveProntos } from './leve.js';
 import { Efeitos } from './efeitos.js';
@@ -34,13 +35,16 @@ async function comecar() {
     if (n.startsWith('macro')) return jogo.macro(config.macros[+n.slice(5)]); jogo.fazer(n);
   }
   const inicio = new Inicio(raiz, { mostrar: (ap, v, a) => { doce.b.montar(ap, v); doce.alvo = a || 'corpo'; doce.b.grupo.visible = true; }, ajustes: () => ui.abrir('config'), jogar: async (h, codigo) => { ligarSom(); if (toque) { telaCheia(); telaAcesa(true); } await Promise.race([carregarVozes(), new Promise((r) => setTimeout(r, 4000))]); await jogo.iniciar(h, { codigo }); doce.b.grupo.visible = false; camera.clearViewOffset(); if (codigo) ui.abrir('grupo'); } });
-  segurarZoom(); avisoDeVirar(); jogo.aoSair = async () => { telaAcesa(false); await jogo.parar(); ui.sair(); mundo.irParaHora(0.37); inicio.abrir(); clima('vila'); imagem.efeito.dor.value = imagem.efeito.fogo.value = imagem.efeito.gelo.value = 0; }; jogo.aoMudarQualidade = () => { nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; ajustar(); lento = rapido = 0; };
+  conta.ranking = jogo.ranking; conta.salvarJogo = () => jogo.salvar(); conta.aviso = (t, tipo) => { if (jogo.ligado) ui.aviso(t, tipo); else { inicio.recado = t; inicio.desenhar(); } };
+  // O personagem que esta aberto aqui avancou em outro aparelho: volta para a lista, ja atualizada, em vez de continuar com o velho
+  conta.antes = async (ids) => { if (!jogo.ligado || !ids.includes(jogo.heroi.id)) return; const nome = jogo.heroi.nome; conta.quieta = true; await jogo.aoSair(); conta.quieta = false; inicio.recado = `${nome} foi jogado em outro aparelho. Já trouxe a versão mais nova.`; };
+  segurarZoom(); avisoDeVirar(); jogo.aoSair = async () => { telaAcesa(false); await jogo.parar(); ui.sair(); mundo.irParaHora(0.37); inicio.abrir(); if (!conta.quieta) conta.juntar(); clima('vila'); imagem.efeito.dor.value = imagem.efeito.fogo.value = imagem.efeito.gelo.value = 0; }; jogo.aoMudarQualidade = () => { nivel = config.qualidade === 'auto' ? 'media' : config.qualidade; ajustar(); lento = rapido = 0; };
   addEventListener('resize', () => { medir(); if (!ui.aberto) camera.clearViewOffset(); if (jogo.ligado && !config.distancia) jogo.cam.dist = jogo.distPadrao(); }); for (const t of ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown']) addEventListener(t, ligarSom, { capture: true, passive: true }); addEventListener('beforeunload', () => jogo.salvar()); document.addEventListener('visibilitychange', () => { if (document.hidden) jogo.salvar(); if (toque) pausarSom(document.hidden); });
   const olho = new THREE.Vector3(1, 2, 16), mira = new THREE.Vector3(), foco = { x: doce.x, y: 0, z: doce.z };
   function titulo(dt) {
     const perto = doce.alvo === 'rosto', d = perto ? 2.3 : 4.6, h = altura(doce.x, doce.z) + (perto ? 1.2 : 0.95), w = innerWidth, a = innerHeight; doce.b.animar(dt, { vel: 0 }); olho.lerp(mira.set(doce.x + 0.35 * d * 0.4, h + 0.25, doce.z + d), 1 - Math.exp(-dt * 5)); camera.position.copy(olho); camera.lookAt(doce.x, h, doce.z); if (w > a) camera.setViewOffset(w, a, -w * 0.2, 0, w, a); else camera.setViewOffset(w, a, 0, a * 0.27, w, a); camera.updateMatrixWorld(); recorte.dist.value = 0; foco.y = h; mundo.atualizar(dt, foco, camera, renderer.domElement.height); ef.escala = renderer.domElement.height * 0.9; ef.atualizar(dt);
   }
-  mundo.irParaHora(0.37); passo(1, 'Pronto'); await trazerDoEndereco(); inicio.abrir(); setTimeout(guardarNoAparelho, 2500); let saiu = 0; document.addEventListener('visibilitychange', async () => { if (document.hidden) { saiu = Date.now(); return; } if (Date.now() - saiu > 6e5 && await temVersaoNova()) { if (jogo.ligado) ui.aviso('Saiu uma versão nova. Ela entra quando você abrir o jogo de novo.', 'bom'); else location.reload(); } });
+  mundo.irParaHora(0.37); passo(1, 'Pronto'); await trazerDoEndereco(); conta.juntar(); inicio.abrir(); setTimeout(guardarNoAparelho, 2500); let saiu = 0; document.addEventListener('visibilitychange', async () => { if (document.hidden) { saiu = Date.now(); return; } if (Date.now() - saiu > 6e5 && await temVersaoNova()) { if (jogo.ligado) ui.aviso('Saiu uma versão nova. Ela entra quando você abrir o jogo de novo.', 'bom'); else location.reload(); } });
   let antes = performance.now(), lento = 0, rapido = 0, n = 0, soma = 0;
   function quadro(agora) {
     requestAnimationFrame(quadro); if (guri.parado) return; const dt = Math.min(0.25, Math.max(0.001, (agora - antes) / 1000)); antes = agora; if (jogo.ligado) { if (!pedeVirar() || jogo.rede.online) jogo.quadro(dt); } else titulo(Math.min(dt, 0.05)); imagem.desenhar(cena, camera, mundo);

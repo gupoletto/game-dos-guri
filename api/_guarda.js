@@ -5,7 +5,7 @@ import { schnorr } from '@noble/secp256k1';
 import { createCipheriv, createDecipheriv, createHash, createHmac, hkdfSync, randomBytes } from 'node:crypto';
 import { brotliCompressSync, brotliDecompressSync } from 'node:zlib';
 
-export const PONTOS = ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://relay.ditto.pub', 'wss://offchain.pub', 'wss://nostr.oxtr.dev'];
+export const PONTOS = ['wss://nos.lol', 'wss://relay.damus.io', 'wss://relay.primal.net', 'wss://nostr.mom', 'wss://relay.ditto.pub', 'wss://offchain.pub'];
 const TIPO = 30078, MARCA = 'game-dos-guri-conta', hex = (b) => Buffer.from(b).toString('hex'), bytes = (h) => new Uint8Array(Buffer.from(h, 'hex'));
 export const derivar = (segredo, para) => Buffer.from(hkdfSync('sha256', Buffer.from(segredo, 'hex'), 'game-dos-guri', para, 32));
 export class SemRede extends Error {}

@@ -62,6 +62,13 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Só vai para a internet quem aceitou no painel, e só apelido, classe, nível, pontos e aparência. Tudo que chega passa por `placarValido`.
 - Vantagens e pontos ficam em `src/pontos.js`; `testes/ranking.test.js` confere os limites.
 
+## Conta
+- Apelido e senha, sem e-mail (pedido do usuário: um progresso só para celular e computador). Servidor em `api/` (Vercel): `_contas.js` tem as regras, `_guarda.js` o armazenamento, `conta.js` a porta. No jogo: `src/conta.js` e `src/telaConta.js`.
+- `src/juntar.js` junta os aparelhos e roda igual nos dois lados. Regra de ouro: nenhum progresso some calado; quem perde a disputa vai para "versões guardadas". Rode `testes/conta.test.js` depois de mexer.
+- O conteúdo fica cifrado em pontos públicos do Nostr com a chave `CONTAS_SEGREDO` (variável secreta na Vercel). Trocar ou perder essa chave apaga todas as contas. Não use o Vercel Blob: o limite grátis é dividido com outro site da mesma equipe.
+- Ajuste do aparelho (qualidade, botões, teclas) não vai para a conta: celular e computador são diferentes.
+- Para testar: `node testes/contas.mjs` e `npm run dev`.
+
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.
 - Duelo: libera no nível 5 (`NIVEL_DUELO`) e os dois lutam iguais, no nível de quem tem o mais alto (pedido do usuário: só a habilidade decide). Os números saem todos de `fichaDuelo`; nada da jornada (nível, item, poção, raça, talento, ranking, grau de habilidade, ajuda de fora) pode entrar. Número novo na ficha do herói que mexa na briga precisa entrar igual ali. O PvP livre continua com a força de cada um.

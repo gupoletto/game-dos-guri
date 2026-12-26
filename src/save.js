@@ -4,7 +4,7 @@ import { duelosValidos } from './duelo.js';
 import { montariasValidas } from './montarias.js';
 import { consertarHist } from './missoes.js';
 import { novoHeroi } from './regras.js';
-const K = 'guri.herois', KC = 'guri.config';
+const SOLTOS = 'guri.herois', KC = 'guri.config'; let K = SOLTOS;
 const ler = (k, padrao) => { try { return JSON.parse(localStorage.getItem(k)) ?? padrao; } catch { return padrao; } };
 const por = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 /** Completa o que faltar num heroi de versao antiga ou importado. */
@@ -13,8 +13,12 @@ function completar(h) {
   const base = novoHeroi({ nome: h.nome, classe: h.classe === 'propria' && !h.classePropria ? 'guerreiro' : h.classe, classePropria: h.classePropria, aparencia: h.aparencia });
   return { ...base, ...h, casa: { ...base.casa, ...h.casa }, casas: casasValidas(h.casas), montarias: montariasValidas(h.montarias), duelos: duelosValidos(h.duelos), pvp: h.pvp === true, guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
 }
+/** Cada conta tem a propria lista no aparelho. Sem conta, vale a de sempre. */
+export const usarConta = (nome) => { K = nome ? `${SOLTOS}@${nome}` : SOLTOS; };
+export const crus = () => ler(K, []).filter((h) => h?.id), gravarCrus = (l) => por(K, l), soltos = () => ler(SOLTOS, []).filter((h) => h?.id), gravarSoltos = (l) => por(SOLTOS, l), esquecerLista = (nome) => { try { localStorage.removeItem(`${SOLTOS}@${nome}`); } catch { /* sem memoria */ } };
+export const aoSalvar = new Set();
 export const herois = () => ler(K, []).map((h) => { try { return completar(h); } catch { return null; } }).filter(Boolean);
-export function salvar(h) { const l = ler(K, []), i = l.findIndex((x) => x.id === h.id); h.salvo = Date.now(); i < 0 ? l.push(h) : (l[i] = h); return por(K, l); }
+export function salvar(h) { const l = ler(K, []), i = l.findIndex((x) => x.id === h.id); h.salvo = Date.now(); i < 0 ? l.push(h) : (l[i] = h); const ok = por(K, l); for (const f of aoSalvar) f(h); return ok; }
 export const apagar = (id) => por(K, ler(K, []).filter((h) => h.id !== id));
 const b64 = (t) => btoa(String.fromCharCode(...new TextEncoder().encode(t))), de64 = (t) => new TextDecoder().decode(Uint8Array.from(atob(t.trim()), (c) => c.charCodeAt(0)));
 export const exportar = (h) => `GURI1.${b64(JSON.stringify(h)).replace(/=+$/, '')}`;

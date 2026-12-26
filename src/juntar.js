@@ -18,11 +18,13 @@ const passos = (h) => [h.nivel || 0, h.xp || 0, Object.keys(h.hist?.feitas || {}
 export const maisAdiantado = (a, b) => { const x = passos(a), y = passos(b); for (let i = 0; i < x.length; i++) if (x[i] !== y[i]) return x[i] > y[i]; return true; };
 export const heroiValido = (h) => !!h && typeof h === 'object' && !Array.isArray(h) && ID.test(h.id) && typeof h.nome === 'string' && h.nome.length > 0 && h.nome.length <= 40 && Number.isFinite(h.nivel) && !!h.equip && !!h.aparencia && JSON.stringify(h).length <= LIMITE.letras;
 
+/** "Luisão  Gamer" e "luisao gamer" sao a mesma conta. */
+export const chaveDoNome = (n) => String(n ?? '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim().replace(/\s+/g, ' ');
 export const docVazio = () => ({ herois: {}, mortos: {}, guardados: [] });
-/** doc: o que esta na conta. pedido: { base: {id: {r, h}}, locais: {id: h}, herois: [os que mudaram aqui], apagados: [ids] }.
+/** doc: o que esta na conta. pedido: { base: {id: {r, h}}, locais: {id: h}, herois: [os que mudaram aqui], apagados: [ids], mandei: {id: [h]} }.
  *  Devolve { doc, mudou, resposta: { herois (para gravar no aparelho), remover, base (a nova), avisos } }. */
 export function juntar(doc, pedido, agora = Date.now()) {
-  const D = structuredClone({ ...docVazio(), ...doc }), base = pedido.base || {}, locais = pedido.locais || {}, vem = new Map((pedido.herois || []).filter(heroiValido).map((h) => [h.id, h])), apagados = new Set((pedido.apagados || []).filter((i) => ID.test(i)));
+  const D = structuredClone({ ...docVazio(), ...doc }), base = pedido.base || {}, locais = pedido.locais || {}, vem = new Map((pedido.herois || []).filter(heroiValido).map((h) => [h.id, h])), mandei = pedido.mandei || {}, apagados = new Set((pedido.apagados || []).filter((i) => ID.test(i)));
   const r = { herois: [], remover: [], base: {}, avisos: [] }; let mudou = false;
   const poe = (h, rev) => { D.herois[h.id] = { r: rev, h: resumo(h), d: h }; delete D.mortos[h.id]; mudou = true; };
   const guarda = (h, porque) => { const x = resumo(h); if (!D.guardados.some((g) => g.h === x)) { D.guardados.unshift({ h: x, em: agora, porque, d: h }); D.guardados.length = Math.min(D.guardados.length, LIMITE.guardados); mudou = true; } };
@@ -39,7 +41,7 @@ export function juntar(doc, pedido, agora = Date.now()) {
       if (Object.keys(D.herois).length >= LIMITE.herois) { r.avisos.push({ tipo: 'cheia', nome: l.nome }); continue; }
       poe(l, Math.max(b?.r || 0, D.mortos[id]?.r || 0) + 1);
     } else if (hl !== s.h) {
-      const mexeram = !b || s.r > b.r || (s.r === b.r && s.h !== b.h);
+      const mexeram = (!b || s.r > b.r || (s.r === b.r && s.h !== b.h)) && !(Array.isArray(mandei[id]) && mandei[id].includes(s.h));   // o que esta la fui eu que mandei, so nao ouvi a resposta
       if (b && s.r < b.r) { if (l) poe(l, b.r + 1); else { r.base[id] = null; continue; } }   // a conta voltou no tempo: vale o aparelho
       else if (!mexeu) { r.herois.push(s.d); }
       else if (!l) { r.base[id] = null; continue; }
@@ -54,5 +56,5 @@ export function juntar(doc, pedido, agora = Date.now()) {
   const m = Object.entries(D.mortos).sort((a, b) => b[1].em - a[1].em); if (m.length > LIMITE.mortos) D.mortos = Object.fromEntries(m.slice(0, LIMITE.mortos));
   return { doc: D, mudou, resposta: r };
 }
-/** Tira um personagem dos guardados, como copia nova. */
+/** So o que a tela precisa para listar as versoes guardadas. */
 export const guardadosDe = (doc) => (doc.guardados || []).map((g) => ({ h: g.h, em: g.em, nome: g.d.nome, nivel: g.d.nivel }));
