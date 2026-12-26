@@ -11,14 +11,14 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kit import Kit
 
 k = Kit({
-    "tronco": "#6e4a30", "tronco2": "#d9d2c3", "tronco3": "#8a7c6a", "tronco4": "#4a392c", "casca_palma": "#93805f",
-    "folha": "#4f8a3d", "folha2": "#78a845", "folha3": "#d97f28", "folha4": "#b23a26", "folha5": "#e2b338", "folha6": "#2f7038", "folha7": "#8f9c3f",
-    "florada1": "#f8ca22", "florada2": "#ef86b8", "florada3": "#b77ae2", "pinho": "#2f6644", "pinho2": "#3c7440", "pinho3": "#55703a",
-    "palma": "#5b9a3b", "palma2": "#8db24c", "bambu": "#8fae48", "bambu2": "#c0b55a", "cipo": "#7a9c42", "musgo": "#6d8f38",
-    "pedra": "#8a8d92", "pedra2": "#6b6e75", "pedra3": "#3a3d46", "barro": "#a9653c", "estrato": "#c9b79c", "osso": "#e9e2cf",
+    "tronco": "#8a5a38", "tronco2": "#d9d2c3", "tronco3": "#8a7c6a", "tronco4": "#74513a", "casca_palma": "#93805f",
+    "folha": "#63a844", "folha2": "#8fc64c", "folha3": "#ec8f34", "folha4": "#d3553a", "folha5": "#f2c645", "folha6": "#3f9a4c", "folha7": "#a9b84a",
+    "florada1": "#f8ca22", "florada2": "#ef86b8", "florada3": "#b77ae2", "pinho": "#35854f", "pinho2": "#469a55", "pinho3": "#6f9a48",
+    "palma": "#5b9a3b", "palma2": "#8db24c", "bambu": "#8fae48", "bambu2": "#c0b55a", "cipo": "#7a9c42", "musgo": "#7fae44", "grama": "#9ed052",
+    "pedra": "#b9bdc6", "pedra2": "#858a96", "pedra3": "#3a3d46", "barro": "#a5694c", "estrato": "#c9b79c", "osso": "#e9e2cf",
     "neve": "#f2f7fb", "gelo": "#a8dcf2", "glaciar": "#56aee0", "glaciar2": "#c2e8f8", "lilas": "#b79cf2", "aqua": "#6fe0d2",
     "brilho": "#86efff", "fogo": "#ff9a3c", "vermelho": "#cf3b3b", "amarelo": "#f2cb4a", "rosa": "#e88bb0", "roxo": "#8f56c9", "tecido2": "#efe3c8", "preto": "#26242b", "madeira": "#8a5c38",
-}, 1.0)
+}, 0.9)
 cos, sin, pi = math.cos, math.sin, math.pi
 
 
@@ -89,17 +89,14 @@ gigante("arvore_gigante2", 11, 0.85, [(0, 0, 12.0, 2.3), (2.3, -.7, 10.6, 1.8), 
 # ---------------------------------------------------------------- pinheiros e araucarias
 def pinheiro(nome, tronco, mat, fileiras, r0, passo, afina, neve=False, torto=0.0, fino=0.2):
     with k.peca(nome) as p:
-        p.angulo = 3
         r, alto = p.rng, 1.2 + fileiras * passo
-        p.cone(tronco, (0, 0, alto * 0.42), fino, fino * 0.35, alto * 0.95, seg=7)
+        p.cone(tronco, (0, 0, alto * 0.40), fino * 1.1, fino * 0.4, alto * 0.9, seg=6)
         for i in range(fileiras):
-            raio, z = r0 * (1 - i / fileiras) ** afina + 0.16, 1.25 + i * passo
-            x, y = r.uniform(-torto, torto), r.uniform(-torto, torto)
-            a = passo * 1.45
-            p.cone(mat, (x, y, z), raio, raio * 0.16, a, rot=(r.uniform(-6, 6) * torto * 5, r.uniform(-6, 6) * torto * 5, i * 31), seg=9, ruido=0.05)
+            raio, z = r0 * (1 - i / fileiras) ** afina + 0.2, 1.1 + i * passo
+            x, y, n = r.uniform(-torto, torto), r.uniform(-torto, torto), 8 if raio > 0.8 else 6
+            p.saia(mat, (x, y, z), raio * 1.1, passo * 1.55, pontas=n, giro=i * 31, cai=0.3)
             if neve:
-                p.cone("neve", (x, y, z + a * 0.25), raio * 0.84, raio * 0.18, a * 0.64, rot=(0, 0, i * 31), seg=9, ruido=0.03)
-        p.cone("neve" if neve else mat, (x, y, z + a * 0.72), raio * 0.3, 0, a * 0.7, seg=7)  # ponteira
+                p.saia("neve", (x, y, z + passo * 0.22), raio * 0.8, passo * 1.36, pontas=n, giro=i * 31, cai=0.12)
 pinheiro("arvore_pinheiro2", "tronco4", "pinho2", 7, 1.05, 0.86, 0.8, fino=0.16)
 pinheiro("arvore_pinheiro3", "tronco", "pinho3", 5, 1.75, 0.92, 0.7, torto=0.16, fino=0.26)
 pinheiro("arvore_pinheiro_neve2", "tronco4", "pinho", 7, 1.0, 0.84, 0.8, neve=True, fino=0.16)
@@ -360,7 +357,7 @@ def lascas(rng, n, r, h, base=1.0, cume=.55):
         q.append(polar(a + .2, r * rng.uniform(.75, 1.05), h * rng.uniform(.35, .6)))
         q.append(polar(a + .1, r * cume * rng.uniform(.5, 1.15), h * rng.uniform(.82, 1.0)))
     return q
-def pedras(nome, mat, blocos, bisel=.05, topo=None, extra=None):
+def pedras(nome, mat, blocos, bisel=0, topo=None, extra=None):
     with k.peca(nome) as p:
         p.angulo = .55
         for x, y, r, h, giro in blocos:
@@ -369,7 +366,45 @@ def pedras(nome, mat, blocos, bisel=.05, topo=None, extra=None):
             extra(p)
 pedras("rocha_musgo", "pedra", [(0, 0, .8, 1.0, 0), (.85, .4, .45, .5, 40)], topo="musgo")
 pedras("rocha_musgo2", "pedra2", [(0, 0, 1.1, .7, 0), (-.7, .75, .6, 1.2, 25), (.95, .5, .4, .4, 70)], topo="musgo")
-pedras("rocha_alta", "pedra", [(0, 0, .8, 2.7, 0), (.8, .3, .55, 1.5, 30), (-.5, .6, .5, 1.0, 60)], bisel=.07)
+pedras("rocha_alta", "pedra", [(0, 0, .8, 2.7, 0), (.8, .3, .55, 1.5, 30), (-.5, .6, .5, 1.0, 60)])
+def penhasco(p, mat, x, y, r, h, giro=0.0, n=7, capa=True):
+    """Rochedo de lados quase retos e tampo de grama, mais claro, que passa um pouco da beirada."""
+    rng, a0 = p.rng, math.radians(giro)
+    aneis = [[(x + cos(a0 + i * 6.283 / n + d) * r * f * rng.uniform(.86, 1.12), y + sin(a0 + i * 6.283 / n + d) * r * f * rng.uniform(.86, 1.12), h * z * rng.uniform(.94, 1.03) if 0 < z < 1 else h * z) for i in range(n)]
+             for f, z, d in ((1.0, -.3, 0), (1.1, .34, .25), (.98, .7, .05), (.9, 1, .2))]
+    p.casco(mat, [q for a in aneis for q in a])
+    if capa:
+        t = [(x + (c[0] - x) * 1.05, y + (c[1] - y) * 1.05) for c in aneis[-1]]
+        e = .16 + h * .045
+        p.casco("grama", [(q[0], q[1], h - e * rng.uniform(.6, 1.9)) for q in t] + [(x + (q[0] - x) * .97, y + (q[1] - y) * .97, h + e * .25) for q in t] + [(x, y, h + e * .7)])
+def rochedo(nome, mat, blocos, soltas=()):
+    with k.peca(nome) as p:
+        for b in blocos:
+            penhasco(p, mat, *b)
+        for x, y, r in soltas:
+            p.pedra(mat, (x, y, r * .3), (r, r * .85, r * .7), div=1, ruido=.12)
+rochedo("rochedo_barro", "barro", [(0, 0, 2.1, 5.2, 10), (2.7, .5, 1.7, 3.5, 40), (-2.3, .9, 1.4, 2.4, 70), (.9, -1.9, 1.2, 1.5, 20)], [(3.9, -1.0, .5), (-1.4, -1.9, .42)])
+rochedo("rochedo_cinza", "pedra", [(0, 0, 2.3, 4.6, 0), (-2.6, -.4, 1.8, 3.1, 30), (1.9, 1.5, 1.7, 6.1, 55), (2.5, -1.2, 1.3, 1.9, 15)], [(-3.9, .8, .55), (.2, -2.4, .45)])
+rochedo("rochedo_baixo", "pedra", [(0, 0, 1.25, 1.35, 0), (1.35, .35, .85, .85, 30)], [(-1.2, -.5, .32)])
+rochedo("rochedo_baixo2", "barro", [(0, 0, 1.15, 1.7, 20), (-1.2, .4, .8, 1.0, 50)], [(1.15, -.4, .3)])
+with k.peca("ponte_corda") as p:  # dois rochedos ligados por uma ponte; da para passar por baixo
+    for s, mat, h in ((-1, "barro", 5.6), (1, "pedra", 6.0)):
+        penhasco(p, mat, s * 7.4, 0, 2.6, h, 20 * s)
+        penhasco(p, mat, s * 9.6, 1.4 * s, 2.1, h * .62, 50)
+        penhasco(p, mat, s * 7.2, -2.6, 1.5, h * .36, 10)
+        for y in (-.6, .6):
+            p.caixa("madeira", (s * 5.3, y, h + .55), (.2, .2, 1.5), bisel=.03)
+    def cabo(t, alto=0.0):
+        return 5.82 + t * .2 - 1.25 * (1 - t * t) + alto
+    for i in range(27):
+        t = -1 + 2 * i / 26
+        p.caixa("madeira", (t * 5.25, 0, cabo(t)), (.33, 1.35 * p.rng.uniform(.92, 1.06), .08), rot=(0, -math.degrees(math.atan2(2.5 * t + .2, 5.25)), p.rng.uniform(-4, 4)), bisel=0)
+    for y in (-.62, .62):
+        for i in range(13):
+            t, u = -1 + 2 * i / 13, -1 + 2 * (i + 1) / 13
+            p.capsula("tronco4", (t * 5.25, y, cabo(t, .95 - .18 * (1 - t * t))), (u * 5.25, y, cabo(u, .95 - .18 * (1 - u * u))), .045, seg=4)
+            if i:
+                p.capsula("tronco4", (t * 5.25, y, cabo(t, .04)), (t * 5.25, y, cabo(t, .95 - .18 * (1 - t * t))), .025, seg=4)
 with k.peca("rocha_placas") as p:  # lajes empilhadas
     p.angulo = .5
     for i in range(5):

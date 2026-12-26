@@ -1,5 +1,5 @@
 // Painel do ranking: seu lugar, a divisao, as vantagens e a lista de todo mundo.
-import { AFIXOS } from './dados.js';
+import { AFIXOS, RACAS, racaDe } from './dados.js';
 import { som } from './audio.js';
 import { icone } from './icones.js';
 import { DIVISOES, LUGAR, fimDaTemporada, temporada } from './pontos.js';
@@ -10,7 +10,7 @@ const ORDEM = ['dano', 'vida', 'velocidade', 'xp', 'ouro', 'sorte'], CURTO = { d
 export const listaBonus = (b) => ORDEM.filter((k) => b[k]).map((k) => `<li>+${b[k]}${k === 'sorte' ? '' : '%'} ${CURTO[k] || AFIXOS[k]?.nome}</li>`).join('');
 const falta = (ms) => { const h = Math.max(0, Math.ceil(ms / 36e5)); return h > 48 ? `${Math.floor(h / 24)} dias` : h > 1 ? `${h} horas` : 'menos de uma hora'; };
 const bt = (a, t, c = '', i = '') => `<button class="bt ${c}" data-a="${a}">${i ? icone(i) : ''}${t}</button>`;
-const linha = ({ g, p }, i, eu) => `<li class="rk ${g.pk === eu ? 'eu' : ''}" ${i < 3 ? `style="--cor:${LUGAR[i].cor}"` : ''}><b class="pos">${i < 3 ? icone('Crown') : ''}${i + 1}</b>${i < 40 ? `<img class="mini" loading="lazy" alt="" src="${retrato(g.ap, { ...g.visual, arma: null, mao2: null }, { lado: 88 })}">` : ''}<div><b>${esc(g.nome)}</b><small>${esc(g.classe)} nível ${g.nivel}${g.horda ? ` · onda ${g.horda}` : ''}</small></div><strong>${num(p)}</strong></li>`;
+const linha = ({ g, p }, i, eu) => `<li class="rk ${g.pk === eu ? 'eu' : ''}" ${i < 3 ? `style="--cor:${LUGAR[i].cor}"` : ''}><b class="pos">${i < 3 ? icone('Crown') : ''}${i + 1}</b>${i < 40 ? `<img class="mini" loading="lazy" alt="" src="${retrato(g.ap, { ...g.visual, arma: null, mao2: null }, { lado: 88 })}">` : ''}<div><b>${esc(g.nome)}</b><small>${RACAS[racaDe(g.ap)].nome} ${esc(g.classe)} nível ${g.nivel}${g.horda ? ` · onda ${g.horda}` : ''}</small></div><strong>${num(p)}</strong></li>`;
 
 export const RANKING = {
   html(ui, j, e) {

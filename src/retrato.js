@@ -1,6 +1,6 @@
 // Fotos 3x4 dos personagens e miniaturas dos itens, tiradas dos proprios modelos do jogo.
 import * as THREE from 'three';
-import { RARIDADES } from './dados.js';
+import { RACAS, RARIDADES, porte, racaDe } from './dados.js';
 import { U } from './materiais.js';
 import { criarObjeto, matFosco, temPeca } from './modelos.js';
 import { Boneco } from './personagem.js';
@@ -22,7 +22,7 @@ function foto(lado) {
 /** Retrato de busto. */
 export function retrato(ap, visual, { lado = 176, corpo = false, especie = null } = {}) {
   const k = JSON.stringify([ap, visual, lado, corpo, especie]); if (cache.has(k)) return cache.get(k); if (!R) return '';
-  const b = new Boneco(); b.t = 1; try { b.montar(ap, visual, especie); } catch { return ''; } b.animar(0.001, { vel: 0 }); b.grupo.rotation.y = 0.24; cena.add(b.grupo); const alt = (especie ? 1 : ap?.altura) || 1, h = corpo ? 0.78 : 1.2 * alt; cam.position.set(0, h + 0.1, corpo ? 4.6 : 2.35 * (0.4 + 0.6 * alt)); cam.lookAt(0, h, 0); const u = foto(lado); b.grupo.removeFromParent(); b.limpar(); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(k, u); return u;
+  const b = new Boneco(); b.t = 1; try { b.montar(ap, visual, especie); } catch { return ''; } b.animar(0.001, { vel: 0 }); b.grupo.rotation.y = 0.24; cena.add(b.grupo); const alt = especie ? 1 : porte(ap), cab = especie ? 1 : alt * (ap?.cabeca || 1) * RACAS[racaDe(ap)].corpo[2], h = corpo ? 0.78 : alt + 0.2 * cab; cam.position.set(0, h + 0.1, corpo ? 4.6 : 2.35 * (0.4 + 0.6 * cab)); cam.lookAt(0, h, 0); const u = foto(lado); b.grupo.removeFromParent(); b.limpar(); if (cache.size > 160) cache.delete(cache.keys().next().value); cache.set(k, u); return u;
 }
 const PECA = { arma: (b) => [`arma_${b}`], mao2: (b) => [`mao2_${b}`], cabeca: (b) => [`cabeca_${b}`], costas: (b) => [`costas_${b}`], peito: (b) => [`peito_${b}_tronco`], pernas: (b) => [`pernas_${b}_coxa`, `pernas_${b}_canela`], pes: (b) => [`pes_${b}`] };
 /** Miniatura do item; vazio se ele nao tem modelo proprio (anel, amuleto). */

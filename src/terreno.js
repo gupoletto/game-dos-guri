@@ -3,7 +3,7 @@
 import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
 import { FUNDO, MARCOS, noFundo } from './historia/lugares.js';
 import { PESSOAS } from './historia/pessoas.js';
-import { BAIA, BREJO, RAIO, REGIOES, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
+import { BAIA, BREJO, RAIO, REGIOES, ROCHEDOS, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
 import { faunaDe, nivelDoLugar, semente } from './regras.js';
 import { fbm, placas, ruido, suave } from './ruido.js';
 
@@ -209,11 +209,35 @@ function barrar(n) {
   if (l) for (const [x, z, r] of l) registrar({ x: n.x + (x * k + z * s) * n.esc, z: n.z + (z * k - x * s) * n.esc, raio: r * n.esc }); else if (n.raio) registrar({ x: n.x, z: n.z, raio: n.raio * n.esc });
 }
 const raioDe = (peca) => RAIO[peca] ?? (peca.startsWith('arvore') ? 0.3 : 0), escolher = (l, v) => { let t = 0; for (const q of l) t += q[1]; v *= t; for (const q of l) if ((v -= q[1]) <= 0) return q; return l[l.length - 1]; };
+const PERTO_DE_GENTE = (x, z) => MARCOS.some((m) => m.casa && Math.hypot(x - m.x, z - m.z) < 26) || Object.values(PESSOAS).some((q) => q.x !== undefined && !q.fantasma && Math.hypot(x - q.x, z - q.z) < 24);
+export const ACAMPAMENTOS = [];
+{
+  const rng = semente(4242);
+  // Em volta da vila sempre ha alvos faceis para quem esta comecando.
+  for (const [x, z, nivel, tipos] of [[-64, -18, 1, ['slime']], [58, 20, 1, ['slime']], [-44, 48, 1, ['slime', 'slime', 'lobo']], [26, 62, 2, ['lobo', 'slime']], [-22, 70, 2, ['slime', 'lobo']], [-52, -48, 2, ['lobo']], [66, -26, 2, ['slime', 'lobo']]])
+    ACAMPAMENTOS.push({ x, z, raio: 7, n: 3, nivel, tipos });
+  for (let gz = -380; gz < 380; gz += 40) for (let gx = -380; gx < 380; gx += 40) {
+    const x = gx + 6 + rng() * 28, z = gz + 6 + rng() * 28, q = rng(), n = 2 + Math.floor(rng() * 3);
+    if (q > 0.8 || PERTO_DE_GENTE(x, z) || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio + 34 || !livre(x, z, 14) || Math.max(Math.abs(x), Math.abs(z)) > 372) continue;
+    const neve = neveEm(x, z), nivel = nivelDoLugar(x, z, neve), tipos = faunaDe(cinzaEm(x, z) > 0.4 ? 'brasa' : neve > 0.5 ? 'neve' : 'floresta', nivel);
+    ACAMPAMENTOS.push({ x, z, raio: 9, n, nivel, tipos });
+  }
+  for (const l of LUGARES) if (l.raio) ACAMPAMENTOS.push({ x: l.x, z: l.z, raio: l.raio * 0.75, n: 7, nivel: l.nivel, tipos: l.tipos, chefe: l.chefe, lugar: l.id });
+  ACAMPAMENTOS.forEach((a, i) => { a.id = i; });
+}
 /** Mundo afora: [arvore ou pedra, lugar, giro, tamanho]. `alto` e `tomba` deixam cada uma um pouco diferente. */
 export const NATUREZA = [];
 {
   for (const u of UNICOS) { const n = { peca: u.peca, x: u.x, z: u.z, y: altura(u.x, u.z) - 0.12 * u.esc, rot: u.r || 0, esc: u.esc, raio: raioDe(u.peca), unico: true }; NATUREZA.push(n); CLAREIRAS.push({ x: u.x, z: u.z, r: 2.5 + 2.4 * u.esc }); }
   const rng = semente(20261225), PEDRAS = { sombria: 'rocha_musgo2', tropical: 'rocha_musgo', gigantes: 'rocha_musgo2', pinheiral: 'rocha_musgo', bambu: 'rocha_musgo', cerrado: 'rocha_placas', araucaria: 'rocha_alta', negro: 'rocha_negra_neve', pico: 'rocha_negra_neve', geleira: 'bloco_gelo', baia: 'bloco_gelo' };
+  { // rochedos com tampo de grama: longe de estrada, de gente e de acampamento, e so onde o chao e quase plano
+    const r = semente(41); for (let gz = -390; gz < 390; gz += 44) for (let gx = -390; gx < 390; gx += 44) {
+      const x = gx + r() * 40, z = gz + r() * 40, q = r(), esc = 0.75 + r() * 0.55, rot = r() * 6.283, tipo = r(), g = regiaoEm(x, z, 0), l = ROCHEDOS[g.a]; if (!l || g.k < 0.62 || q > 0.85 || neveEm(x, z) > 0.1 || cinzaEm(x, z) > 0.1) continue;
+      const peca = escolher(l, tipo)[0], baixo = /baixo/.test(peca), R = (baixo ? 2.2 : 4.8) * esc; if (distEstrada(x, z) < R + 3.5 || !livre(x, z, R + 3) || naClareira(x, z, R + 3) || ACAMPAMENTOS.some((c) => Math.hypot(x - c.x, z - c.z) < c.raio + R + 1)) continue;
+      const hs = Array.from({ length: 8 }, (_, i) => altura(x + Math.cos(i * 0.785) * R, z + Math.sin(i * 0.785) * R)), min = Math.min(...hs); if (min < AGUA + 0.6 || Math.max(...hs) - min > (baixo ? 1 : 2.3) * esc) continue;
+      NATUREZA.push({ peca, x, z, y: (min + Math.max(...hs)) / 2 - 0.15, rot, esc, raio: 0, alto: 0.88 + tipo * 0.3 }); CLAREIRAS.push({ x, z, r: R + 1 });
+    }
+  }
   for (let gz = -404; gz < 404; gz += 6.4) for (let gx = -404; gx < 404; gx += 6.4) {
     const x = gx + rng() * 6, z = gz + rng() * 6, q = rng(), e = rng(), rot = rng() * 6.283, tipo = rng(), quem = rng(), jeito = rng();
     const mata = fbm(x * 0.02 + 70, z * 0.02), neve = neveEm(x, z), y = altura(x, z), nevoso = neve > 0.45;
@@ -277,22 +301,6 @@ export const COLHEITA = [];
     const tipo = neve ? (t < 0.42 ? 'cristal' : t < 0.7 ? 'pedra' : 'madeira') : cinza ? (t < 0.45 ? 'cristal' : 'pedra') : t < 0.5 ? 'madeira' : t < 0.92 ? 'pedra' : 'cristal';
     if (!perto(x, z)) COLHEITA.push({ id: COLHEITA.length, tipo, x, z, y: altura(x, z) });
   }
-}
-const PERTO_DE_GENTE = (x, z) => MARCOS.some((m) => m.casa && Math.hypot(x - m.x, z - m.z) < 26) || Object.values(PESSOAS).some((q) => q.x !== undefined && !q.fantasma && Math.hypot(x - q.x, z - q.z) < 24);
-export const ACAMPAMENTOS = [];
-{
-  const rng = semente(4242);
-  // Em volta da vila sempre ha alvos faceis para quem esta comecando.
-  for (const [x, z, nivel, tipos] of [[-64, -18, 1, ['slime']], [58, 20, 1, ['slime']], [-44, 48, 1, ['slime', 'slime', 'lobo']], [26, 62, 2, ['lobo', 'slime']], [-22, 70, 2, ['slime', 'lobo']], [-52, -48, 2, ['lobo']], [66, -26, 2, ['slime', 'lobo']]])
-    ACAMPAMENTOS.push({ x, z, raio: 7, n: 3, nivel, tipos });
-  for (let gz = -380; gz < 380; gz += 40) for (let gx = -380; gx < 380; gx += 40) {
-    const x = gx + 6 + rng() * 28, z = gz + 6 + rng() * 28, q = rng(), n = 2 + Math.floor(rng() * 3);
-    if (q > 0.8 || PERTO_DE_GENTE(x, z) || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio + 34 || !livre(x, z, 14) || Math.max(Math.abs(x), Math.abs(z)) > 372) continue;
-    const neve = neveEm(x, z), nivel = nivelDoLugar(x, z, neve), tipos = faunaDe(cinzaEm(x, z) > 0.4 ? 'brasa' : neve > 0.5 ? 'neve' : 'floresta', nivel);
-    ACAMPAMENTOS.push({ x, z, raio: 9, n, nivel, tipos });
-  }
-  for (const l of LUGARES) if (l.raio) ACAMPAMENTOS.push({ x: l.x, z: l.z, raio: l.raio * 0.75, n: 7, nivel: l.nivel, tipos: l.tipos, chefe: l.chefe, lugar: l.id });
-  ACAMPAMENTOS.forEach((a, i) => { a.id = i; });
 }
 /** Baus de tesouro: cada jogador abre o seu, e enchem de novo depois de um tempo. */
 export const BAUS = [];

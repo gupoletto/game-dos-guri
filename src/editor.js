@@ -1,7 +1,8 @@
 // Editor de aparencia: usado para criar o personagem e no guarda-roupa.
-import { APARENCIA, PALETA, PECAS, VOZES } from './dados.js';
+import { APARENCIA, PALETA, PECAS, RACAS, VOZES, racaDe } from './dados.js';
 import { gritar } from './voz.js';
 import { aparenciaAleatoria } from './personagem.js';
+import { mudarRaca } from './raca.js';
 
 const ABAS = { corpo: 'Corpo', rosto: 'Rosto', cabelo: 'Cabelo', roupa: 'Roupa', extras: 'Extras' };
 const VISTE = { peito: 'Peito', pernas: 'Pernas', pes: 'Pés', cabeca: 'Cabeça', costas: 'Costas' }, TOM = ['Cor principal', 'Segunda cor', 'Detalhes'];
@@ -11,8 +12,8 @@ const regua = (campo, v, a, b, rotulo) => `<label class="linha"><span>${rotulo}<
 
 export function htmlEditor(ap, est) {
   const aba = est.aba || 'corpo', c = ap.cores || {}, slot = est.slot || 'peito', cs = c[slot] || c.peito || ['#3d5fa8', '#7a4a2c', '#d8c49a']; let h = '';
-  if (aba === 'corpo') h = cores('pele', PALETA.pele, ap.pele, 'Pele') + regua('altura', ap.altura || 1, 0.86, 1.14, 'Altura') + regua('largura', ap.largura || 1, 0.86, 1.2, 'Largura') + regua('cabeca', ap.cabeca || 1, 0.88, 1.14, 'Cabeça') + `<h4>Voz <small>toque para ouvir</small></h4>${fichas('voz', VOZES, ap.voz || 'h1')}`;
-  if (aba === 'rosto') h = `<h4>Olhos</h4>${fichas('olhos', APARENCIA.olhos, ap.olhos)}${cores('corOlhos', PALETA.olhos, ap.corOlhos, 'Cor')}<h4>Sobrancelha</h4>${fichas('sobrancelha', APARENCIA.sobrancelha, ap.sobrancelha)}<h4>Nariz</h4>${fichas('nariz', APARENCIA.nariz, ap.nariz)}<h4>Boca</h4>${fichas('boca', APARENCIA.boca, ap.boca)}<h4>No rosto</h4>${fichas('rosto', APARENCIA.rosto, ap.rosto)}`;
+  if (aba === 'corpo') h = `<h4>Raça</h4>${fichas('raca', Object.fromEntries(Object.entries(RACAS).map(([k, r]) => [k, r.nome])), racaDe(ap))}<p class="nota">${RACAS[racaDe(ap)].vantagem}.</p>` + cores('pele', RACAS[racaDe(ap)].pele, ap.pele, 'Pele') + regua('altura', ap.altura || 1, 0.86, 1.14, 'Altura') + regua('largura', ap.largura || 1, 0.86, 1.2, 'Largura') + regua('cabeca', ap.cabeca || 1, 0.88, 1.14, 'Cabeça') + `<h4>Voz <small>toque para ouvir</small></h4>${fichas('voz', VOZES, ap.voz || 'h1')}`;
+  if (aba === 'rosto') h = `<h4>Olhos</h4>${fichas('olhos', APARENCIA.olhos, ap.olhos)}${cores('corOlhos', PALETA.olhos, ap.corOlhos, 'Cor')}<h4>Sobrancelha</h4>${fichas('sobrancelha', APARENCIA.sobrancelha, ap.sobrancelha)}${racaDe(ap) === 'anao' ? '<p class="nota">O narigão já vem com a raça.</p>' : `<h4>Nariz</h4>${fichas('nariz', APARENCIA.nariz, ap.nariz)}`}<h4>Boca</h4>${fichas('boca', APARENCIA.boca, ap.boca)}<h4>No rosto</h4>${fichas('rosto', APARENCIA.rosto, ap.rosto)}`;
   if (aba === 'cabelo') h = `<h4>Cabelo</h4>${fichas('cabelo', APARENCIA.cabelo, ap.cabelo)}${cores('corCabelo', PALETA.cabelo, ap.corCabelo, 'Cor do cabelo')}<h4>Barba e bigode</h4>${fichas('barba', APARENCIA.barba, ap.barba)}${cores('corBarba', PALETA.cabelo, ap.corBarba || ap.corCabelo, 'Cor da barba')}`;
   if (aba === 'roupa') {
     const op = { '': 'Do equipamento', ...(slot === 'peito' || slot === 'pernas' ? {} : { nada: 'Nada' }), ...Object.fromEntries(Object.entries(PECAS[slot]).map(([k, v]) => [k, v.nome])) };
@@ -24,6 +25,7 @@ export function htmlEditor(ap, est) {
 /** Muda um campo da aparencia. `v` vem como "campo:valor", ou so o campo quando o valor vem de um controle. */
 export function mudarAparencia(ap, v, valor) {
   const i = v.indexOf(':'), campo = i < 0 ? v : v.slice(0, i), x = i < 0 ? valor : v.slice(i + 1), p = campo.split('.');
+  if (campo === 'raca') { mudarRaca(ap, x); return; }
   if (campo === 'extras') { const l = new Set(ap.extras || []); l.has(x) ? l.delete(x) : l.add(x); ap.extras = [...l]; return; }
   if (p[0] === 'visual') { ap.visual = { ...ap.visual, [p[1]]: x || undefined }; if (!x) delete ap.visual[p[1]]; ap.modo = Object.keys(ap.visual).length ? 'roupa' : 'armadura'; return; }
   if (p[0] === 'cores') { const c = (ap.cores = { ...ap.cores }), l = [...(c[p[1]] || c.peito || ['#3d5fa8', '#7a4a2c', '#d8c49a'])]; l[+p[2]] = x; c[p[1]] = l; return; }

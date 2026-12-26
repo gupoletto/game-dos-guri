@@ -1,6 +1,6 @@
 // Personagem modular: junta corpo, rosto, cabelo, roupas e arma, e anima tudo por codigo.
 import * as THREE from 'three';
-import { APARENCIA, ARMAS, PALETA, RARIDADES, VOZES } from './dados.js';
+import { APARENCIA, ARMAS, PALETA, RACAS, RARIDADES, VOZES, racaDe } from './dados.js';
 import { GOLPES, aplicarGolpe } from './golpes.js';
 import { geometrias, matFosco, matLuz, temPeca } from './modelos.js';
 
@@ -9,13 +9,13 @@ const LONGOS = new Set(['longo', 'rabo', 'trancas', 'medio', 'ondulado']);
 const misturar = (a, b, t) => `#${new THREE.Color(a).lerp(new THREE.Color(b), t).getHexString()}`;
 
 export function aparenciaPadrao(cores = ['#3d5fa8', '#7a4a2c', '#d8c49a']) {
-  return { pele: PALETA.pele[2], cabelo: 'curto', corCabelo: PALETA.cabelo[1], olhos: 'redondos', corOlhos: PALETA.olhos[0], sobrancelha: 'normal', boca: 'sorriso', nariz: 'botao', barba: 'nenhum', corBarba: null, corSobrancelha: null, rosto: 'nenhum', extras: [], estampa: 'nenhuma', corEstampa: ['#1f2027', '#c8452f'], altura: 1, largura: 1, cabeca: 1, cores: { peito: [...cores], pernas: ['#4b4f5a', cores[1], cores[2]], pes: [cores[1], cores[1], cores[2]], cabeca: [...cores], costas: [cores[0], cores[1], cores[2]], mao2: [...cores] }, visual: {} };
+  return { raca: 'humano', pele: PALETA.pele[2], cabelo: 'curto', corCabelo: PALETA.cabelo[1], olhos: 'redondos', corOlhos: PALETA.olhos[0], sobrancelha: 'normal', boca: 'sorriso', nariz: 'botao', barba: 'nenhum', corBarba: null, corSobrancelha: null, rosto: 'nenhum', extras: [], estampa: 'nenhuma', corEstampa: ['#1f2027', '#c8452f'], altura: 1, largura: 1, cabeca: 1, cores: { peito: [...cores], pernas: ['#4b4f5a', cores[1], cores[2]], pes: [cores[1], cores[1], cores[2]], cabeca: [...cores], costas: [cores[0], cores[1], cores[2]], mao2: [...cores] }, visual: {} };
 }
 export function aparenciaAleatoria(rng = Math.random) {
   const s = (l) => l[Math.floor(rng() * l.length)], r = PALETA.roupa;
   const a = aparenciaPadrao([s(r), s(r), s(r)]);
   Object.assign(a, { voz: s(Object.keys(VOZES)), pele: s(PALETA.pele), corCabelo: s(PALETA.cabelo.slice(0, 9)), corOlhos: s(PALETA.olhos), cabelo: s(Object.keys(APARENCIA.cabelo)), nariz: s(Object.keys(APARENCIA.nariz)), olhos: s(['redondos', 'grandes', 'puxados', 'serios']), sobrancelha: s(['normal', 'grossa', 'brava', 'fina']), boca: s(['sorriso', 'neutra', 'lado']), barba: rng() < 0.45 ? s(Object.keys(APARENCIA.barba).slice(1)) : 'nenhum', rosto: rng() < 0.25 ? s(['oculos_redondo', 'oculos_quadrado', 'cicatriz']) : 'nenhum', altura: 0.9 + rng() * 0.25, largura: 0.9 + rng() * 0.3 });
-  a.cores.pernas = [s(r), s(r), s(r)];
+  a.cores.pernas = [s(r), s(r), s(r)]; a.raca = s(Object.keys(RACAS)); if (a.raca !== 'humano') a.pele = s(RACAS[a.raca].pele); if (a.raca === 'anao' && rng() < 0.6) a.barba = s(['trancada', 'longa', 'cheia']);
   return a;
 }
 const ROUPA = ['cabeca', 'peito', 'pernas', 'pes', 'costas'], SIMPLES = { peito: 'tunica', pernas: 'calca', pes: 'botas' };
@@ -47,7 +47,7 @@ const ESPECIES = {
 const ESTAMPA_EM = new Set(['camiseta', 'moletom', 'polo', 'regata']);
 const PROPRIO = new Set(['ent', 'yeti', 'golem']);   // corpo feito de pecas so deles
 
-const JUNTAS = { tronco: ['quadril', 0, 0, 0], cabeca: ['tronco', 0, 0.45, 0], costas: ['tronco', 0, 0.36, -0.06], bracoD: ['tronco', -0.23, 0.37, 0], bracoE: ['tronco', 0.23, 0.37, 0], antebracoD: ['bracoD', 0, -0.19, 0], antebracoE: ['bracoE', 0, -0.19, 0], maoD: ['antebracoD', 0, -0.2, 0.01], maoE: ['antebracoE', 0, -0.2, 0.01], coxaD: ['quadril', -0.11, 0, 0], coxaE: ['quadril', 0.11, 0, 0], canelaD: ['coxaD', 0, -0.26, 0], canelaE: ['coxaE', 0, -0.26, 0], peD: ['canelaD', 0, -0.22, 0], peE: ['canelaE', 0, -0.22, 0], olhos: ['cabeca', 0, 0.258, 0], boca: ['cabeca', 0, 0.13, 0.28] };
+const JUNTAS = { tronco: ['quadril', 0, 0, 0], cabeca: ['tronco', 0, 0.45, 0], costas: ['tronco', 0, 0.36, -0.06], bracoD: ['tronco', -0.285, 0.37, 0], bracoE: ['tronco', 0.285, 0.37, 0], antebracoD: ['bracoD', 0, -0.19, 0], antebracoE: ['bracoE', 0, -0.19, 0], maoD: ['antebracoD', 0, -0.2, 0.01], maoE: ['antebracoE', 0, -0.2, 0.01], coxaD: ['quadril', -0.135, 0, 0], coxaE: ['quadril', 0.135, 0, 0], canelaD: ['coxaD', 0, -0.26, 0], canelaE: ['coxaE', 0, -0.26, 0], peD: ['canelaD', 0, -0.22, 0], peE: ['canelaE', 0, -0.22, 0], olhos: ['cabeca', 0, 0.258, 0], boca: ['cabeca', 0, 0.13, 0.28] };
 const DOBRAS = ['quadril', 'tronco', 'cabeca', 'costas', 'bracoD', 'bracoE', 'antebracoD', 'antebracoE', 'maoD', 'maoE', 'coxaD', 'coxaE', 'canelaD', 'canelaE', 'peD', 'peE'];
 const COXA = 0.26, CANELA = 0.22, SOLA = 0.07, QUADRIL = COXA + CANELA + SOLA;
 const limite = (v, a, b) => (v < a ? a : v > b ? b : v), macio = (a, b, v) => { const t = limite((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -125,9 +125,10 @@ export class Boneco {
     if (cabelo === 'raspado' && ap.cabelo === 'maquina') cabelo = 'maquina';
     const barba = { ...pele, cabelo: ap.corBarba || ap.corCabelo };
 
+    const raca = E ? 'humano' : racaDe(ap), [rAlt, rLarg, rCab] = RACAS[raca].corpo, tracos = raca === 'humano' || (raca === 'elfo' && v.cabeca === 'capuz') ? [] : P(`raca_${raca}`, { ...pele, osso: '#f3ead2' });
     const semRosto = E?.extra?.includes('cabeca_caveira'), extras = (...n) => (ap.extras || []).filter((x) => n.includes(x)).flatMap((x) => P(`extra_${x}`, pele));
     this._por('tronco', [...P(E?.tronco || 'base_tronco', pele), ...P(`peito_${v.peito}_tronco`), ...(ESTAMPA_EM.has(v.peito) ? P(`estampa_${ap.estampa}`, pele) : []), ...extras('corrente')]);
-    this._por('cabeca', [...P('base_cabeca', pele), ...(semRosto || especie?.includes('goblin') ? [] : P(`nariz_${ap.nariz || 'botao'}`, pele)), ...P(`sobrancelha_${ap.sobrancelha}`, { ...pele, cabelo: ap.corSobrancelha || ap.corCabelo }), ...P(`cabelo_${cabelo}`, { ...pele, roupa2: ap.cores?.cabeca?.[1] || cp.roupa2 }), ...P(`barba_${ap.barba}`, barba), ...P(`rosto_${ap.rosto}`, { ...pele, roupa1: ap.cores?.peito?.[0] }), ...(cab ? P(cab, cor('cabeca')) : []), ...extras('argolas', 'brinco', 'pinta', 'sardas', ...(cab ? [] : ['oculos_testa'])), ...(E?.extra || []).flatMap((x) => P(x, pele))]);
+    this._por('cabeca', [...P('base_cabeca', pele), ...(semRosto || especie?.includes('goblin') ? [] : raca === 'anao' ? [] : P(`nariz_${ap.nariz || 'botao'}`, pele)), ...tracos, ...P(`sobrancelha_${ap.sobrancelha}`, { ...pele, cabelo: ap.corSobrancelha || ap.corCabelo }), ...P(`cabelo_${cabelo}`, { ...pele, roupa2: ap.cores?.cabeca?.[1] || cp.roupa2 }), ...P(`barba_${ap.barba}`, barba), ...P(`rosto_${ap.rosto}`, { ...pele, roupa1: ap.cores?.peito?.[0] }), ...(cab ? P(cab, cor('cabeca')) : []), ...extras('argolas', 'brinco', 'pinta', 'sardas', ...(cab ? [] : ['oculos_testa'])), ...(E?.extra || []).flatMap((x) => P(x, pele))]);
     this._solto('olhos', P(`olhos_${ap.olhos}`, pele)); this.bocas = temPeca(`boca_${ap.boca}`) && !semRosto ? [this._solto('boca', P(`boca_${ap.boca}`, pele)), this._solto('boca', P('boca_fala', pele))] : null; this.bocas?.[1].forEach((m) => { m.visible = false; });
     if (v.costas) this._solto('costas', P(`costas_${v.costas}`, cor('costas'))); this.pano = ['capa', 'manto', 'cachecol'].includes(v.costas);
     for (const l of ['D', 'E']) {
@@ -154,9 +155,9 @@ export class Boneco {
       for (const m of this.malhas.slice(antes)) m.position.set(0.05, 0.06, 0.1); this.naMao.push(...this.malhas.slice(antes));
     }
     for (const [m, ossos] of this.peles) { m.updateMatrix(); m.bind(new THREE.Skeleton(ossos, [PARADO.clone(), TORNOZELO.clone()]), m.matrix.clone()); }
-    const alt = ap.altura || 1, larg = ap.largura || 1; this.especie = especie;
+    const alt = (ap.altura || 1) * rAlt, larg = (ap.largura || 1) * rLarg, tam = (ap.cabeca || 1) * rCab; this.especie = especie;
     this.base.set(alt * larg, alt, alt * larg); this.corpo.scale.copy(this.base);
-    this.j.cabeca.scale.setScalar(((ap.cabeca || 1) * 1) / Math.sqrt(larg));
+    this.j.cabeca.scale.set(tam / larg, tam, tam / larg); // corpo largo nao pode esticar o rosto
     return this;
   }
 

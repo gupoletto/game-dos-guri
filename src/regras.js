@@ -1,5 +1,5 @@
 // Contas do RPG. Funcoes puras, sem tela e sem rede: da para testar sozinhas.
-import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RARIDADES, TALENTOS, FAUNA } from './dados.js';
+import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
 
 export const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const sortear = (lista, rng = Math.random) => lista[Math.floor(rng() * lista.length)];
@@ -36,7 +36,7 @@ export function ganharXp(heroi, xp) {
 export const classeDe = (heroi) => (heroi.classe === 'propria' ? heroi.classePropria : CLASSES[heroi.classe]);
 
 // ------------------------------------------------------------------ ficha
-/** Soma classe, atributos, equipamento, talentos, guilda e efeitos ativos. */
+/** Soma classe, raca, atributos, equipamento, talentos, guilda e efeitos ativos. */
 export function calcularFicha(heroi, ativos = []) {
   const classe = classeDe(heroi);
   const b = {};
@@ -52,6 +52,7 @@ export function calcularFicha(heroi, ativos = []) {
     if (item.poder) poderes.add(item.poder);
   }
   for (const [id, n] of Object.entries(heroi.talentos)) soma(TALENTOS[id].bonus, n);
+  soma(RACAS[racaDe(heroi.aparencia)].bonus);
   const ng = nivelGuilda(heroi.guilda?.xp || 0);
   soma({ xp: 2 * (ng - 1), ouro: 2 * (ng - 1) });
   for (const e of ativos) soma(e.bonus);

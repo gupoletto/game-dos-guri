@@ -18,6 +18,7 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 ## O que tem
 
 - **Seis guris prontos** para escolher, dar nome e mudar do jeito que quiser: cabelo, rosto, barba, óculos, roupa, cores e altura. Também dá para criar do zero.
+- **Quatro raças**: humano, anão, elfo e orc. Cada uma tem porte, rosto, cores de pele e uma pequena vantagem. Qualquer guri pode ser de qualquer raça, e dá para trocar no guarda-roupa.
 - **Seis classes** e a opção de inventar a sua, com atributos, arma e quatro habilidades à escolha.
 - **20 armas**, de espada, facão e machado a arco, besta, katana, foice e garras. Cada uma tem sequência de golpes e ataque carregado próprios.
 - **Mundo aberto** de floresta, neve e uma cratera de lava, com dia e noite. O nível dos inimigos é do lugar: volte mais forte e fica mais fácil.
@@ -127,11 +128,11 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/aventura.js`, `src/cena.js`, `src/telas.js`, `src/diario.js` | A história dentro do mundo: pessoas, objetos, câmera das conversas, telas e diário |
 | `src/simulacao.js` | Inimigos, chefes e hordas; roda em quem manda na sala |
 | `src/jogo.js` | Jogador, combate, câmera e mensagens da rede |
-| `src/personagem.js`, `src/golpes.js`, `src/amigos.js` | Bonecos, animações de ataque e os seis guris |
-| `src/mundo.js`, `src/terreno.js`, `src/materiais.js`, `src/imagem.js` | Mundo, luz, sombra, texturas e shaders |
+| `src/personagem.js`, `src/golpes.js`, `src/amigos.js`, `src/raca.js` | Bonecos, animações de ataque, os seis guris e a troca de raça |
+| `src/mundo.js`, `src/terreno.js`, `src/materiais.js`, `src/imagem.js` | Mundo, luz, sombra, cores e shaders |
 | `src/ui.js`, `src/paineis.js`, `src/inicio.js`, `src/editor.js` | Telas |
 | `src/celular.js`, `src/seguir.js`, `public/sw.js`, `public/app.webmanifest` | Zoom da página, tela cheia, instalar como aplicativo, abrir sem internet e a câmera que acompanha |
-| `src/arquivos.js`, `vite.config.js` | Versão de cada modelo e textura no endereço, para o aparelho guardar sem ficar com arquivo velho |
+| `src/arquivos.js`, `vite.config.js` | Versão de cada modelo no endereço, para o aparelho guardar sem ficar com arquivo velho |
 | `src/controles.js`, `src/ajusteControles.js` | Teclado, mouse, toque, macros e a tela de ajustes deles |
 | `src/rede.js` | Salas |
 | `src/social.js`, `src/troca.js`, `src/duelo.js` | Convites, troca e PvP entre jogadores. As regras da troca e do duelo não têm tela e são testadas |
@@ -144,7 +145,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/folhagem.js`, `src/vida.js` | Copas, grama, flores e miudezas do chão; borboletas, pássaros e folhas ao vento |
 | `ferramentas/modelos/` | Scripts que modelam tudo no Blender e `comprimir.mjs`, que deixa os arquivos pequenos |
 | `ferramentas/vozes/` | Elenco, gravação e conferência das vozes |
-| `ferramentas/texturas.py` | Monta as texturas a partir das fotos em `arte/texturas/` |
+| `ferramentas/texturas.py` | Texturas do visual antigo, a partir das fotos em `arte/texturas/`. O jogo de hoje não usa |
 
 ```bash
 npm test                 # regras, simulação, terreno e história
@@ -202,7 +203,7 @@ A primeira execução baixa uns 7 GB de modelos de IA, que ficam em cache na má
 | [Lucide](https://lucide.dev/license) (ícones) | ISC |
 | [Baloo 2](https://github.com/EkType/Baloo2), [Nunito](https://github.com/googlefonts/nunito) (letras) | OFL 1.1 |
 | [noble-secp256k1](https://github.com/paulmillr/noble-secp256k1) (assinatura do ranking), [meshoptimizer](https://github.com/zeux/meshoptimizer), [glTF Transform](https://github.com/donmccurdy/glTF-Transform) | MIT |
-| [Poly Haven](https://polyhaven.com/license) (fotos das texturas) | CC0 |
+| [Poly Haven](https://polyhaven.com/license) (fotos das texturas antigas) | CC0 |
 | [Qwen3-TTS](https://github.com/QwenLM/Qwen3-TTS) (vozes) | Apache 2.0 |
 | [Blender](https://www.blender.org/about/license/) | GPL (o que você cria nele é seu) |
 | [FLUX.2 klein 4B](https://huggingface.co/OpenVINO/FLUX.2-klein-4B-int4-ov) | Apache 2.0 |

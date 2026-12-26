@@ -6,7 +6,7 @@ import { Aventura } from './aventura.js';
 import { etiqueta, toque } from './controles.js';
 import { atras, giroSozinho } from './seguir.js';
 import { criarInimigo } from './criaturas.js';
-import { ARENA, COLETA, CORES_TIRO, ELEMENTOS, HABILIDADES, INIMIGOS, LUGARES, MATERIAIS, MOVEIS, RARIDADES, TIPO_ARMA } from './dados.js';
+import { ARENA, COLETA, CORES_TIRO, ELEMENTOS, HABILIDADES, INIMIGOS, LUGARES, MATERIAIS, MOVEIS, RARIDADES, TIPO_ARMA, porte } from './dados.js';
 import { GOLPES } from './golpes.js';
 import { noFundo } from './historia/lugares.js';
 import { capitulo, noiteGrande } from './missoes.js';
@@ -152,7 +152,7 @@ export class Jogo {
   _tirar(i) { i.c.limpar?.(); i.c.grupo.removeFromParent(); this.ef.esquecer(i.c); if (i.id === this.alvo?.id) this.alvo = null; }
   _moverInimigos(dt) {
     for (const [id, i] of this.inimigos) {
-      const g = i.c.grupo;
+      const g = i.c.grupo; if (i.flash > 0) { i.flash -= dt; if (i.flash <= 0) for (const [m, mat] of i.malhas) m.material = mat; }
       if (i.morto) {
         i.morto += dt; if (i.empurra) { const k = max(0, 1 - i.morto * 2.2); i.x += i.empurra[0] * dt * k; i.z += i.empurra[1] * dt * k; } i.c.animar(dt, { morto: true, vel: 0 }); g.position.set(i.x, altura(i.x, i.z) - max(0, i.morto - 1.7) * 1.1 * i.esc, i.z); if (i.morto > 2.8) { this._tirar(i); this.inimigos.delete(id); } continue;
       }
@@ -160,7 +160,6 @@ export class Jogo {
       if (i.acao) { i.acao.t += dt / i.acao.dur; if (i.acao.t >= 1) { i.acao = null; this.ef.rastro(i.c, false); } else if (i.d.arma && !i.d.tiro) this.ef.rastro(i.c, i.acao.t > 0.3 && i.acao.t < 0.6, '#ff7a5a'); }
       const longe = dist(i, this.eu) > 60; if (!longe || (this._q & 3) === 0) i.c.animar(longe ? dt * 4 : dt, { vel: i.preso ? 0 : i.vel, acao: i.acao, guarda: i.bravo, rampa: longe ? null : rampaDe(i.x, i.z, i.r), preso: i.preso });
       const treme = i.preso ? sin(this.t * 60) * 0.03 : 0, bate = i.flash > 0 ? 1 + i.flash * 0.9 : 1; g.position.set(i.x + treme, i.y, i.z); g.rotation.y = i.r; g.scale.set(i.esc * i.nasce * bate, i.esc * i.nasce * (2 - bate), i.esc * i.nasce * bate);
-      if (i.flash > 0) { i.flash -= dt; if (i.flash <= 0) for (const [m, mat] of i.malhas) m.material = mat; }
       if (this._q % 4 === 0) { if (i.dot) this.ef.jato({ x: i.x, y: i.y + i.topo * 0.5, z: i.z, n: 1, cor: i.corDot || '#ff8a3c', vel: 0.8, vida: 0.6, tam: 0.18, grav: -1.5, espalha: i.raio }); if (i.lento) this.ef.jato({ x: i.x, y: i.y + 0.3, z: i.z, n: 1, cor: '#9be0ff', vel: 0.4, vida: 0.5, tam: 0.14, grav: 0, espalha: i.raio }); if (i.elite) this.ef.jato({ x: i.x, y: i.y + 0.2, z: i.z, n: 1, cor: '#c07bff', vel: 0.6, vida: 0.7, tam: 0.16, grav: -1.4, espalha: i.raio }); if (i.d.fogo && !longe) this.ef.jato({ x: i.x, y: i.y + i.topo * 0.4, z: i.z, n: 1, cor: '#ff7a24', vel: 0.5, vida: 0.8, tam: 0.12, grav: -1.6, espalha: i.raio }); }
     }
   }
@@ -565,13 +564,13 @@ export class Jogo {
     let a = atan2(q.x - e.x, q.z - e.z) - e.r; a = atan2(sin(a), cos(a)); return abs(a) > 1.9 || d < 0.3 ? null : [a, limitar(-((q.y ?? e.y) + 0.75 * (q.alto || q.esc || 1) - e.y - 0.8) / max(1, d), -0.4, 0.4)];
   }
   _outros(dt) {
-    if (!dentroDeCasa(this.eu.x)) this.podio.atualizar(dt, this.eu, this.topo); coroar(this.eu.b, this.eu.sumido ? 0 : this.vantagem.lugar?.ate, this.t, this.heroi.aparencia.altura); this.estabulo.atualizar(dt, this.eu);
+    if (!dentroDeCasa(this.eu.x)) this.podio.atualizar(dt, this.eu, this.topo); coroar(this.eu.b, this.eu.sumido ? 0 : this.vantagem.lugar?.ate, this.t, porte(this.heroi.aparencia)); this.estabulo.atualizar(dt, this.eu);
     for (const o of this.outros.values()) {
       const k = 1 - Math.exp(-dt * 12), b = o.b; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.r = giraPara(o.r, o.tr, dt * 12); o.y = dentroDeCasa(o.x) ? 0 : max(altura(o.x, o.z), AGUA - 0.75); const mesma = dentroDeCasa(o.x) === dentroDeCasa(this.eu.x) && dist(o, this.eu) < 120; b.grupo.visible = mesma; if (o.monta) o.monta.grupo.visible = mesma; if (!mesma) continue; const some = !!(o.flags & 2); if (some !== !!o.sumido || (some && this._q % 10 === 0)) { o.sumido = some; sombrear(b, some); }
       if (o.acao) { o.acao.t += dt / o.acao.dur; const g = GOLPES[o.acao.anim]; if (g) this.ef.rastro(b, !g.ferr && o.acao.t > g.bate[0] - 0.16 && o.acao.t < g.bate[g.bate.length - 1] + 0.18, o.acao.cor || '#dfe9ff'); if (o.acao.t >= 1) { o.acao = null; this.ef.rastro(b, false); } } if (o.flags & 8) o.rola = (o.rola || 0) + dt / 0.46; else o.rola = 0;
       b.grupo.position.set(o.x, o.y, o.z); b.grupo.rotation.y = o.r; b.grupo.scale.setScalar(o.flags & 4 ? 1.45 : 1); if (o.vel > 0.5) o.emote = null; if (o.acao) o.luta = this.t;
       const mq = o.flags & 32 && o.vivo ? o.info?.montaria : null; if (o.monta && (!mq || o.monta.m !== mq.m || o.monta.pelo !== mq.pelo)) { this.soltos.push(o.monta.soltar(b)); o.monta = null; } if (mq && !o.monta) { o.monta = new Cavalgada(this.cena, mq.m, mq.pelo); som(mq.m.som, dist(o, this.eu)); } const sentado = o.monta?.atualizar(dt, o, b, 1, rampaDe(o.x, o.z, o.r));
-      b.animar(dt, { monta: sentado, vel: sentado ? 0 : o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null, guarda: this.t - (o.luta ?? -9) < 4, rampa: rampaDe(o.x, o.z, o.r) }); coroar(b, some ? 0 : o.lugar, this.t, o.info?.ap?.altura);
+      b.animar(dt, { monta: sentado, vel: sentado ? 0 : o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null, guarda: this.t - (o.luta ?? -9) < 4, rampa: rampaDe(o.x, o.z, o.r) }); coroar(b, some ? 0 : o.lugar, this.t, porte(o.info?.ap));
     }
   }
   _camera(dt) {

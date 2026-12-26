@@ -25,10 +25,20 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela), `tesouro` e `resgate` (`src/historia/resgates.js`: alguém pede ajuda, a etapa `guiar` leva até o lugar e o `cerco` é a luta).
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
+## Visual
+- Estilo pedido pelo usuário: low poly de faces retas, cores vivas e chapadas, céu limpo, personagem parrudo de mão e bota grandes. **Sem textura**: a cor é a do material, e o tom de cada face e o chão saem do shader (`cacos`, `CHAO`, `OBJETO` em `src/materiais.js`).
+- As faces retas são calculadas no shader (`faceM`). Só pele, olhos e boca ficam lisos: `REDONDO` em `kit.py` e os materiais `pele` e `macio` em `materiais.js`.
+- `kit.py` já reduz lados e aviva as cores. A largura de braço, perna e tronco fica em `GROSSURA` (`personagens.py`).
+- `ferramentas/texturas.py` e `arte/texturas/` são do visual antigo, guardados. O jogo não usa.
+
+## Raças
+- Humano, anão, elfo e orc: números, peles e porte em `RACAS` (`src/dados.js`); peças `raca_*` em `personagens.py`; troca em `src/raca.js`. `testes/racas.test.js` confere o equilíbrio.
+- O guri precisa continuar reconhecível em todas: cabelo, óculos, bigode e roupa não mudam com a raça.
+
 ## Cenários
 - Cada região de `src/regioes.js` tem chão, árvores, mata baixa, miudezas, clima e frase de chegada só dela. Peça nova entra no `arv` ou no `sub` da região; se barra a passagem, também em `RAIO` ou `SOLIDOS`.
 - Não repetir: antes de reaproveitar uma peça em outra região, prefira uma variação dela em `ferramentas/modelos/natureza.py`.
-- Texturas: `uv run --script ferramentas/texturas.py` monta tudo em `public/texturas/`. A ordem das camadas precisa bater com `SOLOS` (`src/regioes.js`) e com `MAT` (`src/materiais.js`).
+- Os paredões (`ROCHEDOS`) são espalhados sozinhos por `src/terreno.js`, longe de estrada, casa e acampamento.
 - Depois de mexer no relevo, na água ou nos marcos, rode `testes/historia.test.js`.
 
 ## Vozes
@@ -48,7 +58,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - O foco é **deitado**: ninguém joga em pé. Tudo de `.toque.deitado` fica no fim de `src/estilo.css`; em pé só precisa funcionar.
 - Medidas para conferir: 852x393 com entalhe, 734x343, 667x331 e 800x360. Nenhum botão pode cobrir outro, nem com macros, montaria e sala abertas.
 - O iPhone ignora `user-scalable=no`: dois dedos em botões viram zoom da página. `segurarZoom` (`src/celular.js`) impede; `touch-action` é `none` em tudo e só as listas rolam.
-- Arquivo de `public/modelos` ou `public/texturas` se abre com `arquivo('modelos/x.glb')` (`src/arquivos.js`), para levar a versão no endereço.
+- Arquivo de `public/modelos` se abre com `arquivo('modelos/x.glb')` (`src/arquivos.js`), para levar a versão no endereço.
 - O aplicativo é testado no `npm run build` + `npx vite preview`; em `npm run dev` o `sw.js` não liga.
 
 ## Jogo

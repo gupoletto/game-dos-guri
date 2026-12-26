@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { som } from './audio.js';
 import { Serpente, criarAnimal } from './criaturas.js';
-import { EMOTES, INIMIGOS, LUGARES, MATERIAIS } from './dados.js';
+import { EMOTES, INIMIGOS, LUGARES, MATERIAIS, porte } from './dados.js';
 import { BONECOS, FAROIS_PICO, FUNDO, LAMPIOES, MARCOS, MESA, noFundo } from './historia/lugares.js';
 import { matCenario } from './materiais.js';
 import { PAPO, papoDe } from './historia/papo.js';
@@ -31,7 +31,7 @@ const ACEITA = '\n> Pode deixar.\n> Agora não. ~\n';
 export class Aventura {
   constructor(jogo) {
     this.j = jogo; this.grupo = new THREE.Group(); jogo.cena.add(this.grupo); this.objs = []; this.fixos = []; this.soltos = {}; this.corrida = null; this.letras = 0;
-    this.gente = Object.values(PESSOAS).filter((p) => p.x !== undefined).map((p) => ({ id: p.id, p, nome: p.nome, x: p.x, z: p.z, r: p.r || 0, b: null, aqui: false, alto: p.ap?.altura || (p.especie ? 0.95 : p.animal ? 0.45 : 1), falou: -99 }));
+    this.gente = Object.values(PESSOAS).filter((p) => p.x !== undefined).map((p) => ({ id: p.id, p, nome: p.nome, x: p.x, z: p.z, r: p.r || 0, b: null, aqui: false, alto: (p.ap && porte(p.ap)) || (p.especie ? 0.95 : p.animal ? 0.45 : 1), falou: -99 }));
     this.falas = [];   // baloes soltos no mundo
   }
   get h() { return this.j.heroi.hist; }

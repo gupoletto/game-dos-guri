@@ -37,8 +37,8 @@ export class Imagem {
       void main(){ vec2 m = u - .5; float r = dot(m, m); vec3 c;
         if (dor + foco > .001) { vec2 d = m * r * (dor * .02 + foco * .014); c = vec3(texture2D(t, u + d).r, texture2D(t, u).g, texture2D(t, u - d).b); } else c = texture2D(t, u).rgb;
         if (usaAO > .5) c *= mix(vec3(texture2D(ao, u).r), vec3(1.), .12); c += texture2D(brilho, u).rgb * fb; if (usaR > .5) c += texture2D(raios, u).rgb;
-        c = clamp(tom(c), 0., 1.); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.22 - noite * .16); c = mix(c * mix(vec3(.90, .97, 1.10), vec3(1.05, 1.01, .95), smoothstep(.05, .75, l)), c, .35); c = mix(c, c * c * (3. - 2. * c), .28); c = mix(c, c * vec3(.95, 1., 1.06), neve * .6);
-        c *= 1. - r * .44; c = mix(c, vec3(.55, .02, .02), clamp(dor * smoothstep(.08, .55, r) * 1.15, 0., .85)); c = mix(c, vec3(1., .42, .08), clamp(fogo * smoothstep(.10, .6, r + .04 * sin(tempo * 9. + u.x * 30.)), 0., .6)); c = mix(c, vec3(.72, .9, 1.), clamp(gelo * smoothstep(.10, .5, r), 0., .65));
+        c = clamp(tom(c), 0., 1.); float l = dot(c, vec3(.2126, .7152, .0722)); c = mix(vec3(l), c, 1.08 - noite * .06); c = mix(c * mix(vec3(.90, .97, 1.10), vec3(1.05, 1.01, .95), smoothstep(.05, .75, l)), c, .75); c = mix(c, c * c * (3. - 2. * c), .10); c = mix(c, c * vec3(.95, 1., 1.06), neve * .6);
+        c *= 1. - r * .16; c = mix(c, vec3(.55, .02, .02), clamp(dor * smoothstep(.08, .55, r) * 1.15, 0., .85)); c = mix(c, vec3(1., .42, .08), clamp(fogo * smoothstep(.10, .6, r + .04 * sin(tempo * 9. + u.x * 30.)), 0., .6)); c = mix(c, vec3(.72, .9, 1.), clamp(gelo * smoothstep(.10, .5, r), 0., .65));
         c += (fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(.06711056, .00583715)))) - .5) / 255.; gl_FragColor = vec4(c, 1.);
         #include <colorspace_fragment>
       }`, { toneMapped: false });

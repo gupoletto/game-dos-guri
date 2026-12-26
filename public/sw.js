@@ -1,6 +1,6 @@
 // Guarda o jogo no aparelho para abrir rapido e sem internet. Arquivo com a versao no endereco vem do que ja esta guardado; a pagina vem sempre da internet, se houver.
 const FIXO = 'guri-fixo', PAGINA = 'guri-pagina', ESPERA = 4000;
-const fixo = (u) => u.origin === location.origin && (u.pathname.startsWith('/assets/') || (/^\/(modelos|texturas)\//.test(u.pathname) && u.searchParams.has('v')));
+const fixo = (u) => u.origin === location.origin && (u.pathname.startsWith('/assets/') || (/^\/modelos\//.test(u.pathname) && u.searchParams.has('v')));
 const solta = (u) => u.origin === location.origin && (/^\/vozes\/\w+\.json$/.test(u.pathname) || /^\/(icone|app-)[\w-]*\.(svg|png)$/.test(u.pathname) || u.pathname === '/app.webmanifest');
 
 self.addEventListener('install', () => self.skipWaiting());

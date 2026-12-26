@@ -7,12 +7,12 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kit import Kit
 
 k = Kit({
-    "tronco": "#6e4a30", "folha": "#4f8a3d", "folha2": "#78a845", "neve": "#f2f7fb", "pedra": "#8a8d92", "pedra2": "#6b6e75",
+    "tronco": "#6e4a30", "folha": "#63a844", "folha2": "#8fc64c", "neve": "#f2f7fb", "pedra": "#a09f9d", "pedra2": "#7d7c7e",
     "gelo": "#a8dcf2", "parede": "#e6d9bd", "telhado": "#a4483a", "madeira": "#8a5c38", "madeira2": "#5b3b25", "vidro": "#ffd98a",
     "metal": "#9aa3ae", "ouro": "#e3b341", "tecido": "#a83a44", "tecido2": "#efe3c8", "terra": "#6b4c33", "vermelho": "#cf3b3b",
     "azul": "#4d7fd6", "roxo": "#8f56c9", "amarelo": "#f2cb4a", "preto": "#26242b", "brilho": "#ffb347", "fogo": "#ff7a24",
     "pelo": "#f4efe4", "pelo2": "#d9c7a8", "escuro": "#1c1a22", "osso": "#efe6cf", "boca": "#8f2f35", "escama": "#3b2230", "escama2": "#7a2c22",
-}, 1.4)
+}, 0.8)
 C, S, PI, R = math.cos, math.sin, math.pi, math.radians
 
 

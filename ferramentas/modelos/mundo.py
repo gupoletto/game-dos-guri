@@ -7,25 +7,24 @@ sys.path.insert(0, str(Path(__file__).parent))
 from kit import Kit
 
 k = Kit({
-    "tronco": "#6e4a30", "tronco2": "#d9d2c3", "folha": "#4f8a3d", "folha2": "#78a845", "pinho": "#2f6644",
-    "neve": "#f2f7fb", "pedra": "#8a8d92", "pedra2": "#6b6e75", "gelo": "#a8dcf2", "parede": "#e6d9bd",
+    "tronco": "#6e4a30", "tronco2": "#d9d2c3", "folha": "#63a844", "folha2": "#8fc64c", "pinho": "#35854f", "pinho2": "#469a55",
+    "neve": "#f2f7fb", "pedra": "#a09f9d", "pedra2": "#7d7c7e", "gelo": "#a8dcf2", "parede": "#e6d9bd",
     "telhado": "#a4483a", "madeira": "#8a5c38", "madeira2": "#5b3b25", "vidro": "#ffd98a", "metal": "#9aa3ae",
     "ouro": "#e3b341", "tecido": "#a83a44", "tecido2": "#efe3c8", "terra": "#6b4c33", "vermelho": "#cf3b3b",
     "azul": "#4d7fd6", "roxo": "#8f56c9", "amarelo": "#f2cb4a", "rosa": "#e88bb0", "preto": "#26242b",
     "brilho": "#86efff", "fogo": "#ff9a3c", "verde": "#69d17c", "palha": "#d8b45c",
-}, 1.4)
+}, 0.8)
 R, S_, C_, PI2 = math.radians, math.sin, math.cos, math.pi * 2
 
 # ---------------------------------------------------------------- natureza
 def pinheiro(nome, neve):
     with k.peca(nome) as p:
-        p.angulo = 3
-        p.cone("tronco", (0, 0, 0.7), 0.2, 0.13, 1.5, seg=7)
-        for i in range(4):
-            r, z = 1.45 - i * 0.32, 1.5 + i * 0.95
-            p.cone("pinho", (0, 0, z), r, r * 0.18, 1.35, rot=(0, 0, i * 23), seg=9, ruido=0.05)
+        p.cone("tronco", (0, 0, 1.0), 0.21, 0.11, 2.2, seg=6)
+        for i in range(5):
+            r, z = 1.5 - i * 0.27, 1.35 + i * 0.86
+            p.saia("pinho" if i % 2 else "pinho2", (p.rng.uniform(-.05, .05), p.rng.uniform(-.05, .05), z), r, 1.25 - i * 0.06, pontas=8 - i // 2, giro=i * 27)
             if neve:
-                p.cone("neve", (0, 0, z + 0.33), r * 0.84, r * 0.2, 0.86, rot=(0, 0, i * 23), seg=9, ruido=0.03)
+                p.saia("neve", (0, 0, z + 0.2), r * 0.72, 1.12 - i * 0.06, pontas=8 - i // 2, giro=i * 27, cai=0.1)
 pinheiro("arvore_pinheiro", False)
 pinheiro("arvore_pinheiro_neve", True)
 with k.peca("arvore_carvalho") as p:
@@ -89,11 +88,17 @@ with k.peca("capim") as p:
         h, l = 0.30 + 0.05 * (i % 4), 0.018 + 0.004 * (i % 3)
         p.placa("folha2", [(-l, 0), (l, 0), (l * 0.8 + 0.012, h * 0.6), (0.035, h)], 0.003, pos=(r * math.cos(t), r * math.sin(t), 0), rot=(10 + 4 * (i % 3), 0, i * 137))
 with k.peca("flor") as p:
-    p.capsula("folha", (0, 0, 0), (0, 0, 0.26), 0.012, seg=4)
+    p.capsula("folha", (0, 0, 0), (0, 0, 0.24), 0.014, seg=4)
+    p.placa("folha", [(0, 0), (.05, .07), (0, .16), (-.05, .07)], 0.008, pos=(0.03, 0, 0.02), rot=(0, 34, 20))
     for i in range(5):
         t = 2 * math.pi * i / 5
-        p.esfera("rosa", (0.055 * math.cos(t), 0.055 * math.sin(t), 0.28), (0.04, 0.04, 0.018), seg=6)
-    p.esfera("amarelo", (0, 0, 0.29), 0.028, seg=6)
+        p.pedra("rosa", (0.06 * math.cos(t), 0.06 * math.sin(t), 0.26), (0.05, 0.05, 0.022), div=1, ruido=0)
+    p.pedra("amarelo", (0, 0, 0.275), 0.034, div=1, ruido=0)
+with k.peca("flor_cogu") as p:  # cogumelinhos de chapeu pontudo
+    for x, y, h, r in ((0, 0, .17, .085), (.11, .05, .11, .06), (-.07, .09, .09, .05)):
+        p.cone("tecido2", (x, y, h / 2), r * .42, r * .34, h, seg=5)
+        p.cone("rosa", (x, y, h + r * .55), r, r * .55, r * 1.1, seg=6)
+        p.cone("rosa", (x, y, h + r * 1.6), r * .55, 0, r * 1.0, seg=6)
 
 # ---------------------------------------------------------------- recursos para colher: cada um com desenho proprio
 def pol(a, r, z=0.0):

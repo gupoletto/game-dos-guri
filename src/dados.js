@@ -276,9 +276,20 @@ export const MOVEIS = {
 };
 
 // ------------------------------------------------------------------ aparencia
+/** Racas dos herois. corpo: altura, largura e cabeca em relacao ao humano. bonus: os mesmos nomes de TALENTOS e AFIXOS. A forma das orelhas, nariz e presas vem da peca raca_<id>. */
+export const RACAS = {
+  humano: { nome: 'Humano', desc: 'Aprende rápido e se vira em tudo.', vantagem: '+8% de experiência e +6% de ouro', bonus: { xp: 8, ouro: 6 }, corpo: [1, 1, 1], pele: ['#fbe0cc', '#f3c9a8', '#e0a884', '#c98a60', '#a86b45', '#84502f', '#5f3822', '#43271a'] },
+  anao: { nome: 'Anão', desc: 'Baixo, largo e duro de derrubar.', vantagem: '+10% de defesa e +5% de vida, mas anda 3% mais devagar', bonus: { defesa: 10, vida: 5, velocidade: -3 }, corpo: [0.77, 1.36, 1.2], pele: ['#f6d0b4', '#eab38f', '#d99a74', '#c07a52', '#9c5f3e', '#7a4830', '#8d8a8c', '#5a3626'] },
+  elfo: { nome: 'Elfo', desc: 'Leve, certeiro e cheio de magia.', vantagem: '+3% de crítico, +4% de velocidade e +8% de mana, mas 4% menos vida', bonus: { critico: 3, velocidade: 4, mana: 8, vida: -4 }, corpo: [1.1, 0.88, 0.94], pele: ['#fdeadb', '#f5d3b8', '#e6b492', '#c48c66', '#8a5a3c', '#d9dcef', '#9aa4c8', '#5f6a94'] },
+  orc: { nome: 'Orc', desc: 'Força bruta e cara de bravo.', vantagem: '+5% de dano e +5% de vida, mas 8% menos mana', bonus: { dano: 5, vida: 5, mana: -8 }, corpo: [1.08, 1.24, 0.98], pele: ['#a9c46c', '#86ab58', '#6b934c', '#4f7a45', '#3d6248', '#8f9a86', '#7d8f9c', '#a8664a'] },
+};
+export const racaDe = (ap) => (Object.hasOwn(RACAS, ap?.raca) ? ap.raca : 'humano');
+/** Altura final do boneco (1 = humano sem mexer na regua). */
+export const porte = (ap) => (ap?.altura || 1) * RACAS[racaDe(ap)].corpo[0];
+
 export const APARENCIA = {
   cabelo: { nenhum: 'Careca', curto: 'Curto', social: 'Social', raspado: 'Raspado', medio: 'Médio', longo: 'Longo', cacheado: 'Cacheado', black: 'Black power', moicano: 'Moicano', coque: 'Coque', rabo: 'Rabo de cavalo', trancas: 'Tranças', espetado: 'Espetado', calvo: 'Calvo', maquina: 'Na máquina', topete: 'Topete para trás', franja: 'Franja de lado', ondulado: 'Ondulado', repartido: 'Repartido', moletinha: 'Mullet' },
-  barba: { nenhum: 'Sem barba', rala: 'Rala', cheia: 'Cheia', longa: 'Longa', bigode: 'Bigode', cavanhaque: 'Cavanhaque', bigode_cheio: 'Bigode cheio', bigode_caido: 'Bigodão', por_fazer: 'Por fazer' },
+  barba: { nenhum: 'Sem barba', rala: 'Rala', cheia: 'Cheia', longa: 'Longa', trancada: 'Trançada', bigode: 'Bigode', cavanhaque: 'Cavanhaque', bigode_cheio: 'Bigode cheio', bigode_caido: 'Bigodão', por_fazer: 'Por fazer' },
   nariz: { botao: 'Botão', reto: 'Reto', largo: 'Largo', fino: 'Fino', batata: 'Batatinha' },
   estampa: { nenhuma: 'Lisa', gotica: 'Gótica', desenho: 'Desenho', festa: 'Festa', raio: 'Raio', coracao: 'Coração', caveira: 'Caveira', listras: 'Listras' },
   extras: { oculos_testa: 'Óculos na testa', argolas: 'Argolas', brinco: 'Brinco', corrente: 'Corrente', tatuagem: 'Tatuagem', pinta: 'Pinta', sardas: 'Sardas' },

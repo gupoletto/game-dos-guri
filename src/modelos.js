@@ -3,12 +3,12 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { carregarTexturas, dadosDoMaterial, matCenario, matLuz, matLuzCenario } from './materiais.js';
+import { dadosDoMaterial, matCenario, matLuz, matLuzCenario } from './materiais.js';
 import { arquivo } from './arquivos.js';
 import { insistir } from './baixar.js';
 import { imagemDe } from './desenhos.js';
 
-export { matCapim, matCenario, matChao, matFolhas, matFosco, matLuz, matLuzCenario, matVento, recorte, tempo } from './materiais.js';
+export { matCapim, matCenario, matChao, matFosco, matLuz, matLuzCenario, matVento, recorte, tempo } from './materiais.js';
 
 /** Figura de um material (o mesmo desenho dos paineis) virada sempre para a camera. */
 const placas = {};
@@ -26,11 +26,11 @@ function abrir(o) {
   for (const [k, n] of [['position', 3], ['normal', 3], ['color', 3]]) if (g.attributes[k]) g.setAttribute(k, solto(g.attributes[k], n));
   o.updateWorldMatrix(true, false); g.applyMatrix4(o.matrixWorld); return g;
 }
-export async function carregarModelos(aoAvancar, ladoTextura = 512) {
+export async function carregarModelos(aoAvancar) {
   const arquivos = ['personagens', 'criaturas', 'mundo', 'natureza', 'historia'];
   let prontos = 0;
-  const passo = () => aoAvancar?.(++prontos / (arquivos.length + 1));
-  await Promise.all([carregarTexturas(ladoTextura).then(passo), ...arquivos.map(async (a) => {
+  const passo = () => aoAvancar?.(++prontos / arquivos.length);
+  await Promise.all(arquivos.map(async (a) => {
     const { scene } = await insistir(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(arquivo(`modelos/${a}.glb`)));
     for (const filho of scene.children) {
       const partes = [];
@@ -38,10 +38,10 @@ export async function carregarModelos(aoAvancar, ladoTextura = 512) {
       pecas.set(filho.name, partes);
     }
     passo();
-  })]);
+  }));
 }
 
-/** Materiais de copa: ganham folhas soltas por cima (folhagem.js) e clareiam no alto. */
+/** Materiais de copa: clareiam no alto. */
 export const ehCopa = (m) => /^(folha|florada|pinho)\d?$|^neve$/.test(m), ehGelo = (m) => /^(gelo2?|glaciar2?|lilas|aqua)$/.test(m);
 const PELE = new Set(['pele', 'pele2', 'sombra', 'olho', 'branco', 'boca', 'estampa', 'estampa2']);
 const LUMINOSO = new Set(['brilho', 'fogo', 'vidro']);
@@ -55,7 +55,7 @@ function pintada({ geo, material, cor }, cores) {
   g.setAttribute('normal', geo.attributes.normal);
   g.setIndex(geo.index);
   const n = geo.attributes.position.count, a = new Float32Array(n * 3), mt = new Float32Array(n * 3), pos = geo.attributes.position, sombra = geo.attributes.color;
-  const [camada, , , , aspero, metal] = dadosDoMaterial(material, cores?._texturas), luz = LUMINOSO.has(material);
+  const [camada, aspero, metal] = dadosDoMaterial(material, cores?._texturas), luz = LUMINOSO.has(material);
   geo.boundingBox || geo.computeBoundingBox();
   const { min, max } = geo.boundingBox, folha = ehCopa(material), gelo = ehGelo(material);
   for (let i = 0; i < n; i++) {

@@ -2,7 +2,7 @@
 # requires-python = ">=3.12"
 # dependencies = ["numpy", "pillow", "scipy"]
 # ///
-"""Monta as texturas do jogo.
+"""Monta as texturas do visual antigo (o jogo de hoje usa so cor chapada). Guardado como segunda opcao.
 
 Fontes: arte/texturas/polyhaven/*.jpg (Poly Haven, licenca CC0; `_h` e a altura), arte/texturas/*.png e
 padroes feitos por conta. Saida (em public/texturas), grades de 4 colunas com quadros que se repetem sem emenda:

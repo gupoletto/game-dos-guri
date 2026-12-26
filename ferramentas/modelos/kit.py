@@ -1,8 +1,10 @@
-"""Formas basicas para montar modelos por codigo no Blender.
+"""Formas basicas para montar modelos por codigo no Blender, em estilo low poly: poucas faces, quinas retas e cor chapada.
+A luz por face e feita no jogo (src/materiais.js), entao aqui as normais saem lisas: menos pontos, arquivo menor.
 
 Cada `peca` vira um objeto com nome proprio no GLB, com a origem na articulacao.
 No Blender a frente e -Y e o alto e +Z; no jogo a frente vira +Z e o alto +Y.
 """
+import colorsys
 import math
 import random
 
@@ -15,18 +17,28 @@ from mathutils.bvhtree import BVHTree
 # Pedaços que aparecem aos milhares no mapa ficam com menos lados.
 LEVES = ("arvore", "pinheiro", "grama", "flor", "capim", "arbusto", "mato", "folhagem", "tufo", "galho", "toco", "junco", "samambaia", "tronco_caido", "cogumelao", "nenufar", "girassol", "canteiro", "vaso",
          "bambu", "palmeira", "coqueiro", "buriti", "bananeira", "raiz", "penitentes", "planta")
+REDONDO = {"pele", "pele2", "sombra", "olho", "branco", "boca", "boca2", "lingua", "lente", "gosma"}  # rosto e pele continuam macios
 FACETADO = {"gelo", "gelo2", "brilho", "vidro", "glaciar", "glaciar2", "lilas", "aqua"}  # cristal bonito tem quina
+
+
+def viva(rgb, nome):
+    """Paleta alegre: mais cor e um pouco mais clara. Pele, preto e branco ficam como estao."""
+    h, l, s = colorsys.rgb_to_hls(*rgb)
+    if nome in REDONDO or nome in ("preto", "neve") or s < 0.06:
+        return rgb
+    return colorsys.hls_to_rgb(h, min(0.92, l + (0.62 - l) * 0.16), min(0.95, s * 1.22 + 0.03))
 
 
 class Kit:
     def __init__(self, cores, detalhe=1.0):
         self.detalhe = detalhe
+        self.ajuste = None  # funcao nome -> (x, y, z): engrossa um grupo de pecas de uma vez
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.indice = {}
         for i, (nome, cor) in enumerate(cores.items()):
             m = bpy.data.materials.new(nome)
             m.use_nodes = True
-            rgb = [int(cor[j:j + 2], 16) / 255 for j in (1, 3, 5)]
+            rgb = viva([int(cor[j:j + 2], 16) / 255 for j in (1, 3, 5)], nome)
             linear = [c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4 for c in rgb]
             b = m.node_tree.nodes["Principled BSDF"]
             b.inputs["Base Color"].default_value = (*linear, 1)
@@ -59,9 +71,10 @@ class Peca:
         self.leve = nome.startswith(LEVES)
 
     def lados(self, seg, mat):
-        """Mais lados deixam a curva lisa; formas de 3 e 4 lados sao assim de proposito."""
-        d = 1 + (self.kit.detalhe - 1) * (0.3 if mat == "cabelo" else 1)  # cabelo ja tem dezenas de mechas
-        return seg if seg <= 4 or self.leve or mat in FACETADO else round(seg * d)
+        """Formas de 3 e 4 lados sao assim de proposito; pele e olho tem o dobro para ficarem redondos."""
+        if mat in REDONDO:
+            return max(8, round(seg * 1.5))
+        return seg if seg <= 4 or self.leve or mat in FACETADO else max(5, round(seg * self.kit.detalhe))
 
     def __enter__(self):
         return self
@@ -69,12 +82,14 @@ class Peca:
     def __exit__(self, tipo, *_):
         if tipo:
             return
+        esc = self.kit.ajuste and self.kit.ajuste(self.nome)
+        if esc:
+            self.bm.transform(Matrix.Diagonal((*esc, 1)))
         bmesh.ops.recalc_face_normals(self.bm, faces=self.bm.faces)
         self.bm.to_mesh(self.me)
         for nome in self.kit.indice:
             self.me.materials.append(bpy.data.materials[nome])
         self.me.polygons.foreach_set("use_smooth", [True] * len(self.me.polygons))
-        self.me.set_sharp_from_angle(angle=self.angulo)
         bpy.context.collection.objects.link(bpy.data.objects.new(self.nome, self.me))
 
     def _junta(self, bm, mat, pos=(0, 0, 0), rot=(0, 0, 0), esp=False, ruido=0.0):
@@ -96,8 +111,11 @@ class Peca:
 
     def esfera(self, mat, pos, raio, rot=(0, 0, 0), seg=12, corte=None, espessura=0.0, **k):
         bm = bmesh.new()
-        seg = self.lados(seg, mat)
-        bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(5, seg * 2 // 3), radius=1)
+        if corte or mat in REDONDO:
+            seg = self.lados(seg, mat)
+            bmesh.ops.create_uvsphere(bm, u_segments=seg, v_segments=max(5, seg * 2 // 3), radius=1)
+        else:
+            bmesh.ops.create_icosphere(bm, subdivisions=1 if seg <= 7 else 2, radius=1)
         r = (raio,) * 3 if isinstance(raio, (int, float)) else raio
         bm.transform(Matrix.Diagonal((*r, 1)))
         if corte:
@@ -197,9 +215,7 @@ class Peca:
                 v.co.y *= topo[1]
         bm.transform(Matrix.Diagonal((*tam, 1)))
         if bisel:
-            redondo = 1 if self.leve or mat in FACETADO else 3
-            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bisel * (1.35 if redondo > 1 else 1), min(tam) * 0.45),
-                            segments=redondo, profile=0.5, affect="EDGES")
+            bmesh.ops.bevel(bm, geom=bm.edges[:], offset=min(bisel, min(tam) * 0.45), segments=1, profile=0.5, affect="EDGES")
         self._junta(bm, mat, pos, rot, **k)
 
     def cone(self, mat, pos, r1, r2, alt, rot=(0, 0, 0), seg=10, esc=(1, 1), **k):
@@ -207,13 +223,21 @@ class Peca:
         bm = bmesh.new()
         seg = self.lados(seg, mat)
         bmesh.ops.create_cone(bm, cap_ends=True, segments=seg, radius1=r1, radius2=max(r2, 0.0), depth=alt)
-        if not self.leve and mat not in FACETADO and seg > 4:  # amacia a beira das tampas
-            for r, z in ((r1, -alt / 2), (r2, alt / 2)):
-                beira = [e for e in bm.edges if all(abs(v.co.z - z) < 1e-5 for v in e.verts)]
-                if r > 0.012 and beira:
-                    bmesh.ops.bevel(bm, geom=beira, offset=min(0.03, r * 0.28, alt * 0.22), segments=2, profile=0.5, affect="EDGES")
         bm.transform(Matrix.Diagonal((*esc, 1, 1)))
         self._junta(bm, mat, pos, rot, **k)
+
+    def saia(self, mat, pos, raio, alt, pontas=8, cai=0.22, recuo=0.62, giro=0.0, **k):
+        """Andar de pinheiro: folhagem em pontas que caem, como um guarda-chuva recortado."""
+        bm = bmesh.new()
+        topo, miolo = bm.verts.new((0, 0, alt)), bm.verts.new((0, 0, alt * 0.10))
+        anel = []
+        for i in range(pontas * 2):
+            a, fora = math.pi * i / pontas, i % 2 == 0
+            r = raio * (1 if fora else recuo) * self.rng.uniform(0.9, 1.08)
+            anel.append(bm.verts.new((r * math.cos(a), r * math.sin(a), (-cai * raio if fora else 0.03 * raio) * self.rng.uniform(0.7, 1.2))))
+        for x, y in zip(anel, anel[1:] + anel[:1]):
+            bm.faces.new((x, y, topo)); bm.faces.new((y, x, miolo))
+        self._junta(bm, mat, pos, (0, 0, giro), **k)
 
     def torno(self, mat, perfil, seg=14, esc=(1, 1), pos=(0, 0, 0), rot=(0, 0, 0), arco=None, **k):
         """Gira um perfil [(raio, z), ...] em volta de Z. `arco` abre uma fresta, em graus."""
@@ -246,7 +270,7 @@ class Peca:
         d = b - a
         bm = bmesh.new()
         seg = self.lados(seg, mat)
-        passos = 3 if self.leve or self.kit.detalhe < 1.4 else 4
+        passos = 4 if mat in REDONDO else 2
         perfil = [(r1 * math.cos(t), r1 * math.sin(t)) for t in
                   (-math.pi / 2 * (1 - i / passos) for i in range(passos + 1))]
         perfil += [(r2 * math.cos(t), d.length + r2 * math.sin(t)) for t in

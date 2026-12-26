@@ -1,9 +1,10 @@
 """Pecas de personagem: corpo, rosto, cabelos, barbas, roupas, acessorios e armas.
 
 As articulacoes (metros, a partir do chao) precisam bater com src/personagem.js:
-quadril 0.55 | pescoco 1.00 | ombro 0.92 em x=0.23 | cotovelo -0.19 | coxa x=0.11 | joelho -0.26
+quadril 0.55 | pescoco 1.00 | ombro 0.92 em x=0.285 | cotovelo -0.19 | coxa x=0.135 | joelho -0.26
 """
 import math
+import re
 import sys
 from pathlib import Path
 
@@ -12,12 +13,18 @@ from kit import Kit
 
 CORES = {
     "pele": "#e0a884", "pele2": "#c98d6c", "cabelo": "#4a2f1e", "roupa1": "#3f7f4f", "roupa2": "#8a5a34",
-    "roupa3": "#d8c49a", "metal": "#aab2bd", "metal2": "#6d7683", "ouro": "#e0b040", "couro": "#6b4428",
+    "roupa3": "#d8c49a", "metal": "#b9c0cb", "metal2": "#7d8694", "malha": "#a9afb9", "ouro": "#e0b040", "couro": "#6b4428",
     "madeira": "#7d5433", "preto": "#1d1a1f", "branco": "#f4f1ea", "olho": "#3b2a20", "boca": "#a04a44", "boca2": "#571f26", "lingua": "#dd7c80",
     "brilho": "#7fe0ff", "osso": "#e8e0c8",
     "sombra": "#b07f62", "estampa": "#1d1a1f", "estampa2": "#c8452f", "lente": "#dfeef5", "tinta": "#4a5560",
 }
-k = Kit(CORES, 1.6)
+k = Kit(CORES, 0.9)
+
+# Corpo atarracado: o comprimento dos ossos nao muda (as animacoes dependem dele), so a grossura.
+GROSSURA = ((re.compile(r"_tronco$|^tronco_|^estampa_|^costas_|^extra_corrente"), (1.24, 1.20, 1)),
+            (re.compile(r"_(braco|antebraco)$|^extra_tatuagem"), (1.30, 1.30, 1)),
+            (re.compile(r"_coxa$"), (1.26, 1.26, 1)), (re.compile(r"_canela$|^pes_"), (1.36, 1.30, 1)))
+k.ajuste = lambda nome: next((e for r, e in GROSSURA if r.search(nome)), None)
 
 HC, HR = (0, 0, 0.27), (0.29, 0.27, 0.28)  # centro e raios da cabeca
 
@@ -51,8 +58,8 @@ with k.peca("base_braco") as p:
     p.capsula("pele", (0, 0, 0), (0, 0, -0.18), 0.066, 0.056)
 with k.peca("base_antebraco") as p:
     p.capsula("pele", (0, 0, 0), (0, 0, -0.15), 0.056, 0.05)
-    p.esfera("pele", (0, 0, -0.2), (0.062, 0.066, 0.07), seg=10)
-    p.capsula("pele", (0, -0.045, -0.17), (0, -0.07, -0.21), 0.022, 0.02, seg=6)
+    p.esfera("pele", (0, 0, -0.2), (0.066, 0.070, 0.076), seg=10)
+    p.capsula("pele", (0, -0.045, -0.17), (0, -0.074, -0.215), 0.024, 0.022, seg=6)
 with k.peca("base_coxa") as p:
     p.capsula("pele", (0, 0, 0), (0, 0, -0.25), 0.085, 0.068)
 with k.peca("base_canela") as p:
@@ -251,13 +258,15 @@ with k.peca("rosto_pintura") as p:
         p.capsula("roupa1", rosto(0.12, 0.19 - dz, 0.0), rosto(0.2, 0.2 - dz, 0.0), 0.011, seg=5, esp=True)
 
 # ---------------------------------------------------------------- cabeca (equipamento)
-with k.peca("cabeca_elmo") as p:
-    p.esfera("metal", (0, 0.005, 0.285), (0.335, 0.32, 0.33), seg=20, espessura=0.02,
-             corte=lambda c: (c.y < -0.02 and c.z < 0.36) or c.z < 0.1)
-    p.torno("metal2", [(0.342, -0.02), (0.348, 0.0), (0.342, 0.02)], esc=(1, 0.95), pos=(0, 0, 0.38), seg=20)
-    p.caixa("metal2", (0, -0.31, 0.3), (0.035, 0.03, 0.17))
-    p.capsula("roupa1", (0, -0.12, 0.62), (0, 0.24, 0.56), 0.045, 0.06)
-    p.capsula("roupa1", (0, 0.24, 0.56), (0, 0.38, 0.3), 0.06, 0.02)
+with k.peca("cabeca_elmo") as p:  # capacete de malha com crista de plumas
+    p.esfera("malha", (0, 0.005, 0.285), (0.345, 0.33, 0.33), seg=16, espessura=0.03,
+             corte=lambda c: (c.y < -0.02 and c.z < 0.35) or c.z < 0.02)
+    p.torno("metal", [(0.345, -0.035), (0.372, 0.0), (0.345, 0.035)], esc=(1, 0.95), pos=(0, 0, 0.37), seg=14)
+    p.caixa("metal", (0, -0.33, 0.28), (0.05, 0.035, 0.2), bisel=0.012)
+    for i in range(7):  # crista: blocos encaixados, da testa ate a nuca
+        g = 40 + i * 22
+        a, d = math.radians(g), 0.375 if i in (1, 2, 3) else 0.355
+        p.caixa("roupa2", (0, -d * math.cos(a), 0.285 + d * math.sin(a)), (0.09, 0.175, 0.16 - i * 0.008), rot=(90 - g, 0, 0), bisel=0.03)
 with k.peca("cabeca_chapeu_mago") as p:
     p.torno("roupa1", [(0.5, 0.4), (0.49, 0.42), (0.31, 0.45), (0.27, 0.56), (0.18, 0.75)], seg=18)
     p.capsula("roupa1", (0, 0, 0.74), (0.04, 0.12, 0.95), 0.18, 0.09)
@@ -343,22 +352,30 @@ with k.peca("peito_couro_tronco") as p:
     p.caixa("metal", (0, -0.182, 0.026), (0.06, 0.02, 0.05), bisel=0.008)
 manga("peito_couro_braco", "roupa1", r=0.082)
 with k.peca("peito_couro_antebraco") as p:
-    p.cone("couro", (0, 0, -0.085), 0.066, 0.076, 0.12)
+    p.cone("couro", (0, 0, -0.085), 0.066, 0.084, 0.12)
+    p.torno("roupa2", [(0.076, -0.045), (0.088, -0.03), (0.076, -0.015)], seg=10)
+    p.pedra("couro", (0, 0, -0.2), (0.074, 0.078, 0.082), div=1, ruido=0)
+    p.capsula("couro", (0, -0.05, -0.165), (0, -0.08, -0.215), 0.028, 0.025, seg=6)
 
-with k.peca("peito_armadura_tronco") as p:
-    p.torno("metal", [(0.185, -0.02), (0.18, 0.1), (0.215, 0.27), (0.2, 0.37), (0.11, 0.43)], esc=(1.12, 0.92))
-    p.torno("metal2", [(0.24, -0.15), (0.205, -0.02), (0.195, 0.02)], esc=E)
-    p.torno("couro", [(0.195, -0.01), (0.202, 0.015), (0.192, 0.045)], esc=E)
-    p.capsula("ouro", (0, -0.196, 0.36), (0, -0.172, 0.08), 0.014, seg=6)
-    p.placa("roupa1", [(-0.09, -0.02), (0.09, -0.02), (0.075, -0.24), (0, -0.29), (-0.075, -0.24)], 0.02, pos=(0, -0.2, 0))
-    p.torno("metal2", [(0.105, 0.4), (0.13, 0.43), (0.11, 0.47)], esc=(1, 0.95))
+with k.peca("peito_armadura_tronco") as p:  # cota de malha, saiote de pano, cinto largo e ombreira dourada
+    p.torno("malha", [(0.19, -0.02), (0.186, 0.12), (0.212, 0.27), (0.196, 0.37), (0.11, 0.43)], esc=(1.12, 0.92), seg=14)
+    p.torno("roupa1", [(0.285, -0.2), (0.25, -0.1), (0.2, 0.0)], esc=E, seg=14)
+    p.torno("ouro", [(0.284, -0.205), (0.296, -0.19), (0.281, -0.17)], esc=E, seg=14)
+    p.torno("couro", [(0.196, -0.03), (0.212, 0.0), (0.212, 0.04), (0.192, 0.065)], esc=(1.12, 0.94), seg=14)
+    p.caixa("ouro", (0, -0.198, 0.018), (0.085, 0.03, 0.075), bisel=0.012)
+    p.torno("ouro", [(0.262, 0.255), (0.258, 0.30), (0.21, 0.385), (0.125, 0.435)], esc=(1.16, 0.94), seg=12)
+    p.torno("roupa3", [(0.264, 0.235), (0.278, 0.255), (0.262, 0.282)], esc=(1.16, 0.94), seg=12)
+    p.torno("malha", [(0.118, 0.4), (0.15, 0.43), (0.128, 0.485)], esc=(1.05, 1))
 with k.peca("peito_armadura_braco") as p:
-    p.esfera("metal", (0.015, 0, 0.02), (0.125, 0.125, 0.105), seg=14, corte=lambda c: c.z < -0.02, espessura=0.02)
-    p.torno("ouro", [(0.12, -0.03), (0.13, -0.015), (0.12, 0.0)], pos=(0.015, 0, 0))
-    p.capsula("metal2", (0, 0, 0), (0, 0, -0.17), 0.078, 0.07)
-with k.peca("peito_armadura_antebraco") as p:
-    p.cone("metal", (0, 0, -0.08), 0.068, 0.084, 0.15)
-    p.esfera("metal2", (0, 0, 0), 0.078, seg=10)
+    p.capsula("roupa1", (0, 0, 0), (0, 0, -0.17), 0.09, 0.078)
+    p.esfera("ouro", (0.012, 0, 0.012), (0.122, 0.122, 0.098), seg=10, corte=lambda c: c.z < -0.02, espessura=0.02)
+    p.torno("roupa3", [(0.116, -0.034), (0.128, -0.016), (0.116, 0.002)], pos=(0.012, 0, 0), seg=10)
+with k.peca("peito_armadura_antebraco") as p:  # luvao
+    p.capsula("roupa1", (0, 0, 0), (0, 0, -0.06), 0.078, 0.072)
+    p.cone("roupa2", (0, 0, -0.105), 0.07, 0.092, 0.095)
+    p.torno("ouro", [(0.088, -0.072), (0.1, -0.058), (0.088, -0.044)], seg=10)
+    p.pedra("roupa2", (0, 0, -0.2), (0.077, 0.081, 0.084), div=1, ruido=0)
+    p.capsula("roupa2", (0, -0.05, -0.165), (0, -0.082, -0.215), 0.03, 0.026, seg=6)
 
 with k.peca("peito_manto_tronco") as p:
     p.torno("roupa1", [(0.31, -0.42), (0.3, -0.4), (0.215, -0.02)] + TORSO[2:], esc=E, seg=18)
@@ -419,10 +436,10 @@ with k.peca("pernas_bermuda_coxa") as p:
     p.cone("roupa2", (0, 0, -0.245), 0.108, 0.1, 0.08)
 
 with k.peca("pes_botas") as p:
-    p.cone("couro", (0, 0, -0.17), 0.07, 0.085, 0.15)
-    p.torno("roupa2", [(0.086, -0.115), (0.096, -0.1), (0.086, -0.08)])
-    p.esfera("couro", (0, -0.05, -0.235), (0.078, 0.13, 0.062), seg=12)
-    p.caixa("preto", (0, -0.045, -0.277), (0.14, 0.24, 0.025), bisel=0.01)
+    p.cone("couro", (0, 0, -0.17), 0.074, 0.084, 0.15)
+    p.torno("roupa2", [(0.08, -0.125), (0.1, -0.11), (0.1, -0.075), (0.08, -0.06)], seg=10)
+    p.caixa("couro", (0, -0.045, -0.232), (0.15, 0.25, 0.105), bisel=0.042)
+    p.caixa("preto", (0, -0.045, -0.279), (0.158, 0.262, 0.026), bisel=0.008)
 with k.peca("pes_metal") as p:
     p.cone("metal", (0, 0, -0.15), 0.074, 0.092, 0.19)
     p.torno("ouro", [(0.092, -0.07), (0.102, -0.055), (0.092, -0.035)])
@@ -523,10 +540,13 @@ with k.peca("arma_arco") as p:
 with k.peca("arma_foice") as p:
     p.capsula("madeira", (0, 0, -0.5), (0, 0, 0.62), 0.024, seg=8)
     p.placa("metal", [(-0.02, 0.6), (-0.02, 0.7), (0.24, 0.68), (0.42, 0.58), (0.52, 0.4), (0.38, 0.5), (0.2, 0.58)], 0.024)
-with k.peca("mao2_escudo") as p:
-    p.esfera("roupa1", (0, 0, 0), (0.24, 0.07, 0.24), seg=18, corte=lambda c: c.y > 0, espessura=0.02)
-    p.torno("metal", [(0.235, -0.02), (0.255, 0.0), (0.235, 0.02)], seg=20, rot=(90, 0, 0))
-    p.esfera("ouro", (0, -0.075, 0), (0.06, 0.035, 0.06), seg=10)
+with k.peca("mao2_escudo") as p:  # redondo, de tabua, com aro de ferro
+    p.cone("madeira", (0, -0.02, 0), 0.27, 0.245, 0.045, rot=(90, 0, 0), seg=14)
+    for i in range(5):
+        x = -0.17 + i * 0.085
+        p.caixa("roupa1" if i % 2 else "madeira", (x, -0.045, 0), (0.078, 0.022, 2 * math.sqrt(0.235 ** 2 - x * x)), bisel=0.008)
+    p.torno("metal2", [(0.245, -0.035), (0.29, -0.02), (0.29, 0.02), (0.245, 0.035)], seg=14, rot=(90, 0, 0), pos=(0, -0.02, 0))
+    p.pedra("ouro", (0, -0.06, 0), (0.075, 0.05, 0.075), div=1, ruido=0)
 with k.peca("mao2_escudo_torre") as p:
     p.placa("metal", [(-0.21, 0.32), (0.21, 0.32), (0.22, -0.12), (0, -0.42), (-0.22, -0.12)], 0.05)
     p.placa("roupa1", [(-0.17, 0.28), (0.17, 0.28), (0.175, -0.1), (0, -0.35), (-0.175, -0.1)], 0.07)
@@ -536,6 +556,31 @@ with k.peca("mao2_livro") as p:
     p.caixa("roupa1", (0, 0, 0), (0.22, 0.07, 0.28), bisel=0.015)
     p.caixa("branco", (0.012, 0, 0), (0.21, 0.05, 0.26), bisel=0.004)
     p.pedra("brilho", (0, -0.04, 0), (0.04, 0.02, 0.04), div=1, ruido=0.02)
+
+# ---------------------------------------------------------------- racas dos herois (o porte de cada uma esta em RACAS, src/dados.js)
+with k.peca("raca_elfo") as p:  # orelhas compridas, viradas para tras e para cima
+    p.placa("pele", [(0, -0.055), (0.13, 0.0), (0.27, 0.115), (0.12, 0.085), (0, 0.075)], 0.05, pos=(0.262, 0.01, 0.255), rot=(0, 0, 24), esp=True)
+    p.placa("pele2", [(0.02, -0.022), (0.12, 0.02), (0.2, 0.075), (0.11, 0.058), (0.02, 0.045)], 0.012, pos=(0.272, -0.018, 0.255), rot=(0, 0, 24), esp=True)
+with k.peca("raca_anao") as p:  # narigao, bochechas e orelhas redondas
+    p.esfera("pele2", (0, -0.31, 0.205), (0.062, 0.058, 0.052), seg=10)
+    p.esfera("pele2", (0.036, -0.292, 0.19), (0.034, 0.034, 0.03), seg=8, esp=True)
+    p.esfera("pele2", (*rosto(0.165, 0.19, -0.012)[:2], 0.19), (0.05, 0.022, 0.04), rot=(0, 0, 34), seg=8, esp=True)
+    p.esfera("pele", (0.295, 0.01, 0.25), (0.062, 0.05, 0.085), seg=8, esp=True)
+with k.peca("raca_orc") as p:  # queixada com presas, testa saltada e orelha pontuda curta
+    p.fundidas("pele", [((0, -0.075, 0.075), (0.215, 0.215, 0.105)), ((0, -0.2, 0.085), (0.135, 0.105, 0.07))], seg=18)
+    p.capsula("pele", rosto(0.03, 0.385, 0.004), rosto(0.19, 0.372, -0.004), 0.034, 0.03, seg=8, esp=True)
+    p.cone("osso", (0.082, -0.262, 0.150), 0.026, 0.004, 0.105, rot=(8, 7, 0), seg=6, esp=True)
+    p.placa("pele", [(0, -0.05), (0.09, 0.0), (0.155, 0.07), (0.075, 0.065), (0, 0.06)], 0.05, pos=(0.265, 0.01, 0.25), rot=(0, 0, 18), esp=True)
+    p.placa("pele2", [(0.02, -0.02), (0.08, 0.014), (0.115, 0.045), (0.07, 0.04), (0.02, 0.035)], 0.012, pos=(0.272, -0.018, 0.25), rot=(0, 0, 18), esp=True)
+with k.peca("barba_trancada") as p:  # barba de anao: cheia, com duas trancas presas por argolas
+    queixo(p, 0.03, 0.2)
+    p.esfera("cabelo", (0, -0.2, 0.045), (0.17, 0.09, 0.085), seg=10)
+    p.capsula("cabelo", (0, -0.23, 0.02), (0, -0.25, -0.12), 0.085, 0.03, seg=8)
+    p.capsula("cabelo", (0.012, -0.292, 0.165), (0.11, -0.262, 0.125), 0.03, 0.016, seg=7, esp=True)
+    for i in range(3):
+        p.pedra("cabelo", (0.095 + i * 0.006, -0.235 - i * 0.006, -0.02 - i * 0.055), 0.044 - i * 0.004, div=1, ruido=0.03, esp=True)
+    p.cone("ouro", (0.112, -0.25, -0.17), 0.032, 0.032, 0.03, seg=8, esp=True)
+    p.cone("cabelo", (0.114, -0.252, -0.215), 0.012, 0.03, 0.06, seg=6, esp=True)
 
 # ---------------------------------------------------------------- racas de inimigos humanoides
 with k.peca("cabeca_goblin") as p:

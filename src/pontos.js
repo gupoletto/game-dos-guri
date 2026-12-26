@@ -1,5 +1,5 @@
 // Pontos, divisoes e vantagens do ranking. So contas: nada aqui fala com a internet nem com a tela.
-import { APARENCIA, ARMAS, CLASSES, NIVEL_MAX, PECAS, VOZES } from './dados.js';
+import { APARENCIA, ARMAS, CLASSES, NIVEL_MAX, PECAS, VOZES, racaDe } from './dados.js';
 
 const { floor, max, min, round } = Math, DIA = 864e5, SEMANA = 7 * DIA, INICIO = Date.UTC(2026, 0, 5, 3); // segunda, meia-noite de Brasilia
 /** Numero da semana. Muda toda segunda, a meia-noite de Brasilia. */
@@ -59,7 +59,7 @@ export const limparNome = (t) => String(t ?? '').normalize('NFC').replace(/[^\p{
 export function aparenciaValida(x) {
   const a = x && typeof x === 'object' ? x : {}, um = (k, p) => (Object.hasOwn(APARENCIA[k], a[k]) ? a[k] : p), c = a.cores || {};
   return {
-    voz: Object.hasOwn(VOZES, a.voz) ? a.voz : 'h1', pele: cor(a.pele, '#e0a884'), cabelo: um('cabelo', 'curto'), corCabelo: cor(a.corCabelo, '#3b2417'), olhos: um('olhos', 'redondos'), corOlhos: cor(a.corOlhos, '#3b2a20'), sobrancelha: um('sobrancelha', 'normal'), boca: um('boca', 'sorriso'), nariz: um('nariz', 'botao'), barba: um('barba', 'nenhum'),
+    raca: racaDe(a), voz: Object.hasOwn(VOZES, a.voz) ? a.voz : 'h1', pele: cor(a.pele, '#e0a884'), cabelo: um('cabelo', 'curto'), corCabelo: cor(a.corCabelo, '#3b2417'), olhos: um('olhos', 'redondos'), corOlhos: cor(a.corOlhos, '#3b2a20'), sobrancelha: um('sobrancelha', 'normal'), boca: um('boca', 'sorriso'), nariz: um('nariz', 'botao'), barba: um('barba', 'nenhum'),
     corBarba: cor(a.corBarba, null), corSobrancelha: cor(a.corSobrancelha, null), rosto: um('rosto', 'nenhum'), estampa: um('estampa', 'nenhuma'), extras: (Array.isArray(a.extras) ? a.extras : []).filter((e, i, l) => Object.hasOwn(APARENCIA.extras, e) && l.indexOf(e) === i), corEstampa: [0, 1].map((i) => cor(a.corEstampa?.[i], '#1f2027')),
     altura: faixa(a.altura, 0.86, 1.14), largura: faixa(a.largura, 0.86, 1.2), cabeca: faixa(a.cabeca, 0.88, 1.14), cores: Object.fromEntries(ESPACOS.map((s) => [s, [0, 1, 2].map((i) => cor(c[s]?.[i], ['#3d5fa8', '#7a4a2c', '#d8c49a'][i]))])), visual: {},
   };
