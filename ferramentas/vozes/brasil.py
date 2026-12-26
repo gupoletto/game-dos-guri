@@ -51,7 +51,7 @@ BRASIL = {
     "jacira": ("Tough market woman around fifty, firm raspy low voice, bossy, motherly, fired up", "Queijo bom a gente não apressa! Gente também não! Agora, bandido? Ah, bandido eu apresso!", 0, VIVO),
     "beto": ("Teenage boy around sixteen, cheerful cracking voice, talkative terrible comedian laughing at his own jokes", "Sabe por que a vaca foi pro espaço? Pra ver a lua cheia! Cheia de queijo! Entendeu? Entendeu?", 0, PALHACO),
     "zefa": ("Sweet tough grandmother around seventy, warm hoarse affectionate voice, fearless and funny", "Eu já costurei calça, cortina e joelho de neto! De tudo, viu, joelho é o que mais reclama!", 0, VIVO),
-    "nando": ("Seven year old boy, small sweet clear voice, innocent, brave, telling his big adventure", "A pipa foi embora e eu fui atrás! Aí a mata ficou grandona, e eu fiquei pequenininho!", 0, VIVO),
+    "nando": ("Eleven year old boy, gentle low-key warm voice, medium-low pitch for a child, a bit lonely but hopeful", "Você vai brincar comigo? Jura mesmo? Eu fiquei esperando um tempão. E você não vai embora depois, né?", 1, VIVO),
     "irina": ("Mountain climber woman around thirty-five, cool low confident voice, focused, dry humor", "A montanha não tem pressa nenhuma! Quem tem pressa é a gente! E é por isso que a gente cai!", 0, VIVO),
     "teo": ("Bearded climber man around thirty-five, big laughing warm baritone, goofy optimist while everything goes wrong", "Tá tudo sob controle! Quase tudo! Tá, a sopa... a sopa tava sob controle!", 0, PALHACO),
     "ovidio": ("Gentle old glassmaker man around sixty-five, soft deep trembling tender voice, absent-minded and loving", "Vidro é areia que teve paciência, sabia? Eu também já fui areia! Ih, faz tempo, viu!", 0, CALMO),
