@@ -9,7 +9,7 @@ RPG 3D de mundo aberto, com história completa, que roda no navegador, no comput
 Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais compridas, e a mesa da vila tem sete cadeiras onde todo mundo jura que sempre foram seis. A lenda é inspirada no Boitatá e em outras do Sul do Brasil.
 
 - **Prólogo e 7 capítulos**, com escolhas e três finais. As missões ligadas à história também são obrigatórias: são elas que explicam quem era cada chefe.
-- **Estranhos e doidos**: 21 missões de gente esquisita sem nenhuma relação com a história, só por XP, ouro e risada. Procure o `?` roxo no mapa.
+- **Estranhos e doidos**: 24 missões de gente esquisita sem nenhuma relação com a história, só por XP, ouro e risada. Procure o `?` roxo no mapa.
 - **Gente em perigo**: 5 pedidos de socorro pelo mapa. Alguém pede ajuda na beira do caminho, leva você até o lugar, e você luta para salvar quem está cercado. Depois, a recompensa.
 - **Caça ao tesouro**: 5 mapas rasgados. O jogo não marca o lugar: compare o desenho com o mundo e cave.
 - **12 folhas de um caderno** voando pelo mundo. Quem junta metade descobre um final a mais.
@@ -25,6 +25,7 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Sete chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
 - **Alquimia**: junte de 2 a 4 ingredientes e descubra poções de força, à prova de fogo, de gigante, de invisibilidade e outras.
 - **Coleta de verdade**: picareta para pedra e minério, machado, foice e outras ferramentas, cada recurso com a sua animação e o seu jeito de acertar. Cada material tem desenho próprio.
+- **Magia desenhada**: nove runas dormem em pedras pelo mapa. Você copia o desenho da pedra e, a partir daí, lança a magia riscando a runa na tela, com o dedo ou o mouse: vaga-lumes, trovoada, furacão, onda, fênix, buraco negro, muralha, jardim de gelo e chuva de estrelas. Traço caprichado bate até 25% mais forte, e usar bastante sobe o grau.
 - **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria.
 - **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, e serve de ponto de viagem.
 - **Aparência separada da armadura**: use a melhor peça e mostre só a roupa que preferir.
@@ -108,6 +109,7 @@ O ranking não tem servidor próprio: cada placar é assinado e guardado em pont
 | Pular (a pé ou montado) | espaço | botão das setas |
 | Bloquear | segurar Z ou o botão do meio do mouse | segurar o escudo |
 | Habilidades / poções | 1 a 4 / Q, R, T | botões |
+| Desenhar magia / repetir a última | 5 ou Y / 6 ou U | botão da runa |
 | Interagir e conversar | F | tocar no aviso |
 | Montar e descer | H | botão da pata |
 | Travar o mouse na câmera | X | não precisa |
@@ -143,6 +145,8 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/aventura.js`, `src/cena.js`, `src/telas.js`, `src/diario.js` | A história dentro do mundo: pessoas, objetos, câmera das conversas, telas e diário |
 | `src/simulacao.js` | Inimigos, chefes e hordas; roda em quem manda na sala |
 | `src/jogo.js` | Jogador, combate, câmera e mensagens da rede |
+| `src/runas.js`, `src/magias.js` | Magia, sem tela: o desenho das nove runas, o reconhecimento do traço e os números de cada feitiço |
+| `src/magia.js`, `src/feitico.js`, `src/telaMagias.js` | A tela de desenhar, o que cada magia faz, os efeitos de luz e a aba Magias |
 | `src/personagem.js`, `src/golpes.js`, `src/amigos.js`, `src/raca.js` | Bonecos, animações de ataque, os seis guris e a troca de raça |
 | `src/mundo.js`, `src/terreno.js`, `src/materiais.js`, `src/imagem.js` | Mundo, luz, sombra, cores e shaders |
 | `src/ui.js`, `src/paineis.js`, `src/inicio.js`, `src/editor.js` | Telas |

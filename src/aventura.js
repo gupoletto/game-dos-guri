@@ -10,7 +10,7 @@ import { PAPO, papoDe } from './historia/papo.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from './historia/principal.js';
 import { PAGINAS } from './historia/tesouros.js';
-import { MISSOES, LISTA, acontecer, alvosDe, andamento, assuntos, ativas, avancar, capitulo, comecar, etapaDe, faltaLevar, lugarDe, lutaDe, noiteGrande, nomeDe, podeComecar, pontosDe, tocarPonto, total, velasAcesas, visivel } from './missoes.js';
+import { MISSOES, LISTA, acontecer, alvosDe, andamento, aprendidas, assuntos, ativas, avancar, capitulo, comecar, etapaDe, faltaLevar, lugarDe, lutaDe, noiteGrande, nomeDe, podeComecar, pontosDe, tocarPonto, total, velasAcesas, visivel } from './missoes.js';
 import { criarObjeto } from './modelos.js';
 import { PONTOS } from './pontos.js';
 import { dizer, noIdioma } from './voz.js';
@@ -129,7 +129,7 @@ export class Aventura {
     if (nova) j.ui.capitulo(CAPITULOS[m.cap]); else j.ui.banner(m.nome, TIPOS[m.tipo]); this._entrou(m.id); j.salvar();
   }
   _entrou(id) {
-    const e = etapaDe(this.h, id); this.sujo = true; this.soltos[id] = {}; this._fixos(); this.j.ui.marcar(); if (!e) return; if (e.t === 'cavar') { som('papel'); this.j.ui.aviso(`Mapa novo no diário: ${e.titulo}`, 'bom'); } if (e.t === 'falar' && e.fundo) this.j.apos(2.6, () => this._falaFundo(id));
+    const e = etapaDe(this.h, id); this.sujo = true; this.soltos[id] = {}; this._fixos(); this.j.ui.marcar(); if (!e) return; if (e.t === 'cavar') { som('papel'); this.j.ui.aviso(`Mapa novo no diário: ${e.titulo}`, 'bom'); } if (e.t === 'falar' && e.fundo) this.j.apos(2.6, () => this._falaFundo(id)); if (e.t === 'aprender' && (this.h.ativas[id].n = aprendidas(this.j.heroi, e)) >= total(e)) this.j.apos(1.2, () => { if (etapaDe(this.h, id) === e) this.terminarEtapa(id); });
   }
   _falaFundo(id) { const e = etapaDe(this.h, id); if (!e?.fundo || !noFundo(this.j.eu.x) || this.j.palco.ativa || !this.j.eu.vivo) return; if (e.final) this._pequena(); this.j.palco.tocar(e.d, { quem: e.final ? { x: FUNDO.x, z: FUNDO.z + 10, y: 0, alto: 0.72 } : { x: FUNDO.x, z: FUNDO.z - 5, y: 0, alto: 1.1 }, fim: (saiu) => { if (!saiu) this.passar(id); } }); }
   /** Depois da luta: a cobra do tamanho que ela sempre teve, e a Tuca do lado. */

@@ -5,7 +5,7 @@ export const toque = matchMedia('(pointer: coarse)').matches || 'ontouchstart' i
 /** Tudo que aceita tecla: [nome, grupo, teclas de fabrica]. Botoes do mouse tambem sao teclas: Mouse0, Mouse1, Mouse2... */
 export const COMANDOS = {
   frente: ['Andar para a frente', 'Andar', ['KeyW', 'ArrowUp']], tras: ['Andar para trás', 'Andar', ['KeyS', 'ArrowDown']], esquerda: ['Andar para a esquerda', 'Andar', ['KeyA', 'ArrowLeft']], direita: ['Andar para a direita', 'Andar', ['KeyD', 'ArrowRight']], pular: ['Pular', 'Andar', ['Space']], esquivar: ['Rolar (esquivar)', 'Andar', ['ShiftLeft']], interagir: ['Interagir e falar', 'Andar', ['KeyF', 'KeyE']], montar: ['Montar e desmontar', 'Andar', ['KeyH']],
-  atacar: ['Atacar (segure)', 'Lutar', ['Mouse0']], bloquear: ['Bloquear (segure)', 'Lutar', ['KeyZ', 'Mouse1']], forte: ['Golpe especial da arma', 'Lutar', ['KeyC', 'Mouse2']], alvo: ['Trocar de alvo', 'Lutar', ['Tab']], hab0: ['Habilidade 1', 'Lutar', ['Digit1']], hab1: ['Habilidade 2', 'Lutar', ['Digit2']], hab2: ['Habilidade 3', 'Lutar', ['Digit3']], hab3: ['Habilidade 4', 'Lutar', ['Digit4']], pocao0: ['Poção 1', 'Lutar', ['KeyQ']], pocao1: ['Poção 2', 'Lutar', ['KeyR']], pocao2: ['Poção 3', 'Lutar', ['KeyT']],
+  atacar: ['Atacar (segure)', 'Lutar', ['Mouse0']], bloquear: ['Bloquear (segure)', 'Lutar', ['KeyZ', 'Mouse1']], forte: ['Golpe especial da arma', 'Lutar', ['KeyC', 'Mouse2']], alvo: ['Trocar de alvo', 'Lutar', ['Tab']], hab0: ['Habilidade 1', 'Lutar', ['Digit1']], hab1: ['Habilidade 2', 'Lutar', ['Digit2']], hab2: ['Habilidade 3', 'Lutar', ['Digit3']], hab3: ['Habilidade 4', 'Lutar', ['Digit4']], magia: ['Desenhar magia', 'Lutar', ['Digit5', 'KeyY']], repetir: ['Repetir a última magia', 'Lutar', ['Digit6', 'KeyU']], pocao0: ['Poção 1', 'Lutar', ['KeyQ']], pocao1: ['Poção 2', 'Lutar', ['KeyR']], pocao2: ['Poção 3', 'Lutar', ['KeyT']],
   camera: ['Girar a câmera (segure)', 'Câmera', ['Mouse2']], travar: ['Travar o mouse na câmera', 'Câmera', ['KeyX']], giraE: ['Girar para a esquerda', 'Câmera', []], giraD: ['Girar para a direita', 'Câmera', []], perto: ['Aproximar', 'Câmera', ['RodaCima']], longe: ['Afastar', 'Câmera', ['RodaBaixo']], centrar: ['Câmera atrás de você', 'Câmera', []],
   mochila: ['Mochila', 'Telas', ['KeyI', 'KeyB']], habilidades: ['Habilidades', 'Telas', ['KeyK']], missoes: ['Diário de missões', 'Telas', ['KeyJ']], mapa: ['Mapa', 'Telas', ['KeyM']], grupo: ['Grupo', 'Telas', ['KeyG']], ranking: ['Ranking', 'Telas', ['KeyL']], roupa: ['Mostrar armadura ou roupa', 'Telas', ['KeyN']], emotes: ['Gestos', 'Telas', ['KeyV']], chat: ['Conversar', 'Telas', ['Enter']], fechar: ['Fechar ou abrir ajustes', 'Telas', ['Escape']],
 };
@@ -23,10 +23,11 @@ export function trocarTecla(a, i, codigo) {
 }
 /** Quando o jogo muda uma tecla de fabrica, quem ja tinha arrumado os controles do seu jeito nao pode ficar com uma tecla fazendo duas coisas. */
 export function acertarTeclas(c) {
-  if (c.teclasV >= 2) return false; const usa = (k, fora) => Object.entries(c.teclas).some(([a, l]) => a !== fora && a !== 'camera' && l.includes(k)) || c.macros.some((m) => m.tecla === k);
+  if (c.teclasV >= 3) return false; const usa = (k, fora) => Object.entries(c.teclas).some(([a, l]) => a !== fora && a !== 'camera' && l.includes(k)) || c.macros.some((m) => m.tecla === k);
+  const nova = (l) => { for (const a of l) { if (c.teclas[a]) continue; const f = COMANDOS[a][2], q = f.filter((k) => !usa(k, a)); if (q.length < f.length) c.teclas[a] = q; } }; nova(['magia', 'repetir']); if (c.teclasV >= 2) { c.teclasV = 3; return true; }
   const e = c.teclas.esquivar; if (e?.includes('Space')) c.teclas.esquivar = [...new Set(e.map((k) => (k === 'Space' ? 'ShiftLeft' : k)))].filter((k) => !usa(k, 'esquivar')); // o Espaco agora pula
   for (const a of ['esquivar', 'pular', 'bloquear']) { if (c.teclas[a]) continue; const f = COMANDOS[a][2], l = f.filter((k) => !usa(k, a)); if (l.length < f.length) c.teclas[a] = l; }
-  c.teclasV = 2; return true;
+  c.teclasV = 3; return true;
 }
 if (acertarTeclas(config)) salvarConfig();
 export function teclasDeFabrica() { config.teclas = {}; for (const m of config.macros) if (m.tecla && usosDe(m.tecla, `macro${config.macros.indexOf(m)}`).length) m.tecla = null; salvarConfig(); }
@@ -36,7 +37,7 @@ export class Controles {
     this.acao = acao; this.teclas = new Set(); this.mover = { x: 0, y: 0 }; this.giro = { x: 0, y: 0, zoom: 0 }; this.ataque = false; this.clicou = false; this.guarda = false; this.livre = () => true; this.captura = null; this.manete = { x: 0, y: 0 }; this.mouse = { x: innerWidth / 2, y: innerHeight / 2, viu: 0 }; this.tela = tela; this.travado = false;
     const digita = (e) => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) && e.target.type !== 'checkbox' && e.target.type !== 'range';
     addEventListener('keydown', (e) => {
-      if (digita(e)) return; if (this.captura?.(e.code, e) || this.cena?.(e.code, e.repeat)) { e.preventDefault(); return; } if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (/^F\d/.test(e.code) && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12') || e.code.startsWith('Alt')) { if (this._usada(e.code)) e.preventDefault(); }
+      if (digita(e)) return; if (this.captura?.(e.code, e) || this.cena?.(e.code, e.repeat) || this.magia?.(e.code)) { e.preventDefault(); return; } if (e.code === 'Tab' || e.code === 'Space' || e.code.startsWith('Arrow') || (/^F\d/.test(e.code) && e.code !== 'F5' && e.code !== 'F11' && e.code !== 'F12') || e.code.startsWith('Alt')) { if (this._usada(e.code)) e.preventDefault(); }
       if (!e.repeat) this._desce(e.code);
     });
     addEventListener('keyup', (e) => this._sobe(e.code)); addEventListener('blur', () => { this.teclas.clear(); this.ataque = this.guarda = false; this.arrasta = null; });

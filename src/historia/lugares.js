@@ -13,6 +13,9 @@ export const RODA_NEVE = { x: -206, z: -196 };
 export const FAROIS_PICO = [[30, -298], [112, -296], [118, -354], [24, -362]].map(([x, z]) => ({ x, z }));
 export const LAMPIOES = [[-4, 56], [-47, 20], [54, -13], [24, -64]].map(([x, z]) => ({ x, z }));
 
+/** Pedras das runas: cada uma ensina uma magia (magias.js). A face lisa olha para a vila. */
+export const PEDRAS = Object.fromEntries(Object.entries({ luz: ['Pedra da Luz', -91, -67], raio: ['Pedra do Raio', -60, 70], vento: ['Pedra do Vento', -202, 54], agua: ['Pedra da Água', 136, 166], fogo: ['Pedra do Fogo', 264, -62], vazio: ['Pedra do Vazio', 28, 284], terra: ['Pedra da Terra', -300, 20], gelo: ['Pedra do Gelo', 172, -222], estrela: ['Pedra da Estrela', -44, -326] }).map(([id, [nome, x, z]]) => [id, { id, nome, x, z, r: Math.atan2(-x, -z) }]));
+
 export const MARCOS = [
   { id: 'mesa', peca: 'mesa_sete', x: MESA.x, z: MESA.z, r: 0, circulo: 1.5 },
   ...LAMPIOES.map((l, i) => ({ id: `lampiao${i}`, peca: 'lampiao', ...l, r: Math.atan2(-l.x, -l.z), circulo: 0.2, limpa: 3 })),
@@ -44,6 +47,8 @@ export const MARCOS = [
   ...[[238, 34], [-214, 130], [150, 262], [-52, -128], [-262, -176], [170, -238]].map(([x, z], i) => ({ id: `totem${i}`, peca: 'totem_cobra', x, z, r: i * 1.3, circulo: 0.6, limpa: 5 })),
   ...roda(RODA_NEVE.x, RODA_NEVE.z, 7, 4.6, (x, z, a) => ({ peca: 'boneco_neve', x, z, r: a + Math.PI, circulo: 0.42, limpa: 4 })),
   ...FAROIS_PICO.map((p, i) => ({ id: `farol${i}`, peca: 'fogueira', ...p, r: 0, circulo: 0.8, limpa: 5 })),
+  // magia
+  ...Object.values(PEDRAS).map((p) => ({ id: `runa_${p.id}`, nome: p.nome, peca: 'pedra_runa', x: p.x, z: p.z, r: p.r, circulo: 1.05, limpa: 7 })),
 ];
 export const marco = (id) => MARCOS.find((m) => m.id === id);
 /** Bonecos de neve com rosto e cachecol: todos menos um. */

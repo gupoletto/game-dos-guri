@@ -118,6 +118,15 @@ def pedra_alta(nome, cor, topo):
             p.pedra(topo[0], (x, y, z), (r, r * 0.8, 0.07), div=2, ruido=0.12)
 pedra_alta("pedra_alta", "pedra", ("folha", ((-0.45, 0.42, 0.34, 1.0), (0.98, 0.2, 0.3, 0.52), (-1.0, -0.75, 0.3, 0.42))))
 pedra_alta("pedra_alta_neve", "pedra2", ("neve", ((0.0, 0.1, 0.84, 0.98), (1.15, 0.5, 0.32, 0.36), (-1.0, -0.75, 0.38, 0.42), (-0.5, 1.15, 0.26, 0.28))))
+with k.peca("pedra_runa") as p:  # menir das runas: a face lisa olha para a frente; a runa acesa e desenhada pelo jogo
+    p.angulo = 0.3
+    p.casco("pedra", [(x * e + d, y * e2 + 0.04, z) for z, e, e2, d in ((0, 1.0, 1.0, 0), (0.7, 1.04, 0.95, 0.02), (1.7, 0.92, 0.8, 0.0), (2.35, 0.62, 0.62, 0.06), (2.75, 0.3, 0.4, 0.16)) for x, y in ((-0.78, -0.3), (-0.5, -0.4), (0.5, -0.4), (0.78, -0.3), (0.7, 0.34), (0.1, 0.5), (-0.68, 0.36))], bisel=0.05)
+    p.casco("pedra2", [(x, y, z) for z, r in ((0, 1.55), (0.16, 1.4)) for x, y in ((math.cos(a * PI / 4.5) * r * (1 + 0.1 * S(a * 2.1)), math.sin(a * PI / 4.5) * r * (0.94 + 0.08 * C(a * 1.3))) for a in range(9))], bisel=0.03)
+    for i in range(7):  # pedrinhas em volta, como um relogio
+        a = 0.35 + i * 2 * PI / 7
+        p.pedra("pedra2" if i % 2 else "pedra", (math.sin(a) * 1.95, math.cos(a) * 1.95, 0.12), (0.2 + 0.05 * (i % 3), 0.17, 0.22 + 0.07 * (i % 2)), div=1, ruido=0.12)
+    for x, y, z, r in ((-0.4, 0.1, 2.2, 0.3), (0.6, 0.05, 1.0, 0.28), (-0.66, 0.0, 0.5, 0.32), (0.35, 0.3, 0.2, 0.42)):
+        p.pedra("folha", (x, y, z), (r, r * 0.7, r * 0.32), div=2, ruido=0.14)
 with k.peca("carroca_tombada") as p:  # deitada de lado, com queijos rolando
     p.angulo = 0.5
     p.caixa("madeira", (0, 0.1, 0.72), (2.3, 0.1, 1.35), bisel=0.02)

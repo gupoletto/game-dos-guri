@@ -1,6 +1,7 @@
 // Herois e opcoes ficam no proprio navegador. Da para exportar e importar como texto.
 import { casasValidas } from './casas.js';
 import { duelosValidos } from './duelo.js';
+import { magiasValidas } from './magias.js';
 import { montariasValidas } from './montarias.js';
 import { consertarHist } from './missoes.js';
 import { novoHeroi } from './regras.js';
@@ -11,7 +12,7 @@ const por = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return
 function completar(h) {
   if (!h || typeof h !== 'object' || !h.nome || !h.equip || !h.aparencia) return null;
   const base = novoHeroi({ nome: h.nome, classe: h.classe === 'propria' && !h.classePropria ? 'guerreiro' : h.classe, classePropria: h.classePropria, aparencia: h.aparencia });
-  return { ...base, ...h, casa: { ...base.casa, ...h.casa }, casas: casasValidas(h.casas), montarias: montariasValidas(h.montarias), duelos: duelosValidos(h.duelos), pvp: h.pvp === true, guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
+  return { ...base, ...h, casa: { ...base.casa, ...h.casa }, casas: casasValidas(h.casas), montarias: montariasValidas(h.montarias), magias: magiasValidas(h.magias), duelos: duelosValidos(h.duelos), pvp: h.pvp === true, guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
 }
 /** Cada conta tem a propria lista no aparelho. Sem conta, vale a de sempre. */
 export const usarConta = (nome) => { K = nome ? `${SOLTOS}@${nome}` : SOLTOS; };

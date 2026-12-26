@@ -40,9 +40,11 @@ function texturaRespingo() {
   for (let i = 0; i < 26; i++) { const a = rnd(0, 6.283), d = rnd(66, 116); bola(128 + Math.cos(a) * d, 128 + Math.sin(a) * d, rnd(1.5, 8) * (1.3 - d / 150)); }
   const t = new THREE.CanvasTexture(cv); t.anisotropy = 4; return t;
 }
-const matSoma = (frag, u) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, cor: { value: new THREE.Color() }, ...u }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float k; uniform vec3 cor; ${frag}\n` });
+export const matSoma = (frag, u) => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { k: { value: 0 }, cor: { value: new THREE.Color() }, ...u }, vertexShader: 'varying vec2 u; void main(){ u = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }', fragmentShader: `varying vec2 u; uniform float k; uniform vec3 cor; ${frag}\n` });
 const NIVEL_SANGUE = { muito: 1, pouco: 0.35, desligado: 0 };
 
+/** Projeteis com corpo proprio: { cria(grupo, cor, tam), anima(objeto, dt, efeitos) }. Quem desenha a magia registra aqui. */
+export const VISUAIS = Object.create(null); // sem heranca: o nome do visual pode vir de outro jogador
 export class Efeitos {
   constructor(cena) {
     this.cena = cena; this.vivos = []; this.rastros = new Map(); this.sangueQt = 1; this.tremor = 0; this.escala = 600;
@@ -130,14 +132,15 @@ export class Efeitos {
   /** Corpo visivel de um projetil. Quem usa atualiza a posicao e chama `solta`. */
   projetil(visual, cor, tam = 1) {
     const g = new THREE.Group(), c = cor || CORES_TIRO[visual] || '#fff';
-    if (visual === 'flecha') g.add(criarObjeto('flecha', null, { material: matFosco }));
+    if (VISUAIS[visual]) VISUAIS[visual].cria(g, c, tam);
+    else if (visual === 'flecha') g.add(criarObjeto('flecha', null, { material: matFosco }));
     else if (visual === 'faca') { const o = criarObjeto('arma_adaga', null, { material: matFosco }); o.rotation.x = Math.PI / 2; g.add(o); }
     else if (visual === 'machado' || visual === 'lanca') { const o = criarObjeto(`arma_${visual}`, null, { material: matFosco }); if (visual === 'lanca') o.rotation.x = Math.PI / 2; g.add(o); g.userData.gira = visual === 'machado' ? o : null; }
     else { const r = { orbe: 0.42, fogo: 0.2, estrela: 0.12, luz: 0.2 }[visual] || 0.14, m = new THREE.Mesh(GEO.bola, new THREE.MeshBasicMaterial({ color: _c.set(c).multiplyScalar(3.2) })); m.scale.setScalar(r * tam); g.add(m); g.userData.mat = m.material; }
     g.userData.cor = c; g.userData.visual = visual; this.cena.add(g); return g;
   }
   rastroProjetil(o, dt) {
-    const { cor, visual, gira } = o.userData, p = o.position; if (gira) gira.rotation.x += dt * 22;
+    const { cor, visual, gira } = o.userData, p = o.position; if (VISUAIS[visual]) return VISUAIS[visual].anima(o, dt, this); if (gira) gira.rotation.x += dt * 22;
     if (visual === 'flecha' || visual === 'faca') { if (Math.random() < 0.5) this.jato({ x: p.x, y: p.y, z: p.z, n: 1, cor: '#fff6df', vel: 0.1, vida: 0.22, tam: 0.07, grav: 0, espalha: 0.02 }); }
     else this.jato({ x: p.x, y: p.y, z: p.z, n: visual === 'orbe' || visual === 'fogo' ? 3 : 1, cor, vel: visual === 'orbe' ? 1.6 : 0.5, vida: 0.4, tam: visual === 'orbe' ? 0.3 : 0.2, grav: visual === 'fogo' ? -2 : 0, espalha: 0.08 });
   }
@@ -168,7 +171,7 @@ export class Efeitos {
     for (const e of this.vivos) { e.t += dt; const k = Math.min(1, e.t / e.dur); e.passo(k, dt); if (k >= 1) { e.o.removeFromParent(); e.fim?.(); e.o.material?.dispose?.(); e.morto = true; } }
     if (this.vivos.some((e) => e.morto)) this.vivos = this.vivos.filter((e) => !e.morto);
     this.dadosManchas.forEach((d, i) => { if (d.t > 0) { d.t -= dt; if (d.t < 3) this._por(i, Math.max(0, d.t / 3)); } });
-    this.fClarao *= Math.exp(-dt * 9); this.clarao.intensity = this.fClarao > 0.3 ? this.fClarao : 0; this.tremor = Math.max(0, this.tremor - dt * 2.4);
+    this.fClarao *= Math.exp(-dt * 9); { const v = this.vela; if (v?.f > this.fClarao) { this.clarao.position.set(v.x, v.y, v.z); this.clarao.color.set(v.cor); this.clarao.intensity = v.f; } else this.clarao.intensity = this.fClarao > 0.3 ? this.fClarao : 0; } this.tremor = Math.max(0, this.tremor - dt * 2.4);
   }
 }
 const GEO = { bola: new THREE.IcosahedronGeometry(1, 2), pilar: new THREE.CylinderGeometry(1, 1, 1, 24, 1, true).translate(0, 0.5, 0), anel: new THREE.RingGeometry(0.62, 1, 56, 1) };

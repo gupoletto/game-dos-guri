@@ -58,6 +58,12 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Mudou uma tecla de fábrica? Aumente `teclasV` e ajuste `acertarTeclas` (`src/controles.js`), para não repetir tecla de quem já personalizou. `testes/guarda.test.js` confere.
 - Ação de painel que muda a lista embaixo do dedo entra em `MEXE` (`src/ui.js`), para o duplo clique não vender o item seguinte.
 
+## Magia
+- A pessoa lança desenhando a runa num traço só. `src/runas.js` reconhece (forma, não tamanho nem lugar) e `src/magias.js` tem os números; os dois sem tela, com `testes/magias.test.js`. Runa nova precisa ser bem diferente das outras: rode o teste, que imita mão tremida.
+- `src/magia.js` abre a tela, lança e fere; `src/feitico.js` só desenha a luz e serve também para a magia dos outros jogadores (`remoto` confere tudo que chega).
+- As pedras ficam em `PEDRAS` (`src/historia/lugares.js`) e as missões da Dona Zulmira em `src/historia/letras.js`. O que a pessoa sabe mora em `heroi.magias` (`magiasValidas`).
+- Magia não entra no duelo (`_nao` em `src/magia.js`). O tempo só desacelera ao desenhar fora de sala.
+
 ## Ranking
 - Só vai para a internet quem aceitou no painel, e só apelido, classe, nível, pontos e aparência. Tudo que chega passa por `placarValido`.
 - Vantagens e pontos ficam em `src/pontos.js`; `testes/ranking.test.js` confere os limites.

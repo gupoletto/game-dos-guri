@@ -1,6 +1,9 @@
 // Motor das missoes: puro, sem tela. O progresso mora em heroi.hist; o que cada missao pede mora em historia/.
 import { INIMIGOS, ehPlanta } from './dados.js';
 import { ESTRANHOS } from './historia/estranhos.js';
+import { LETRAS } from './historia/letras.js';
+import { PEDRAS } from './historia/lugares.js';
+import { MAGIAS, sabe } from './magias.js';
 import { HISTORIA } from './historia/principal.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { RESGATES } from './historia/resgates.js';
@@ -8,7 +11,7 @@ import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
+export const LISTA = [...HISTORIA, ...LETRAS, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 
@@ -71,12 +74,14 @@ export function avancar(heroi, id) {
 /** Quantos faltam numa etapa de contar. */
 export const total = (e) => (e.t === 'mexer' ? e.precisa || e.pontos.length : e.t === 'corrida' ? e.pontos.length : e.n || 1);
 const contem = (alvo, x) => !alvo || (Array.isArray(alvo) ? alvo.includes(x) : alvo === x);
+/** Quantas das runas pedidas a pessoa ja sabe: quem aprendeu antes da missao nao precisa aprender de novo. */
+export const aprendidas = (heroi, e) => Math.min(total(e), Object.keys(MAGIAS).filter((k) => contem(e.alvo, k) && sabe(heroi, k)).length);
 /** Um acontecimento do jogo (matar, colher, pocao, beber, horda, chefe). Devolve as missoes que mudaram. */
 export function acontecer(heroi, tipo, alvo, n = 1) {
   const h = heroi.hist, l = [];
   for (const id of Object.keys(h.ativas)) {
     const e = etapaDe(h, id), a = h.ativas[id]; if (e.t !== tipo || !contem(tipo === 'beber' ? e.efeito : e.alvo, alvo)) continue;
-    a.n = Math.min(total(e), a.n + n); l.push({ id, e, n: a.n, pronta: a.n >= total(e) });
+    a.n = tipo === 'aprender' ? aprendidas(heroi, e) : Math.min(total(e), a.n + n); l.push({ id, e, n: a.n, pronta: a.n >= total(e) });
   }
   return l;
 }
@@ -128,6 +133,7 @@ export function alvosDe(heroi, id, p) {
     case 'matar': { const c = bichos(lista(e.alvo), p, heroi.nivel); return c ? [{ x: c.x, z: c.z, r: c.raio + 4 }] : []; }
     case 'colher': { const c = planta(e.alvo, p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'beber': { const c = planta('erva_fogo', p); return [c && { x: c.x, z: c.z }, ...onde(h, PESSOAS.alquimista)].filter(Boolean); }
+    case 'aprender': { const l = Object.values(PEDRAS).filter((q) => contem(e.alvo, q.id) && !sabe(heroi, q.id)), pode = l.filter((q) => MAGIAS[q.id].nivel <= heroi.nivel), c = maisPerto(pode.length ? pode : l, p); return c ? [{ x: c.x + 1.8 * Math.sin(c.r), z: c.z + 1.8 * Math.cos(c.r) }] : []; }
     case 'pocao': return onde(h, PESSOAS.alquimista);
     case 'horda': return [{ x: -7.5, z: -22 }];
     case 'chefe': { const l = ACAMPAMENTOS.find((a) => a.chefe === e.alvo); return [{ x: l.x, z: l.z, r: 10 }]; }
