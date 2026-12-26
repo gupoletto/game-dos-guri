@@ -68,7 +68,7 @@ BRASIL = {
 PASSO = {"quim": 1.15, "duda": 1.1, "pasqual": 1.12, "h1": 1.1, "h6": 1.1, "aristides": 1.1, "tobias": 1.1, "clotilde": 1.1, "alquimista": 1.08, "neide": 1.08, "tadeu": 1.08, "pipoca": 1.06, "h5": 1.06, "h7": 1.06, "ticao": 1.06, "cida": 1.06, "mercador": 1.05, "h4": 1.05, "nono": 1.05, "jacira": 1.05, "teo": 1.05, "beto": 1.04, "tuca": 1.04}
 # estes falam certinho; os outros falam como a gente fala
 FORMAIS = {"narrador", "voz", "conde", "clotilde", "deitado", "bras"}
-FALA = [(r"\best(?:á|ás)\b", "tá"), (r"\bestou\b", "tô"), (r"\bestava\b", "tava"), (r"\bestavam\b", "tavam"), (r"(?<!não )\bpara o(s?)\b", r"pro\1"), (r"(?<!não )\bpara a(s?)\b", r"pra\1"), (r"\bpara (?=[a-zà-ÿ])(?!de\b)", "pra ")]
+FALA = [(r"\btrevo\b", "trêvo"), (r"\best(?:á|ás)\b", "tá"), (r"\bestou\b", "tô"), (r"\bestava\b", "tava"), (r"\bestavam\b", "tavam"), (r"(?<!não )\bpara o(s?)\b", r"pro\1"), (r"(?<!não )\bpara a(s?)\b", r"pra\1"), (r"\bpara (?=[a-zà-ÿ])(?!de\b)", "pra ")]
 
 
 def falado(k, quem, t):
