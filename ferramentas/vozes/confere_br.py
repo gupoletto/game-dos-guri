@@ -34,7 +34,8 @@ def ruim(c, meio):
 if __name__ == "__main__":
     a = argparse.ArgumentParser(); [a.add_argument(x) for x in ("falas", "wavs", "notas", "ruins")]; a.add_argument("--parte", default="0/1"); a.add_argument("--nucleos", type=int, default=2); a = a.parse_args(); eu, de = map(int, a.parte.split("/"))
     from gera_br import lista
-    itens = lista(a.falas); texto, voz = {n: t for _, n, _, t in itens}, {n: v for _, n, v, _ in itens}; notas = Path(a.notas); le = lambda: {l.split("\t")[0]: l.split("\t") for p in sorted(notas.parent.glob(notas.stem + "*.tsv")) for l in p.read_text().splitlines()}
+    itens = lista(a.falas); texto, voz = {n: t for _, n, _, t in itens}, {n: v for _, n, v, _ in itens}; notas = Path(a.notas); data = lambda n: str(int(q.stat().st_mtime)) if (q := Path(a.wavs) / f"{n}.wav").exists() else ""
+    le = lambda: {c[0]: c for p in sorted(notas.parent.glob(notas.stem + "*.tsv")) for l in p.read_text().splitlines() if (c := l.split("\t"))[1] == data(c[0])}  # nota de gravacao ja trocada nao vale
     ja = le(); fila = [p for i, p in enumerate(sorted(Path(a.wavs).glob("[!_]*.wav"))) if i % de == eu and p.stem in texto and ja.get(p.stem, [0, 0])[1] != str(int(p.stat().st_mtime))]
     if fila:
         import torch
