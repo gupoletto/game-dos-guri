@@ -42,6 +42,7 @@ import { GEMAS, NA_PEDRA, NO_BICHO, acharGema, ganharGema, nomeDaGema } from './
 import { crescer } from './lendarias.js';
 import { Boneco, aparenciaAleatoria, modoVisual, visualDe } from './personagem.js';
 import { Podio, coroar } from './podio.js';
+import { marcarSemana, novosFeitos, somar, tituloDaRede, tituloParaRede } from './conquistas.js';
 import { PONTOS, divisaoDe, ordenar, pontuar, premioDaSemana, temporada, vantagens, virarSemana } from './pontos.js';
 import { Ranking, fichaDoRanking } from './ranking.js';
 import { gritar } from './voz.js';
@@ -119,7 +120,7 @@ export class Jogo {
   async entrarNoRanking() { const ok = await this.ranking.entrar(this.fichaRanking()); if (ok) { await this.ranking.buscar(true); this.mudou(); this.rede.anunciar(); } return ok; }
   _placar() { if (!this.ligado || !this.ranking.dentro) return; this.ranking.publicar(this.fichaRanking()); if (Date.now() - this.ranking.quando > 6e5) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); }); }
   get topo() { const s = temporada(); if (!this._topo || this._topo.s !== s) { let l = this.ranking.lista(); if (l.length < 2) { const a = ordenar([...this.ranking.gente.values()], s - 1); if (a.length > l.length) l = a; } this._topo = { s, l: l.slice(0, 3) }; } return this._topo.l; }
-  _ficha() { const h = this.heroi; return { vila: h.vila.n, pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { ...h.casa, bau: undefined }, casas: h.casas, montaria: montariaParaRede(h), barco: barcoParaRede(h), asas: altoParaRede(h), mascote: mascoteParaRede(h), duelos: h.duelos, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
+  _ficha() { const h = this.heroi; return { vila: h.vila.n, pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { ...h.casa, bau: undefined }, casas: h.casas, montaria: montariaParaRede(h), barco: barcoParaRede(h), asas: altoParaRede(h), mascote: mascoteParaRede(h), duelos: h.duelos, titulo: tituloParaRede(h), lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
 
   // ================================================================ rede
   _rede(t, d, de) {
@@ -127,7 +128,7 @@ export class Jogo {
     const o = this.outros.get(de);
     if (t === 'entrou' || t === 'mudou') {
       let n = o; if (!n) { n = { id: de, x: 0, z: 12, r: 0, vel: 0, y: 0, tx: 0, tz: 12, tr: 0, vida: 1, vidaMax: 1, vivo: true, b: new Boneco() }; this.outros.set(de, n); this.cena.add(n.b.grupo); this.ui.mensagem(null, `${d.nome} entrou ${this.mundao.ativo ? 'no Mundão' : 'na sala'}`); som('missao'); }
-      n.info = d; d.vila = niveisValidos(d.vila); d.casa = casaValida(d.casa); d.casas = casasValidas(d.casas); d.montaria = montariaDaRede(d.montaria); d.barco = barcoDaRede(d.barco); d.asas = asasDaRede(d.asas); d.mascote = mascoteDaRede(d.mascote); d.duelos = duelosValidos(d.duelos); n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
+      n.info = d; d.vila = niveisValidos(d.vila); d.casa = casaValida(d.casa); d.casas = casasValidas(d.casas); d.montaria = montariaDaRede(d.montaria); d.barco = barcoDaRede(d.barco); d.asas = asasDaRede(d.asas); d.mascote = mascoteDaRede(d.mascote); d.duelos = duelosValidos(d.duelos); n.titulo = tituloDaRede(d.titulo); n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
       if (d.lote === this.eu.lote && d.entrei < this.rede.entrei && !(this.mundao.ativo && this.mundao.eu?.lote >= 0)) { const uso = new Set([...this.outros.values()].map((x) => x.info?.lote)); this.eu.lote = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !uso.has(i)) ?? 0; this.rede.anunciar(); }
       this.forte.recalcular(); this._casas(); this.ui.marcar(); return;
     }
@@ -372,6 +373,12 @@ export class Jogo {
     if (!silencio && f.poderes.has('cadeia') && random() < 0.2) this._saltar(i, { salta: 4, cor: '#d9ccff' }, 0.5, [i]); if (critico && !silencio && f.poderes.has('explosao')) { this.ef.explosao(i.x, i.y + 0.8, i.z, 3, '#ffae3b'); for (const o of this._alvos()) if (o !== i && dist(o, i) < 3 + o.raio) this.ferir(o, 0.5, { silencio: true }); }
     this.dotes.acertou(i, { critico, pesado, arma, silencio, dx, dz }); return dano;
   }
+  /** De tempos em tempos olha o que o heroi ja guarda: conquista nova vira aviso, ouro e, as vezes, titulo. */
+  _feitos(dt) {
+    if ((this.olhaF = (this.olhaF ?? 5) - dt) > 0) return; this.olhaF = 2.5; if (this.emCena || this.palco.ativa || this.social.duelo) return; const h = this.heroi; marcarSemana(h, temporada());
+    const { l, ouro } = novosFeitos(h); if (!l.length) return; som('raro'); this.ui.marcar(); this.salvar(); if (l.length > 2) { this.ui.aviso(`${l.length} conquistas! +${ouro} de ouro. Veja no troféu`, 'feito', 'Trophy'); return; }
+    for (const f of l) this.ui.aviso(`${f.nome}${f.titulo ? ` · título novo: ${f.titulo}` : ''}`, 'feito', 'Trophy');
+  }
   /** Anota no bestiario o que doi mais e o que doi menos em cada bicho. */
   descobriu(i, el, vs) { const b = (this.heroi.bestiario[i.tipo] ||= { n: 0, d: {} }); if (b.d[el]) return; b.d[el] = vs; this.ui.aviso(vs > 1 ? `${i.d.nome}: ponto fraco descoberto (${ELEMENTOS[el].nome})` : `${i.d.nome} resiste a ${ELEMENTOS[el].nome}`, vs > 1 ? 'bom' : ''); }
   _sangrar(i, x, z, forca, critico) { const m = hypot(i.x - x, i.z - z) || 1; this.ef.sangue(i.x, i.y + i.topo * 0.55, i.z, i.d.sangue || '#a3121c', (i.x - x) / m, (i.z - z) / m, forca * min(1.7, 0.7 + i.esc * 0.3)); if (critico) this.ef.jato({ x: i.x, y: i.y + i.topo * 0.55, z: i.z, n: 8, cor: '#fff0c0', vel: 5, vida: 0.2, tam: 0.16, grav: 0 }); }
@@ -588,7 +595,7 @@ export class Jogo {
       const agora = performance.now(), e = this.eu; if (agora - (this._ts || 0) > 80) { this._ts = agora; this.rede.enviar('st', [+e.x.toFixed(2), +e.z.toFixed(2), +e.r.toFixed(2), +e.vel.toFixed(1), Math.ceil(e.vida), this.ficha.vidaMax, (e.vivo ? 1 : 0) | (this.ficha.furtivo ? 2 : 0) | (this.ficha.gigante ? 4 : 0) | (e.rola ? 8 : 0) | (this.emCena || this.social.duelo ? 16 : 0) | (this.eu.monta ? 32 : 0) | (this.social.livre() ? 64 : 0) | (e.guarda ? 128 : 0) | this.mar.flags | this.voo.flag, this.heroi.nivel, this.mar.paraRede(), this.voo.paraRede()]); }
       if (this.rede.mando && agora - (this._tf || 0) > 100) { this._tf = agora; for (const id of this.outros.keys()) this.rede.enviar('foto', this.sim.foto(id), id); }
     }
-    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this.voo.quadro(dt); this.alem.quadro(dt); this.porao.quadro(dt); this.pesca.quadro(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.dotes.passo(dt); this.dotes.cena.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
+    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this.voo.quadro(dt); this.alem.quadro(dt); this.porao.quadro(dt); this.pesca.quadro(dt); this._feitos(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.dotes.passo(dt); this.dotes.cena.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
     this.aventura.quadro(da);
     if (this._q % 6 === 0) { this.perto = this.eu.vivo && !this.ui.aberto && !this.emCena ? this._perto() : null; this.ui.dica(this._dicaColeta() || this.pesca.dica() || this.perto?.dica || null); this._clima(); }
     this.palco.quadro(real); this._macro(dt); this._camera(dt); this.ef.atualizar(dt); this.ui.quadro(real);

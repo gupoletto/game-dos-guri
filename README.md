@@ -65,6 +65,9 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
   mar gelado, praia, ilhas, lava e o céu do Varal de Cima), alguns só de dia, de noite ou no pôr do sol, e quatro varas.
   Peixe vira ouro ou um dos 14 pratos, feitos perto de uma fogueira ou do fogão de casa, com força para meia aventura. A
   Peixada da Turma serve quem estiver em volta. O livro guarda o recorde de cada espécie. Nada disso entra no duelo.
+- **Conquistas e títulos**: no troféu, a aba **Conquistas** tem 56 feitos de luta, história, mundo, ofícios, vila e turma.
+  Quem já jogava recebe na hora o que já fez. Cada uma dá ouro, e mais da metade dá um título para usar embaixo do nome,
+  que os amigos veem na sala. Título é só enfeite: não dá força nenhuma.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
 - **Mapa que se descobre**: a névoa some por onde você passa, com prêmio a cada parte explorada. Arraste, aproxime
   com pinça ou roda e toque para fincar uma bandeira. Nove garrafas boiando contam onde ficam as ilhas.
@@ -231,6 +234,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/zonas.js`, `src/cenaZonas.js` | A cidade no céu e a do fundo do lago: ilhas, pontes, ar, aros, bichos e portas (testados) e o desenho e a vida de cada uma |
 | `src/masmorra.js`, `src/porao.js`, `src/telaPorao.js` | O Subsolo: sorteio das plantas, salas, prêmios e quem está em qual andar (sem tela, testado); o desenho e a vida de cada sala; o painel do elevador |
 | `src/pesca.js`, `src/pescar.js`, `src/telaPesca.js` | A pesca: águas, peixes, varas, briga na linha, receitas (sem tela, testado); boia, linha, sombra e peixe na mão; o livro, a cozinha e o balcão do Seu Lorota |
+| `src/conquistas.js`, `src/telaFeitos.js` | Conquistas e títulos: a lista, quanto falta, o prêmio pago uma vez só (sem tela, testado); a aba no painel do troféu |
 | `src/gemas.js`, `src/conjuntos.js`, `src/lendarias.js` | Pedras de encaixe, roupas de conjunto e armas de história: números, preços e o que vem de fora (sem tela, testado) |
 | `src/dotes.js`, `src/cenaDotes.js`, `src/telaPedras.js` | O que cada dom faz na luta; a luz e o som dele; as abas da ferraria |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |

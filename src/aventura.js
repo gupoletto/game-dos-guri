@@ -15,6 +15,7 @@ import { SUBSOLO_MISSOES } from './historia/porao.js';
 import { soprar, zonaEm } from './zonas.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from './historia/principal.js';
 import { PAGINAS } from './historia/tesouros.js';
+import { somar } from './conquistas.js';
 import { GARRAFAS, ILHAS, PORTO, noMar } from './ilhas.js';
 import { MISSOES, LISTA, acontecer, alvosDe, andamento, jaTem, assuntos, ativas, avancar, capitulo, comecar, etapaDe, faltaLevar, lugarDe, lutaDe, noiteGrande, nomeDe, podeComecar, pontosDe, tocarPonto, total, velasAcesas, visivel } from './missoes.js';
 import { criarObjeto } from './modelos.js';
@@ -157,7 +158,7 @@ export class Aventura {
   }
 
   // ================================================================ acontecimentos
-  evento(tipo, alvo, n = 1) { this.j.mundao.conta(tipo, alvo, n); for (const x of acontecer(this.j.heroi, tipo, alvo, n)) if (x.pronta) this.terminarEtapa(x.id); else this.j.ui.marcar(); }
+  evento(tipo, alvo, n = 1) { this.j.mundao.conta(tipo, alvo, n); if (tipo === 'defender') somar(this.j.heroi, 'defesas'); for (const x of acontecer(this.j.heroi, tipo, alvo, n)) if (x.pronta) this.terminarEtapa(x.id); else this.j.ui.marcar(); }
   /** Avisos que vem da simulacao. */
   luta(d) {
     const j = this.j, [id, et] = d.k.split(':'), a = this.h.ativas[id], minha = a && a.etapa === +et, def = lutaDe(id, +et); if (!def) return; const perto = dist(def, j.eu) < def.raio + 30;
