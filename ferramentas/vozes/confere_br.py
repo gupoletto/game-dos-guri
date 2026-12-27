@@ -11,8 +11,20 @@ import numpy as np
 
 warnings.filterwarnings("ignore"); os.environ["HF_HUB_OFFLINE"] = "1"
 IGUAL = {"está": "tá", "estou": "tô", "estava": "tava", "estavam": "tavam", "para": "pra", "pro": "pra o", "pros": "pra os", "pras": "pra as"}
+UNID = "zero um dois tres quatro cinco seis sete oito nove dez onze doze treze catorze quinze dezesseis dezessete dezoito dezenove".split()
+DEZ, CEM = "vinte trinta quarenta cinquenta sessenta setenta oitenta noventa".split(), "cento duzentos trezentos quatrocentos quinhentos seiscentos setecentos oitocentos novecentos".split()
+
+
+def extenso(n):
+    """O ouvinte escreve 40 onde a pessoa disse quarenta: sem isto, fala certa parece errada."""
+    if n < 20: return UNID[n]
+    if n < 100: return DEZ[n // 10 - 2] + (f" e {UNID[n % 10]}" if n % 10 else "")
+    if n < 1000: return "cem" if n == 100 else CEM[n // 100 - 1] + (f" e {extenso(n % 100)}" if n % 100 else "")
+    return (f"{extenso(n // 1000)} mil" if n >= 2000 else "mil") + (f" {extenso(n % 1000)}" if n % 1000 else "") if n < 1e6 else str(n)
+
+
 def limpa(t):
-    t = " ".join(IGUAL.get(p, p) for p in re.findall(r"[\wÀ-ÿ]+", t.lower())); return "".join(re.findall(r"[a-z0-9]", unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode()))
+    t = " ".join(extenso(int(p)) if p.isdigit() else IGUAL.get(p, p) for p in re.findall(r"[\wÀ-ÿ]+", t.lower())); return "".join(re.findall(r"[a-z0-9]", unicodedata.normalize("NFD", t).encode("ascii", "ignore").decode()))
 def onda(p): return np.frombuffer(subprocess.run(["ffmpeg", "-v", "error", "-i", str(p), "-ac", "1", "-ar", "16000", "-f", "f32le", "-"], capture_output=True).stdout, np.float32).copy()
 
 
@@ -47,7 +59,9 @@ if __name__ == "__main__":
                 x = onda(p); o = " ".join(q.text.strip() for q in w.transcribe(x, language="pt", beam_size=1, condition_on_previous_text=False)[0]); t = limpa(texto[p.stem])
                 br = np.mean([torch.softmax(s(**fe(x[i:i + 80000], sampling_rate=16000, return_tensors="pt")).logits, -1)[0, 0].item() for i in range(0, max(1, len(x) - 24000), 80000)]) if len(x) > 8000 else 1
                 f.write("\t".join([p.stem, str(int(p.stat().st_mtime)), f"{difflib.SequenceMatcher(None, t, limpa(o), autojunk=False).ratio():.2f}", f"{br:.2f}", f"{nota(x):.0f}", f"{len(x) / 16000:.2f}", str(len(t)), texto[p.stem], o, voz[p.stem]]) + "\n"); f.flush()
-    todas = [c for c in le().values() if (Path(a.wavs) / f"{c[0]}.wav").exists()]; meio = {v: float(np.median(h)) for v in {c[9] for c in todas} if len(h := [float(c[4]) for c in todas if c[9] == v and float(c[4]) and float(c[5]) > 1])}; mau = [c for c in todas if ruim(c, meio)]; longas = [c for c in todas if float(c[5]) > 1.6]
+    todas = [c for c in le().values() if (Path(a.wavs) / f"{c[0]}.wav").exists()]
+    for c in todas: c[2] = f"{difflib.SequenceMatcher(None, limpa(c[7]), limpa(c[8]), autojunk=False).ratio():.2f}"
+    meio = {v: float(np.median(h)) for v in {c[9] for c in todas} if len(h := [float(c[4]) for c in todas if c[9] == v and float(c[4]) and float(c[5]) > 1])}; mau = [c for c in todas if ruim(c, meio)]; longas = [c for c in todas if float(c[5]) > 1.6]
     if eu == 0:
         Path(a.ruins).write_text("\n".join(c[0] for c in mau)); m = lambda i, l: np.mean([float(c[i]) for c in l]) if l else 0
         print(len(todas), "ouvidas,", len(mau), f"para refazer | brasileiro {m(3, longas):.2f} | texto {m(2, longas):.2f}")
