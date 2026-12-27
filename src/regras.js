@@ -2,6 +2,8 @@
 import { DOM, jeitoDe } from './afinidade.js';
 import { encValido } from './encantos.js';
 import { bonusDoMascote } from './mascotes.js';
+import { CONJUNTOS, bonusDosConj, conjDe } from './conjuntos.js';
+import { bonusDaGema, gemasDe } from './gemas.js';
 import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, FESTAS, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RANK_MAX, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
 
 export const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -51,9 +53,10 @@ export function calcularFicha(heroi, ativos = []) {
     const reforco = 1 + 0.07 * (item.mais || 0);
     if (item.dano) { dano = item.dano * reforco; tipoArma = item.base; vinculo = !!item.vinculo; }
     defesaBase += (item.defesa || 0) * reforco;
-    soma(item.bonus);
+    soma(item.bonus); for (const g of gemasDe(item)) soma(Object.fromEntries(bonusDaGema(g, item.slot)));
     if (item.poder) poderes.add(item.poder);
   }
+  soma(bonusDosConj(heroi.equip));
   for (const [id, n] of Object.entries(heroi.talentos)) soma(TALENTOS[id].bonus, n);
   soma(RACAS[racaDe(heroi.aparencia)].bonus);
   const ng = nivelGuilda(heroi.guilda?.xp || 0);
@@ -179,8 +182,19 @@ export function itemValido(x) {
   if (novo.dano) novo.dano = n(x.dano, 1, novo.dano * 1.3); if (novo.defesa) novo.defesa = n(x.defesa, 0, novo.defesa * 1.3);
   novo.mais = Math.round(n(x.mais, 0, 10)); novo.nome = String(x.nome || def.nome).slice(0, 40); novo.nomeProprio = !!x.nomeProprio; if (raridade === 4 && PODERES[x.poder]) novo.poder = x.poder; else delete novo.poder; if (raridade === 4 && x.slot === 'arma' && x.vinculo) novo.vinculo = true;
   delete novo.enc; const enc = x.slot === 'arma' ? encValido(x.enc) : null; if (enc) novo.enc = enc;
+  if (conjDe(x)) novo.conj = x.conj; if (x.furo === 1) novo.furo = 1; const g = gemasDe({ ...novo, gemas: x.gemas }); if (g.length) novo.gemas = g;
   return novo;
 }
+/** Peca de um conjunto: o molde e o nome sao dele, o resto e sorteado como em qualquer item. */
+export function criarPeca(conj, slot, nivel, raridade = 3, rng = Math.random) { const [base, nome] = CONJUNTOS[conj].pecas[slot], i = criarItem({ nivel, raridade, slot, base, rng }); i.conj = conj; i.nome = nome; i.nomeProprio = true; return i; }
+/** Leva um item para outro nivel sem sortear nada: defesa, dano e bonus crescem na mesma conta com que nasceram. */
+export function ajustarNivel(item, nivel) {
+  const de = item.nivel, r = (a, b) => Math.round(a * b * 10) / 10; if (nivel === de) return item;
+  if (item.dano) item.dano = r(item.dano, (6 + nivel * 2.6) / (6 + de * 2.6)); if (item.defesa) item.defesa = Math.round(item.defesa * ((3 + nivel * 1.5) / (3 + de * 1.5)));
+  for (const k in item.bonus) if (AFIXOS[k]) item.bonus[k] = r(item.bonus[k], (AFIXOS[k].base + AFIXOS[k].porNivel * nivel) / (AFIXOS[k].base + AFIXOS[k].porNivel * de)); item.nivel = nivel; return item;
+}
+/** De epica para lendaria: fica mais forte, ganha um poder e abre mais um furo. */
+export function lustrar(item, rng = Math.random) { const f = RARIDADES[4].poder / RARIDADES[item.raridade].poder; if (item.dano) item.dano = Math.round(item.dano * f * 10) / 10; if (item.defesa) item.defesa = Math.round(item.defesa * f); for (const k in item.bonus) item.bonus[k] = Math.round(item.bonus[k] * f * 10) / 10; item.raridade = 4; item.poder ||= sortear(Object.keys(PODERES), rng); return item; }
 export const precoVenda = (item) => Math.round((4 + item.nivel * 3) * (1 + item.raridade * 1.4) * (1 + 0.2 * (item.mais || 0)));
 export const precoCompra = (item) => precoVenda(item) * 5;
 export const custoMelhoria = (item) => ({ ouro: Math.round((15 + item.nivel * 6) * (1 + (item.mais || 0)) * (1 + item.raridade * 0.4)), minerio: 1 + Math.floor((item.mais || 0) * 0.8), essencia: (item.mais || 0) >= 5 ? (item.mais || 0) - 4 : 0 });
@@ -195,7 +209,7 @@ export const desmontar = (item) => ({ minerio: 1 + Math.floor(item.nivel / 8) + 
 export function valorItem(item) {
   if (!item) return 0;
   const reforco = 1 + 0.07 * (item.mais || 0);
-  return ((item.dano || 0) * 2.2 + (item.defesa || 0)) * reforco + Object.keys(item.bonus).length * item.nivel * 0.5;
+  return ((item.dano || 0) * 2.2 + (item.defesa || 0)) * reforco + Object.keys(item.bonus).length * item.nivel * 0.5 + gemasDe(item).length * item.nivel * 0.3;
 }
 
 // ------------------------------------------------------------------ alquimia
@@ -271,7 +285,7 @@ export function novoHeroi({ nome, classe, classePropria = null, aparencia }) {
     habilidades: { [c.habs[0]]: 1 }, barra: [...c.habs], talentos: {}, ouro: 50,
     equip: {}, mochila: [], materiais: { erva_vida: 3, erva_mana: 2, minerio: 2 },
     pocoes: [{ ...prepararPocao(['erva_vida', 'erva_vida']), qtd: 3 }, { ...prepararPocao(['erva_mana', 'erva_mana']), qtd: 2 }], cinto: [0, 1],
-    casa: { parede: '#e6d9bd', telhado: '#a4483a', moveis: [{ t: 'cama', x: -3.5, z: -2.4, r: 0 }, { t: 'bau', x: 3.9, z: -3.2, r: 0 }, { t: 'tapete', x: 0, z: 0, r: 0 }], nivel: 1, fora: [], bau: [] }, casas: {}, deposito: {}, vila: { n: {}, prog: {}, vitorias: 0, recorde: 0, colheu: 0, sossego: false }, duelos: { v: 0, d: 0 }, pvp: false, porao: { fundo: 0, fichas: 0, andares: 0 }, montarias: { usa: null, tem: {} }, mascotes: { usa: null, tem: {} }, atlas: { m: '', p: 0 }, barco: { tem: 0, usa: 0, casco: 0, velas: 0, canhoes: 0, cores: [0, 0, 0], nome: '' }, alto: { gancho: 0, asas: 0, luvas: 0, panos: [0, 1, 2], penas: [], raiz: 0 }, mundao: { base: null, premio: 0, visto: 0, cap: 0 },
+    casa: { parede: '#e6d9bd', telhado: '#a4483a', moveis: [{ t: 'cama', x: -3.5, z: -2.4, r: 0 }, { t: 'bau', x: 3.9, z: -3.2, r: 0 }, { t: 'tapete', x: 0, z: 0, r: 0 }], nivel: 1, fora: [], bau: [] }, casas: {}, deposito: {}, gemas: {}, vila: { n: {}, prog: {}, vitorias: 0, recorde: 0, colheu: 0, sossego: false }, duelos: { v: 0, d: 0 }, pvp: false, porao: { fundo: 0, fichas: 0, andares: 0 }, montarias: { usa: null, tem: {} }, mascotes: { usa: null, tem: {} }, atlas: { m: '', p: 0 }, barco: { tem: 0, usa: 0, casco: 0, velas: 0, canhoes: 0, cores: [0, 0, 0], nome: '' }, alto: { gancho: 0, asas: 0, luvas: 0, panos: [0, 1, 2], penas: [], raiz: 0 }, mundao: { base: null, premio: 0, visto: 0, cap: 0 },
     guilda: { nome: '', cor: '#a83a44', xp: 0 }, missoes: [], hist: { feitas: {}, ativas: {}, marcas: {}, segue: null, paginas: [], achados: [], cobra: '' }, bestiario: {}, chefes: {}, portais: ['vila'], recordeHorda: 0, mortes: 0, abates: 0,
   };
   h.equip.arma = criarItem({ nivel: 1, slot: 'arma', base: c.arma });

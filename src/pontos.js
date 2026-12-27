@@ -1,5 +1,7 @@
 // Pontos, divisoes e vantagens do ranking. So contas: nada aqui fala com a internet nem com a tela.
+import { CONJUNTOS } from './conjuntos.js';
 import { APARENCIA, ARMAS, CLASSES, NIVEL_MAX, PECAS, VOZES, racaDe } from './dados.js';
+import { LENDAS } from './lendarias.js';
 
 const { floor, max, min, round } = Math, DIA = 864e5, SEMANA = 7 * DIA, INICIO = Date.UTC(2026, 0, 5, 3); // segunda, meia-noite de Brasilia
 /** Numero da semana. Muda toda segunda, a meia-noite de Brasilia. */
@@ -64,7 +66,7 @@ export function aparenciaValida(x) {
     altura: faixa(a.altura, 0.86, 1.14), largura: faixa(a.largura, 0.86, 1.2), cabeca: faixa(a.cabeca, 0.88, 1.14), cores: Object.fromEntries(ESPACOS.map((s) => [s, [0, 1, 2].map((i) => cor(c[s]?.[i], ['#3d5fa8', '#7a4a2c', '#d8c49a'][i]))])), visual: {},
   };
 }
-export function visualValido(x) { const v = {}; for (const s of ESPACOS) v[s] = typeof x?.[s] === 'string' && Object.hasOwn(PECAS[s] || {}, x[s]) ? x[s] : null; v.arma = typeof x?.arma === 'string' && Object.hasOwn(ARMAS, x.arma) ? x.arma : null; if (v.arma && ARMAS[v.arma].duas) v.mao2 = null; v.peito ||= 'tunica'; v.pernas ||= 'calca'; v.pes ||= 'botas'; return v; }
+export function visualValido(x) { const v = {}; for (const s of ESPACOS) v[s] = typeof x?.[s] === 'string' && Object.hasOwn(PECAS[s] || {}, x[s]) ? x[s] : null; v.arma = typeof x?.arma === 'string' && Object.hasOwn(ARMAS, x.arma) ? x.arma : null; if (v.arma && ARMAS[v.arma].duas) v.mao2 = null; v.peito ||= 'tunica'; v.pernas ||= 'calca'; v.pes ||= 'botas'; if (typeof x?.lenda === 'string' && Object.hasOwn(LENDAS, x.lenda) && LENDAS[x.lenda].base === v.arma) v.lenda = x.lenda; for (const s of ESPACOS) { const c = x?.conj?.[s]; if (typeof c === 'string' && Object.hasOwn(CONJUNTOS, c)) (v.conj ||= {})[s] = c; } return v; }
 /** O maximo que da para juntar jogando de verdade, com folga. Barra placar inventado sem capricho. */
 const teto = (nivel, ms) => 600 + (max(0, ms) / 36e5) * (2500 + nivel * 260);
 /** Linha do ranking que veio da rede. Devolve a versao limpa, ou null se nao faz sentido. */

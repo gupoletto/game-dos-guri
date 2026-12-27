@@ -7,6 +7,7 @@ import { vestir } from './brilhos.js';
 import { ARMAS, ELEMENTOS, INIMIGOS, RARIDADES } from './dados.js';
 import { ENCANTOS, GRAUS, NIVEL_ENC, ORDEM_ENC, PEDE, custoEncanto, custoMudanca, custoTroca, encDe, nomeDoEnc, resumo } from './encantos.js';
 import { icone } from './icones.js';
+import { LENDAS, lendaDe } from './lendarias.js';
 import { etapaDe } from './missoes.js';
 import { criarObjeto, matFosco } from './modelos.js';
 import { fotoDe } from './retrato.js';
@@ -17,7 +18,7 @@ const armas = (h) => [h.equip.arma, ...h.mochila.filter((x) => x.slot === 'arma'
 export const deGraca = (h) => !algum(h) && Object.keys(h.hist.ativas).some((id) => etapaDe(h.hist, id)?.t === 'encantar');
 /** Foto da arma ja vestida com o elemento. */
 export function fotoArma(i, enc = encDe(i), lado = 190) {
-  return fotoDe(`forja|${i.base}|${i.raridade}|${enc || ''}`, () => { const cor = RARIDADES[i.raridade].cor, g = criarObjeto(`arma_${i.base}`, { roupa1: '#6b4428', roupa2: '#3d74c4', roupa3: '#d8c49a', ...(i.raridade ? { ouro: cor, brilho: cor } : {}) }, { material: matFosco }), l = []; g.traverse((m) => { if (m.isMesh) l.push(m); }); vestir(l, enc); const w = new THREE.Group(); w.add(g); g.rotation.z = -0.72; return w; }, { lado, giro: i.base === 'arco' ? 0.9 : 0.35, alto: 0.05, perto: 0.86 });
+  const L = lendaDe(i); return fotoDe(`forja|${L || i.base}|${i.raridade}|${enc || ''}`, () => { const cor = RARIDADES[i.raridade].cor, g = criarObjeto(L ? `arma_l_${L}` : `arma_${i.base}`, L ? { brilho: LENDAS[L].cor } : { roupa1: '#6b4428', roupa2: '#3d74c4', roupa3: '#d8c49a', ...(i.raridade ? { ouro: cor, brilho: cor } : {}) }, { material: matFosco }), l = []; g.traverse((m) => { if (m.isMesh) l.push(m); }); vestir(l, enc); const w = new THREE.Group(); w.add(g); g.rotation.z = -0.72; return w; }, { lado, giro: i.base === 'arco' ? 0.9 : 0.35, alto: 0.05, perto: 0.86 });
 }
 const pinos = (n, cor) => `<span class="pinos" style="--cor:${cor}" aria-label="grau ${n} de ${NIVEL_ENC}">${Array.from({ length: NIVEL_ENC }, (_, k) => `<i class="${k < n ? 'on' : ''}"></i>`).join('')}</span>`;
 const lista = (el) => { const E = ENCANTOS[el].elem, f = Object.values(INIMIGOS).filter((x) => x.fraco?.includes(E)).map((x) => x.nome); return f.length ? `<p class="sub">Dói mais em: ${f.slice(0, 5).join(', ')}${f.length > 5 ? ` e mais ${f.length - 5}` : ''}</p>` : ''; };

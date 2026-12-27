@@ -1,5 +1,6 @@
 // Desenho proprio de cada material: um SVG pequeno, com contorno escuro, usado nos paineis, nos avisos e no saque que cai no chao.
 import { MATERIAIS } from './dados.js';
+import { GEMAS } from './gemas.js';
 
 // b = borda, c = forma cheia. Caixa de 32 por 32.
 const K = '#2a1c14', f = (d, cor, l = 1.7) => `<path d="${d}" fill="${cor}" stroke="${K}" stroke-width="${l}"/>`, r = (d, cor = K, l = 1.7) => `<path d="${d}" fill="none" stroke="${cor}" stroke-width="${l}"/>`, o = (x, y, ra, cor, l = 1.5, rb = ra) => `<ellipse cx="${x}" cy="${y}" rx="${ra}" ry="${rb}" fill="${cor}"${l ? ` stroke="${K}" stroke-width="${l}"` : ''}/>`, luz = (d, cor = '#ffffff', a = 0.55, l = 1.6) => `<path d="${d}" fill="none" stroke="${cor}" stroke-opacity="${a}" stroke-width="${l}"/>`;
@@ -46,6 +47,17 @@ const D = {
 const SVG = (d, t) => `<svg class="des" viewBox="0 0 32 32" stroke-linejoin="round" stroke-linecap="round" ${t ? `role="img" aria-label="${t}"` : 'aria-hidden="true"'}>${d}</svg>`;
 const NADA = (cor) => o(16, 16, 10, cor || '#ccc');
 /** O desenho do material pronto para entrar no HTML. */
+// Pedras de encaixe: um formato por pedra; o grau aumenta a pedra e o brilho.
+const FORMA = {
+  rubi: ['M16 4 L26 10 L26 21 L16 28 L6 21 L6 10Z', 'M16 9 L21.5 12.4 L21.5 19 L16 23 L10.5 19 L10.5 12.4Z'], esmeralda: ['M10 4 L22 4 L26 8 L26 24 L22 28 L10 28 L6 24 L6 8Z', 'M12.5 9 L19.5 9 L21 10.6 L21 21.4 L19.5 23 L12.5 23 L11 21.4 L11 10.6Z'],
+  safira: ['M10 6 L22 6 L28 13 L16 28 L4 13Z', 'M11.6 13 L14 9.4 L18 9.4 L20.4 13 L16 22Z'], topazio: ['M16 3 L25 14 L16 29 L7 14Z', 'M16 9 L20.4 14.4 L16 22.4 L11.6 14.4Z'], ametista: ['M9 28 L5 15 L9 8 L13 14 L16 3 L20 13 L24 9 L27 17 L23 28Z', 'M13.4 24 L13 14.6 L16 8 L18.8 14.6 L18.6 24Z'],
+  ambar: ['M16 3 C22 10 26 14 26 20 C26 25.4 21.6 28.6 16 28.6 C10.4 28.6 6 25.4 6 20 C6 14 10 10 16 3Z', 'M16 13 C18.6 15.6 20 17.4 20 20 C20 22.6 18.2 24 16 24 C13.8 24 12 22.6 12 20 C12 17.4 13.4 15.6 16 13Z'], opala: ['M16 5 C23.4 5 28 9.8 28 16 C28 22.2 23.4 27 16 27 C8.6 27 4 22.2 4 16 C4 9.8 8.6 5 16 5Z', 'M16 10 C20 10 22.4 12.6 22.4 16 C22.4 19.4 20 22 16 22 C12 22 9.6 19.4 9.6 16 C9.6 12.6 12 10 16 10Z'],
+  onix: ['M16 3 L29 16 L16 29 L3 16Z', 'M16 10 L22 16 L16 22 L10 16Z'],
+};
+for (const [k, [fora, dentro]] of Object.entries(FORMA)) for (let n = 1; n <= 5; n++) {
+  const G = GEMAS[k], t = 0.62 + n * 0.076, extra = { opala: luz('M8 18 C11 22 15 23 19 22', '#ff9ad0', 0.9, 2) + luz('M9 13 C11 9.6 14 8 17 8', '#b8ff9a', 0.9, 2), ambar: r('M16 17 L16 21 M13.6 18 L18.4 20 M18.4 18 L13.6 20', '#5a2c0c', 1.2) }[k] || '';
+  D[`gema_${k}_${n}`] = `<g transform="translate(16 16) scale(${t.toFixed(3)}) translate(-16 -16)">${f(fora, G.cor)}${n > 1 ? `<path d="${dentro}" fill="${G.claro}" fill-opacity="${(0.25 + n * 0.11).toFixed(2)}"/>` : luz('M10 12 L14 8', '#fff', 0.5)}${extra}${n > 2 ? luz('M11 9 L15 6.4', '#fff', 0.9, 2) : ''}</g>${n > 3 ? r('M26 4 L26 9 M23.5 6.5 L28.5 6.5', G.claro, 1.6) : ''}${n > 4 ? r('M5 22 L5 27 M2.5 24.5 L7.5 24.5', G.claro, 1.6) : ''}`;
+}
 export const desenho = (id) => SVG(D[id] || NADA(MATERIAIS[id]?.cor));
 export const temDesenho = (id) => id in D;
 /** O mesmo desenho como endereco de imagem, para virar textura. */

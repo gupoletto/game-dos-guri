@@ -54,6 +54,12 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
   descer mais. Às vezes o andar tem uma cisma: luz queimada, gravidade de folga, ouro em dobro, fiscal ou pressa. A
   cada três andares tem um chefe e um atalho; no nono, O Síndico. São trinta andares, dá para ir em grupo, e quem cai
   volta para cima sem perder nada. As fichas que você ganha valem no balcão do Seu Valdemar.
+- **Pedras, conjuntos e armas com nome**: a Dona Brasa ganhou duas bancadas. Em **Pedras**, ela fura a peça e você
+  encaixa: são oito pedras (rubi, topázio, ônix…) em cinco graus, saem de rocha, bicho e baú, três iguais viram uma
+  melhor, e tirar ou trocar é de graça. Em **Conjuntos** há oito roupas de cinco peças (lobo, tatu, vaga-lume, maré…):
+  duas e três peças dão bônus, e com as cinco a roupa acorda e ganha um dom só dela. E há oito armas de história, cada
+  uma escondida atrás de uma missão: o machado que só vai embora com quem planta três mudas, a espada que lambe farofa,
+  a foice que nunca se atrasa. Elas crescem junto com você e não podem ser vendidas, trocadas nem perdidas.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
 - **Mapa que se descobre**: a névoa some por onde você passa, com prêmio a cada parte explorada. Arraste, aproxime
   com pinça ou roda e toque para fincar uma bandeira. Nove garrafas boiando contam onde ficam as ilhas.
@@ -219,6 +225,8 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/barcos.js`, `src/cascos.js`, `src/mar.js`, `src/telaBarco.js` | Barcos: números e regras (testados), modelo que balança, nado e navegação, estaleiro |
 | `src/zonas.js`, `src/cenaZonas.js` | A cidade no céu e a do fundo do lago: ilhas, pontes, ar, aros, bichos e portas (testados) e o desenho e a vida de cada uma |
 | `src/masmorra.js`, `src/porao.js`, `src/telaPorao.js` | O Subsolo: sorteio das plantas, salas, prêmios e quem está em qual andar (sem tela, testado); o desenho e a vida de cada sala; o painel do elevador |
+| `src/gemas.js`, `src/conjuntos.js`, `src/lendarias.js` | Pedras de encaixe, roupas de conjunto e armas de história: números, preços e o que vem de fora (sem tela, testado) |
+| `src/dotes.js`, `src/cenaDotes.js`, `src/telaPedras.js` | O que cada dom faz na luta; a luz e o som dele; as abas da ferraria |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |
 | `src/atlas.js`, `src/telaMapa.js` | Mapa com névoa: quadrículas e prêmios (testados) e a tela de arrastar e aproximar |
 | `src/mundao.js`, `src/mundaoVivo.js`, `src/telaMundao.js`, `api/_mundo.js` | O Mundão: regras sem tela iguais no servidor e no jogo (testadas), ligação com o jogo e painel |

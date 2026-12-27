@@ -2,6 +2,8 @@
 import * as THREE from 'three';
 import { APARENCIA, ARMAS, PALETA, RACAS, RARIDADES, VOZES, racaDe } from './dados.js';
 import { vestir } from './brilhos.js';
+import { CONJUNTOS, conjDe } from './conjuntos.js';
+import { LENDAS, lendaDe } from './lendarias.js';
 import { encDe, encValido } from './encantos.js';
 import { GOLPES, aplicarGolpe } from './golpes.js';
 import { geometrias, matFosco, matLuz, temPeca } from './modelos.js';
@@ -26,10 +28,10 @@ export const modoVisual = (ap) => (['armadura', 'roupa'].includes(ap.modo) ? ap.
 /** O que aparece em cada espaco: o equipamento, ou o visual escolhido no guarda-roupa. */
 export function visualDe(heroi) {
   const v = {}, ap = heroi.aparencia, proprio = ROUPA.some((s) => ap.visual?.[s]), arm = modoVisual(ap) === 'armadura';
-  for (const s of ['arma', 'mao2']) { const item = heroi.equip[s]; v[s] = item?.base || null; if (item) v[`${s}Raridade`] = item.raridade; } if (encDe(heroi.equip.arma)) v.armaEnc = encDe(heroi.equip.arma);
+  for (const s of ['arma', 'mao2']) { const item = heroi.equip[s]; v[s] = item?.base || null; if (item) v[`${s}Raridade`] = item.raridade; } if (encDe(heroi.equip.arma)) v.armaEnc = encDe(heroi.equip.arma); if (lendaDe(heroi.equip.arma)) v.lenda = heroi.equip.arma.lenda;
   for (const s of ROUPA) {
     const base = heroi.equip[s]?.base || null, escolha = ap.visual?.[s], minha = escolha === 'nada' ? null : escolha || (proprio ? base : SIMPLES[s] || null);
-    v[s] = arm ? base || minha : minha;
+    v[s] = arm ? base || minha : minha; const c = arm && conjDe(heroi.equip[s]); if (c) (v.conj ||= {})[s] = c;
   }
   if (v.arma && ARMAS[v.arma]?.duas) v.mao2 = null;
   return v;
@@ -126,9 +128,10 @@ export class Boneco {
       return this;
     }
     const pele = { pele: ap.pele, pele2: escurecer(ap.pele, 0.78), cabelo: ap.corCabelo, olho: ap.corOlhos, boca: misturar(escurecer(ap.pele, 0.62), '#8c2f2b', 0.35), brilho: ap.brilho || '#7fe0ff', osso: ap.pele, sombra: misturar(ap.pele, ap.corBarba || ap.corCabelo, 0.42), estampa: ap.corEstampa?.[0], estampa2: ap.corEstampa?.[1] };
-    const cor = (slot) => { const [roupa1, roupa2, roupa3] = ap.cores?.[slot] || ap.cores?.peito || []; return { ...pele, roupa1, roupa2, roupa3 }; };
+    const cj = (slot) => { const c = visual.conj?.[slot]; return typeof c === 'string' && Object.hasOwn(CONJUNTOS, c) ? c : null; };   // peca de conjunto: as cores sao dele, nao da pessoa
+    const cor = (slot) => { const c = cj(slot), [roupa1, roupa2, roupa3] = c ? CONJUNTOS[c].cores : ap.cores?.[slot] || ap.cores?.peito || []; return { ...pele, roupa1, roupa2, roupa3, ...(c ? { brilho: CONJUNTOS[c].luz } : {}) }; };
     const cp = cor('peito'), P = (peca, cores = cp) => (temPeca(peca) ? [{ peca, cores }] : []);
-    const v = visual, cab = v.cabeca && `cabeca_${v.cabeca}`;
+    const v = visual, cab = v.cabeca && (cj('cabeca') ? `cabeca_cj_${cj('cabeca')}` : `cabeca_${v.cabeca}`);
     // Chapeu cobre o topo: cabelo volumoso daria para ver atravessando.
     let cabelo = ap.cabelo;
     if (['elmo', 'capuz'].includes(v.cabeca)) cabelo = LONGOS.has(cabelo) && v.cabeca === 'elmo' ? cabelo : 'nenhum';
@@ -138,10 +141,10 @@ export class Boneco {
 
     const raca = E ? 'humano' : racaDe(ap), [rAlt, rLarg, rCab] = RACAS[raca].corpo, tracos = raca === 'humano' || (raca === 'elfo' && v.cabeca === 'capuz') ? [] : P(`raca_${raca}`, { ...pele, osso: '#f3ead2' });
     const semRosto = E?.extra?.includes('cabeca_caveira'), extras = (...n) => (ap.extras || []).filter((x) => n.includes(x)).flatMap((x) => P(`extra_${x}`, pele));
-    this._por('tronco', [...P(E?.tronco || 'base_tronco', pele), ...P(`peito_${v.peito}_tronco`), ...(ESTAMPA_EM.has(v.peito) ? P(`estampa_${ap.estampa}`, pele) : []), ...extras('corrente')]);
+    this._por('tronco', [...P(E?.tronco || 'base_tronco', pele), ...P(`peito_${v.peito}_tronco`), ...(ESTAMPA_EM.has(v.peito) && !cj('peito') ? P(`estampa_${ap.estampa}`, pele) : []), ...extras('corrente')]);
     this._por('cabeca', [...P('base_cabeca', pele), ...(semRosto || especie?.includes('goblin') ? [] : raca === 'anao' ? [] : P(`nariz_${ap.nariz || 'botao'}`, pele)), ...tracos, ...P(`sobrancelha_${ap.sobrancelha}`, { ...pele, cabelo: ap.corSobrancelha || ap.corCabelo }), ...P(`cabelo_${cabelo}`, { ...pele, roupa2: ap.cores?.cabeca?.[1] || cp.roupa2 }), ...P(`barba_${ap.barba}`, barba), ...P(`rosto_${ap.rosto}`, { ...pele, roupa1: ap.cores?.peito?.[0] }), ...(cab ? P(cab, cor('cabeca')) : []), ...extras('argolas', 'brinco', 'pinta', 'sardas', ...(cab ? [] : ['oculos_testa'])), ...(E?.extra || []).flatMap((x) => P(x, pele))]);
     this._solto('olhos', P(`olhos_${ap.olhos}`, pele)); this.bocas = temPeca(`boca_${ap.boca}`) && !semRosto ? [this._solto('boca', P(`boca_${ap.boca}`, pele)), this._solto('boca', P('boca_fala', pele))] : null; this.bocas?.[1].forEach((m) => { m.visible = false; });
-    if (v.costas) this._solto('costas', P(`costas_${v.costas}`, cor('costas'))); this.pano = ['capa', 'manto', 'cachecol'].includes(v.costas);
+    if (v.costas) this._solto('costas', P(cj('costas') ? `costas_cj_${cj('costas')}` : `costas_${v.costas}`, cor('costas'))); this.pano = !cj('costas') && ['capa', 'manto', 'cachecol'].includes(v.costas);
     for (const l of ['D', 'E']) {
       const e = l === 'E';
       this._por(`braco${l}`, [...P('base_braco', pele), ...P(`peito_${v.peito}_braco`)], !e);
@@ -155,7 +158,7 @@ export class Boneco {
       const mao = v.arma === 'arco' ? 'maoE' : 'maoD', r = RARIDADES[v.armaRaridade || 0];
       const cores = v.armaRaridade ? { ouro: r.cor, brilho: r.cor, ...(v.armaRaridade === 4 ? { metal: '#ffe6b0' } : {}) } : {};
       const antes = this.malhas.length;
-      this._por(mao, P(`arma_${v.arma}`, cores));
+      const lenda = typeof v.lenda === 'string' && Object.hasOwn(LENDAS, v.lenda) && LENDAS[v.lenda].base === v.arma ? v.lenda : null; this._por(mao, lenda ? P(`arma_l_${lenda}`, { brilho: LENDAS[lenda].cor }) : P(`arma_${v.arma}`, cores));
       if (v.arma === 'garras') this._por('maoE', P('arma_garras', cores), true);
       for (const m of this.malhas.slice(antes)) { m.rotation.x = v.arma === 'cajado' ? 0.28 : v.arma === 'arco' ? Math.PI / 2 : v.arma === 'garras' ? Math.PI : 1.35; if (v.arma === 'garras') m.scale.multiplyScalar(1.3); if (ARMAS[v.arma]?.alcance > 3 && v.arma !== 'montante') m.position.set(0, 0.02, 0.06); }
       this.malhaArma = this.ponta ? this.malhas[antes] : null; this.cabo = this.malhas[antes] || null; this.enc = encValido(v.armaEnc); if (this.enc) vestir(this.malhas.slice(antes), this.enc); this.naMao.push(...this.malhas.slice(antes));

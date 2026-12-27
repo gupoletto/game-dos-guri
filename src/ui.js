@@ -36,7 +36,7 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 /** Botao de macro: iniciais das palavras, ou o comeco do nome. */
 const sigla = (n) => { const p = n.trim().split(/\s+/); return (p.length > 1 ? p.map((x) => x[0]).join('').toUpperCase() : p[0]).slice(0, 3); };
 const ACOES = [['mochila', 'Backpack', 'Mochila'], ['habilidades', 'BookOpen', 'Habilidades'], ['missoes', 'ScrollText', 'Diário'], ['mapa', 'Mapa', 'Mapa'], ['grupo', 'Users', 'Grupo'], ['ranking', 'Trophy', 'Ranking'], ['config', 'Settings', 'Ajustes']];
-const MEXE = new Set(['vender', 'mat', 'comprar', 'largar', 'equipar', 'entregar', 'guardar', 'pegar', 'reforjar', 'fazer', 'por', 'tirar', 'comidaPet', 'levaPet', 'doar', 'subir', 'encantar', 'passar', 'comprarBarco', 'melhorarBarco', 'melhorarAlto', 'linho', 'ficha']);   // acoes que mudam a lista embaixo do dedo
+const MEXE = new Set(['vender', 'mat', 'comprar', 'largar', 'equipar', 'entregar', 'guardar', 'pegar', 'reforjar', 'fazer', 'por', 'tirar', 'comidaPet', 'levaPet', 'doar', 'subir', 'encantar', 'passar', 'comprarBarco', 'melhorarBarco', 'melhorarAlto', 'linho', 'ficha', 'encaixa', 'tirag', 'junta', 'costura', 'ajusta', 'lustra', 'furar', 'busca']);   // acoes que mudam a lista embaixo do dedo
 const MAIS = ['habilidades', 'grupo', 'ranking', 'config'];
 const FONTE = '"Baloo 2 Variable", system-ui, sans-serif', ESTILO = { dano: ['#ffffff', 19], critico: ['#ffd24a', 29], sofrido: ['#ff6a5a', 22], cura: ['#8fe08a', 20], xp: ['#c9b3ff', 16], ouro: ['#ffd76a', 16], fraco: ['#ffa03c', 25], elemento: ['#ffb84a', 17], frase: ['#ffe28a', 23], resiste: ['#a9b0b8', 15] };
 
@@ -94,7 +94,7 @@ export class UI {
     if (d.a && this.aberto && this.painel.contains(b)) { const f = PAINEIS[this.aberto].acoes?.[d.a]; if (f && !b.disabled && b.tagName !== 'INPUT' && b.tagName !== 'SELECT') { if (this._repique(d.a, d.v)) return; const r = f(this, this.jogo, this.est, d.v, b); if (r !== false) this.redesenhar(); } }
   }
   /** O segundo clique de um duplo clique nao pode vender o item que subiu na lista, nem apertar algo de uma tela que acabou de abrir. */
-  _repique(a, v) { const t = performance.now(), u = this._mexeu; if (t - (this.abriu || 0) < 220) return true; if (!MEXE.has(a)) return false; if (u && t - u.t < 280 && (a === 'comprar' || a === 'comprarBarco' || a === 'melhorarBarco' || a === 'melhorarAlto' || a === 'ficha' || a === 'doar' || a === 'subir' || a === 'encantar' || u.a !== a || u.v !== v)) return true; this._mexeu = { t, a, v }; return false; }
+  _repique(a, v) { const t = performance.now(), u = this._mexeu; if (t - (this.abriu || 0) < 220) return true; if (!MEXE.has(a)) return false; if (u && t - u.t < 280 && (a === 'comprar' || a === 'comprarBarco' || a === 'melhorarBarco' || a === 'melhorarAlto' || a === 'ficha' || a === 'doar' || a === 'subir' || a === 'encantar' || a === 'costura' || a === 'ajusta' || a === 'lustra' || a === 'furar' || u.a !== a || u.v !== v)) return true; this._mexeu = { t, a, v }; return false; }
   _entrada(e, fim) { const d = e.target.dataset; if (!d.a || !this.aberto) return; const f = PAINEIS[this.aberto].acoes?.[d.a]; if (!f) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value, r = f(this, this.jogo, this.est, d.v, e.target, v); if (r !== false && fim && e.type === 'change') this.redesenhar(); }
   escrever() { if (!this.jogo.ligado) return; const f = $('#chat form'); f.hidden = false; f[0].focus(); }
 

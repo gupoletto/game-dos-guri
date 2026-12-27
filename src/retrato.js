@@ -1,6 +1,8 @@
 // Fotos 3x4 dos personagens e miniaturas dos itens, tiradas dos proprios modelos do jogo.
 import * as THREE from 'three';
+import { CONJUNTOS } from './conjuntos.js';
 import { RACAS, RARIDADES, porte, racaDe } from './dados.js';
+import { LENDAS } from './lendarias.js';
 import { U } from './materiais.js';
 import { criarObjeto, matFosco, temPeca } from './modelos.js';
 import { Boneco } from './personagem.js';
@@ -26,9 +28,9 @@ export function retrato(ap, visual, { lado = 176, corpo = false, especie = null 
 }
 const PECA = { arma: (b) => [`arma_${b}`], mao2: (b) => [`mao2_${b}`], cabeca: (b) => [`cabeca_${b}`], costas: (b) => [`costas_${b}`], peito: (b) => [`peito_${b}_tronco`], pernas: (b) => [`pernas_${b}_coxa`, `pernas_${b}_canela`], pes: (b) => [`pes_${b}`] };
 /** Miniatura do item; vazio se ele nao tem modelo proprio (anel, amuleto). */
-export function miniatura(slot, base, raridade = 0, cores = null) {
-  const k = [slot, base, raridade, cores].join(); if (cache.has(k)) return cache.get(k); const nomes = (PECA[slot]?.(base) || []).filter(temPeca); if (!nomes.length || !R) return '';
-  const [r1, r2, r3] = cores || ['#6b4428', '#3d74c4', '#d8c49a'], c = { roupa1: r1, roupa2: r2, roupa3: r3, ...(raridade ? { ouro: RARIDADES[raridade].cor, brilho: RARIDADES[raridade].cor } : {}) }, g = new THREE.Group();
+export function miniatura(slot, base, raridade = 0, cores = null, { conj = null, lenda = null } = {}) {
+  const k = [slot, base, raridade, cores, conj, lenda].join(); if (cache.has(k)) return cache.get(k); const nomes = (lenda ? [`arma_l_${lenda}`] : conj && (slot === 'cabeca' || slot === 'costas') ? [`${slot}_cj_${conj}`] : PECA[slot]?.(base) || []).filter(temPeca); if (!nomes.length || !R) return '';
+  const [r1, r2, r3] = cores || (conj ? CONJUNTOS[conj].cores : ['#6b4428', '#3d74c4', '#d8c49a']), c = { roupa1: r1, roupa2: r2, roupa3: r3, ...(lenda ? { brilho: LENDAS[lenda].cor } : conj ? { brilho: CONJUNTOS[conj].luz } : raridade ? { ouro: RARIDADES[raridade].cor, brilho: RARIDADES[raridade].cor } : {}) }, g = new THREE.Group();
   nomes.forEach((n, i) => { for (const lado of slot === 'pernas' || slot === 'pes' ? [-1, 1] : [1]) { const o = criarObjeto(n, c, { material: matFosco }); o.position.set(slot === 'pernas' || slot === 'pes' ? lado * 0.11 : 0, -i * 0.24, 0); if (lado < 0) o.scale.x = -1; g.add(o); } });
   const w = new THREE.Group(); w.add(g); if (slot === 'arma') g.rotation.set(0, base === 'arco' ? 1.2 : 0.5, 0); else g.rotation.y = slot === 'costas' ? Math.PI + 0.5 : 0.5; w.rotation.z = slot === 'arma' ? -0.7 : 0; w.updateMatrixWorld(true);
   const caixa = new THREE.Box3().setFromObject(w), m = caixa.getCenter(new THREE.Vector3()), t = caixa.getSize(new THREE.Vector3()), d = Math.max(t.x, t.y) * 2.6 + t.z * 0.5; cena.add(w); cam.position.set(m.x, m.y + d * 0.08, m.z + d); cam.lookAt(m); const u = foto(112); w.removeFromParent(); w.traverse((x) => x.isMesh && x.geometry.dispose?.()); cache.set(k, u); return u;

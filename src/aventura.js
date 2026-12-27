@@ -72,9 +72,9 @@ export class Aventura {
     this._limpar(this.objs); this.objs = []; const h = this.h, poe = (id, x, z, op = {}) => { const o = { id, x, z, r: op.r || 2.4, ...op }; const y = noFundo(x) ? 0 : altura(x, z); if (op.peca) { o.o = criarObjeto(op.peca, op.cores); o.o.position.set(x, y + (op.y || 0), z); o.o.rotation.y = op.giro ?? 0.5; this.grupo.add(o.o); } if (op.cor) { o.luz = feixe(op.cor); o.luz.position.set(x, y, z); this.grupo.add(o.luz); } this.objs.push(o); return o; };
     for (const m of ativas(h)) {
       const e = etapaDe(h, m.id), a = h.ativas[m.id], cor = CORES[m.tipo];
-      if (e.t === 'mexer') for (const p of pontosDe(h, m.id)) poe(m.id, p.x, p.z, { r: p.r, peca: p.peca, cor: e.segredo || p.peca === 'cristal_gelo' ? null : cor, dica: p.dica, ponto: p.i, segredo: e.segredo });
-      if (e.t === 'luta' && a.n < 1 && e.sobra?.antes) poe(m.id, e.x, e.z, { peca: e.sobra.peca }); if (e.t === 'guiar' && m.etapas[a.etapa + 1]?.sobra?.antes) poe(m.id, e.ate.x, e.ate.z, { peca: m.etapas[a.etapa + 1].sobra.peca });
-      if (e.t === 'luta' && a.n >= 1 && e.sobra) poe(m.id, e.x, e.z, { r: 2.6, peca: e.sobra.peca, cor, dica: e.sobra.dica, sobra: true });
+      if (e.t === 'mexer') for (const p of pontosDe(h, m.id)) poe(m.id, p.x, p.z, { r: p.r, peca: p.peca, cores: p.cores, cor: e.segredo || p.peca === 'cristal_gelo' ? null : cor, dica: p.dica, ponto: p.i, segredo: e.segredo });
+      if (e.t === 'luta' && a.n < 1 && e.sobra?.antes) poe(m.id, e.x, e.z, { peca: e.sobra.peca, cores: e.sobra.cores }); if (e.t === 'guiar' && m.etapas[a.etapa + 1]?.sobra?.antes) poe(m.id, e.ate.x, e.ate.z, { peca: m.etapas[a.etapa + 1].sobra.peca });
+      if (e.t === 'luta' && a.n >= 1 && e.sobra) poe(m.id, e.x, e.z, { r: 2.6, peca: e.sobra.peca, cores: e.sobra.cores, cor, dica: e.sobra.dica, sobra: true });
       if (e.t === 'cavar' && a.n >= 1) { poe(m.id, e.x, e.z, { r: 2.4, peca: 'movel_bau', cor: a.n >= 2 || !e.guarda ? cor : null, dica: 'Abrir o baú enterrado', bau: true }); poe(m.id, e.x, e.z, { peca: 'cova', y: -0.05 }); }
       if (e.t === 'ir' || e.t === 'emote') poe(m.id, e.x, e.z, { cor });
       if (e.t === 'seguir') poe(m.id, e.ate.x, e.ate.z, { cor });
@@ -152,7 +152,7 @@ export class Aventura {
   passar(id) {
     const j = this.j, m = MISSOES.get(id), r = avancar(j.heroi, id); if (!r) return; j.ui.marcar();
     if (!r.acabou) { som('pegar'); this._entrou(id); j.salvar(); return; }
-    const { xp, ouro, item } = r.premio, ganho = Math.round(xp * j.ficha.xp); som(item ? 'raro' : 'missao'); j.ui.premio({ nome: m.nome, tipo: TIPOS[m.tipo], cor: CORES[m.tipo], xp: ganho, ouro, item, fim: m.fim }); if (item && j.heroi.mochila.length >= 48) j.heroi.casa.bau.push(item), j.ui.aviso(`Mochila cheia: ${item.nome} foi para o baú de casa`, 'bom'); else if (item) j.heroi.mochila.push(item);
+    const { xp, ouro, item, gemas } = r.premio, ganho = Math.round(xp * j.ficha.xp); som(item ? 'raro' : 'missao'); j.ui.premio({ nome: m.nome, tipo: TIPOS[m.tipo], cor: CORES[m.tipo], xp: ganho, ouro, item, fim: m.fim }); if (item && j.heroi.mochila.length >= 48) j.heroi.casa.bau.push(item), j.ui.aviso(`Mochila cheia: ${item.nome} foi para o baú de casa`, 'bom'); else if (item) j.heroi.mochila.push(item); for (const g of gemas) j.pegouGema(g);
     j.dar({ xp: ganho, ouro }); j.pontuar(PONTOS.missao(m)); j.mundao.conta('missao'); j.mundao.capitulo(capitulo(this.h)); j.heroi.guilda.xp += 15 + m.nivel * 3; this._fixos(); this.sujo = true; j.salvar(); if (id === 'c7_fim') this._final(); if (id === 'c7_dia') j.apos(5.5, () => j.ui.creditos()); this.autoT = j.t + 3;
   }
 

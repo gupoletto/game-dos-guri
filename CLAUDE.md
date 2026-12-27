@@ -15,14 +15,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas` e `porao`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao` e `itens`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## História
 - O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
-- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`. Das alturas: `gancho`, `poleiro`, `pena`, `planar` e `escalar`; `alto: 'gancho'` numa etapa entrega o aparelho. Das zonas: `chegar` e `aros`. Do Subsolo: `andar`.
+- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`. Das alturas: `gancho`, `poleiro`, `pena`, `planar` e `escalar`; `alto: 'gancho'` numa etapa entrega o aparelho. Das zonas: `chegar` e `aros`. Do Subsolo: `andar`. Dos itens: `gema`, `encaixar`, `costurar` e `conjunto`.
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela), `tesouro` e `resgate` (`src/historia/resgates.js`: alguém pede ajuda, a etapa `guiar` leva até o lugar e o `cerco` é a luta).
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
@@ -147,6 +147,13 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Baú, fonte, máquina e sala estranha são de cada pessoa; fusível é de todos. Quem morre volta para a mata sem perder nada.
 - Rode `testes/masmorra.test.js`: ele anda por cada andar com a colisão de verdade, confere se toda sala é alcançável, se a grade segura e se os espinhos dão passagem.
 - Modelos em `porao.py`; missões e salas estranhas em `src/historia/porao.js`; etapa nova `andar`. Nada entra no duelo.
+
+## Pedras, conjuntos e armas lendárias
+- Sem tela: `src/gemas.js` (oito pedras, cinco graus, furos e preços), `src/conjuntos.js` (oito roupas de cinco peças) e `src/lendarias.js` (oito armas com missão). Na peça: `gemas: [[pedra, grau]]`, `conj` e `lenda`; o que vem de fora passa por `itemValido`, que tira o `lenda`.
+- `src/dotes.js` (`jogo.dotes`) decide quando cada dom dispara e `src/cenaDotes.js` desenha. Os números ficam em `DOM_N`: `testes/itens.test.js` confere que um dom vale entre 1,07 e 1,28 da força de quem não tem. Rode depois de mexer.
+- Lendária cresce com o nível da pessoa (`crescer`), só se ganha por missão e nunca é vendida, desmontada, trocada ou dada. Quem perdeu a arma busca de novo na ferraria (`lendasGuardadas`): nenhuma pode sumir.
+- Dom que aparece para os outros passa por `ver` e vai na rede como `dt`, só com desenho: quem fere e cura é o dono. A roupa e a arma vão no visual (`conj`, `lenda`), conferidas em `visualValido`.
+- Bancadas em `src/telaPedras.js` (abas da ferraria), missões em `src/historia/itens.js`, modelos em `itens.py`. Nada disso entra no duelo.
 
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.

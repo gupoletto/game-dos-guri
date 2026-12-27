@@ -10,7 +10,7 @@ const inteiro = (v, a, b) => limitar(Math.floor(Number(v)) || 0, a, b);
 /** Tudo que vem do outro jogador passa por aqui antes de aparecer na tela. */
 export function ofertaValida(o) {
   const r = ofertaVazia(); if (!o || typeof o !== 'object') return r;
-  if (Array.isArray(o.itens)) for (const x of o.itens.slice(0, LIMITE_TROCA.itens)) { let i = null; try { i = itemValido(x); } catch { /* item estragado */ } if (i) r.itens.push(i); }
+  if (Array.isArray(o.itens)) for (const x of o.itens.slice(0, LIMITE_TROCA.itens)) { if (x?.lenda) continue; let i = null; try { i = itemValido(x); } catch { /* item estragado */ } if (i) r.itens.push(i); }
   for (const k of Object.keys(MATERIAIS)) if (o.materiais && Object.hasOwn(o.materiais, k)) { const n = inteiro(o.materiais[k], 0, LIMITE_TROCA.material); if (n) r.materiais[k] = n; }
   r.ouro = inteiro(o.ouro, 0, LIMITE_TROCA.ouro); return r;
 }
