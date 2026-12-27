@@ -24,6 +24,7 @@ export const MARCOS = [
   ...LAMPIOES.map((l, i) => ({ id: `lampiao${i}`, peca: 'lampiao', ...l, r: Math.atan2(-l.x, -l.z), circulo: 0.2, limpa: 3 })),
   { id: 'carroca', peca: 'carroca', x: -76, z: 21, r: 0.7, circulo: 1.4, limpa: 6 },
   { id: 'moinho', nome: 'Moinho Parado', peca: 'moinho', x: -62, z: 116, r: 0.6, circulo: 2.3, limpa: 9 },
+  { id: 'caixote', peca: 'horta_caixote', x: -26.2, z: 87.6, r: 2.4, circulo: 0.55 },
   { id: 'espantalho', nome: 'Roça do Nonô', peca: 'espantalho', x: -28, z: 90, r: 0.3, circulo: 0.3, limpa: 9 },
   { id: 'pesqueiro', nome: 'Canto do Seu Lorota', peca: 'pesqueiro', x: 78.6, z: 120.4, r: -1.45, furos: [[0, 0, 0.3], [0.7, 0.2, 0.3], [-0.72, 0.34, 0.12], [1.45, 0.55, 0.3], [0.15, 0.75, 0.3]], limpa: 9 },
   ...LARGADAS.map((l) => ({ id: `largada_${l.id}`, nome: PISTAS[l.id].nome, peca: 'pista_largada', x: l.x, z: l.z, r: l.r, furos: [[-4.3, 0, 0.4], [4.3, 0, 0.4]] })),

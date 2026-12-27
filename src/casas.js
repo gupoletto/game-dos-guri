@@ -2,6 +2,7 @@
 // Todas abrem o mesmo bau: cada casa nova e cada nivel aumentam as vagas dele. As regras ficam aqui; os paineis, em paineis.js, e a decoracao, em decorar.js.
 import { JARDIM, MATERIAIS, MOVEIS } from './dados.js';
 import { marco } from './historia/lugares.js';
+import { maxLeiras, plantaValida } from './horta.js';
 
 export const VAGAS_VILA = 60, MAX_MOVEIS = 24;
 /** O que cada nivel traz. `vagas` = quanto a mais no bau; `sala` = tamanho do lado de dentro; `moveis` e `fora` = quantas pecas cabem. */
@@ -101,10 +102,10 @@ export function comprarCasa(h, id, ouro) {
 export function guardarTudo(h) { let n = 0; const vagas = vagasDoBau(h); for (const i of [...h.mochila].sort((a, b) => a.raridade - b.raridade || a.nivel - b.nivel)) { if (h.casa.bau.length >= vagas) break; h.mochila.splice(h.mochila.indexOf(i), 1); h.casa.bau.push(i); n++; } return n; }
 
 const cor = (c, padrao) => (/^#[0-9a-f]{6}$/i.test(c) ? c : padrao), n = (v, a) => (Number.isFinite(+v) ? Math.max(-a, Math.min(a, +v)) : 0);
-const pecas = (l, tabela, teto, x, z) => (Array.isArray(l) ? l : []).filter((m) => m && typeof m === 'object' && typeof m.t === 'string' && Object.hasOwn(tabela, m.t)).slice(0, teto).map((m) => ({ t: m.t, x: n(m.x, x), z: n(m.z, z), r: n(m.r, 7) }));
+const pecas = (l, tabela, teto, x, z) => (Array.isArray(l) ? l : []).filter((m) => m && typeof m === 'object' && typeof m.t === 'string' && Object.hasOwn(tabela, m.t)).slice(0, teto).map((m) => { const q = { t: m.t, x: n(m.x, x), z: n(m.z, z), r: n(m.r, 7) }, p = m.t === 'leira' && plantaValida(m.p); if (p) q.p = p; return q; });
 /** Casa que veio de outro jogador (ou de um arquivo): so passa o que o jogo sabe desenhar. `m` = imovel comprado, ou nada para a da vila. */
 export function casaValida(c, m) {
-  const nivel = nivelDaCasa(c, m), f = niveisDe(m)[nivel - 1], s = SALAS[f.sala], q = quintalDe(m, nivel), r = { nivel, parede: cor(c?.parede, '#e6d9bd'), telhado: cor(c?.telhado, '#a4483a'), moveis: pecas(c?.moveis, MOVEIS, f.moveis, s.l / 2 - 0.05, s.f / 2 - 0.05), fora: pecas(c?.fora, JARDIM, f.fora, q.x, Math.max(-q.z0, q.z1)) };
+  const nivel = nivelDaCasa(c, m), f = niveisDe(m)[nivel - 1], s = SALAS[f.sala], q = quintalDe(m, nivel), r = { nivel, parede: cor(c?.parede, '#e6d9bd'), telhado: cor(c?.telhado, '#a4483a'), moveis: pecas(c?.moveis, MOVEIS, f.moveis, s.l / 2 - 0.05, s.f / 2 - 0.05), fora: pecas(c?.fora, JARDIM, f.fora, q.x, Math.max(-q.z0, q.z1)) }; let leiras = 0; r.fora = r.fora.filter((p) => p.t !== 'leira' || ++leiras <= maxLeiras(nivel, !!m));
   for (const k of ['porta', 'madeira', 'piso']) if (cor(c?.[k], '')) r[k] = c[k]; if (typeof c?.topo === 'string' && c.topo !== 'nenhum' && Object.hasOwn(TOPOS, c.topo)) r.topo = c.topo; return r;
 }
 export const casasValidas = (l) => Object.fromEntries(IMOVEIS.filter((m) => l && typeof l === 'object' && Object.hasOwn(l, m.id)).map((m) => [m.id, casaValida(l[m.id], m)]));

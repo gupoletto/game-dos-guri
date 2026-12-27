@@ -36,7 +36,7 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 /** Botao de macro: iniciais das palavras, ou o comeco do nome. */
 const sigla = (n) => { const p = n.trim().split(/\s+/); return (p.length > 1 ? p.map((x) => x[0]).join('').toUpperCase() : p[0]).slice(0, 3); };
 const ACOES = [['mochila', 'Backpack', 'Mochila'], ['habilidades', 'BookOpen', 'Habilidades'], ['missoes', 'ScrollText', 'Diário'], ['mapa', 'Mapa', 'Mapa'], ['grupo', 'Users', 'Grupo'], ['ranking', 'Trophy', 'Ranking'], ['config', 'Settings', 'Ajustes']];
-const MEXE = new Set(['vender', 'mat', 'comprar', 'largar', 'equipar', 'entregar', 'guardar', 'pegar', 'reforjar', 'fazer', 'por', 'tirar', 'comidaPet', 'levaPet', 'doar', 'subir', 'encantar', 'passar', 'comprarBarco', 'melhorarBarco', 'melhorarAlto', 'linho', 'ficha', 'encaixa', 'tirag', 'junta', 'costura', 'ajusta', 'lustra', 'furar', 'busca', 'cozinha', 'vendePeixe', 'compraVara', 'comePrato']);   // acoes que mudam a lista embaixo do dedo
+const MEXE = new Set(['vender', 'mat', 'comprar', 'largar', 'equipar', 'entregar', 'guardar', 'pegar', 'reforjar', 'fazer', 'por', 'tirar', 'comidaPet', 'levaPet', 'doar', 'subir', 'encantar', 'passar', 'comprarBarco', 'melhorarBarco', 'melhorarAlto', 'linho', 'ficha', 'encaixa', 'tirag', 'junta', 'costura', 'ajusta', 'lustra', 'furar', 'busca', 'cozinha', 'vendePeixe', 'compraVara', 'comePrato', 'vende', 'entrega', 'planta']);   // acoes que mudam a lista embaixo do dedo
 const MAIS = ['habilidades', 'grupo', 'ranking', 'config'];
 const FONTE = '"Baloo 2 Variable", system-ui, sans-serif', ESTILO = { dano: ['#ffffff', 19], critico: ['#ffd24a', 29], sofrido: ['#ff6a5a', 22], cura: ['#8fe08a', 20], xp: ['#c9b3ff', 16], ouro: ['#ffd76a', 16], fraco: ['#ffa03c', 25], elemento: ['#ffb84a', 17], frase: ['#ffe28a', 23], resiste: ['#a9b0b8', 15] };
 
@@ -160,7 +160,7 @@ export class UI {
       if (fala && d < 22 && !(j.forte.c && p[1] < 150)) this._balao(n.fala.t, p[0], p[1] - (d < 15 ? 14 : 0)); else if (sn) T(sn.s, p[0], p[1] - (d < 15 ? 25 : 6) + Math.sin(j.t * 4) * 3, d < 25 ? 34 : 26, sn.cor, 800, 6);
     }
     if (!dentroDeCasa(e.x)) j.briga.desenha(P, T, barra);
-    if (j.coleta) this._anel(j.coleta, P, T, barra); j.pesca.desenha(this, T); j.corre.desenha(this, T);
+    if (j.coleta) this._anel(j.coleta, P, T, barra); j.pesca.desenha(this, T); j.corre.desenha(this, T); j.roca.desenha(this, T, P);
     j.mascotes.desenha(P, T); for (const f of j.aventura.falas) { const p = P(f.x, f.y, f.z); if (p && p[2] < 60) this._balao(f.t, p[0], p[1]); } this._bussola(P, T);
     if (e.fala?.ate > j.t) { const p = P(e.x, e.y + 2, e.z); if (p) this._balao(e.fala.t, p[0], p[1]); }
     this.nums = this.nums.filter((n) => { n.k += dt; if (n.k > 0.95) return false; const p = P(n.x, n.y, n.z); if (!p) return true; const [c, t] = ESTILO[n.tipo] || ESTILO.dano, s = n.k < 0.12 ? 0.6 + (n.k / 0.12) * 0.7 : n.k < 0.22 ? 1.3 - ((n.k - 0.12) / 0.1) * 0.3 : 1; g.globalAlpha = Math.min(1, (0.95 - n.k) * 3.4); T(n.t, p[0] + n.dx * n.k, p[1] - 60 * n.k + 38 * n.k * n.k, t * s, n.cor && n.tipo !== 'critico' ? n.cor : c, 800, 4.5); g.globalAlpha = 1; return true; });

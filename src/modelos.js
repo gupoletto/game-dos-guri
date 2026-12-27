@@ -27,7 +27,7 @@ function abrir(o) {
   o.updateWorldMatrix(true, false); g.applyMatrix4(o.matrixWorld); return g;
 }
 export async function carregarModelos(aoAvancar) {
-  const arquivos = ['personagens', 'criaturas', 'mundo', 'natureza', 'historia', 'vila', 'casas', 'mar', 'alto', 'zonas', 'porao', 'itens', 'pesca', 'convivio'];
+  const arquivos = ['personagens', 'criaturas', 'mundo', 'natureza', 'historia', 'vila', 'casas', 'mar', 'alto', 'zonas', 'porao', 'itens', 'pesca', 'convivio', 'horta'];
   let prontos = 0;
   const passo = () => aoAvancar?.(++prontos / arquivos.length);
   await Promise.all(arquivos.map(async (a) => {

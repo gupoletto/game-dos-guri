@@ -112,7 +112,7 @@ export class Boneco {
   /** Guarda a arma e poe a ferramenta de colher na mao: [direita, esquerda]. Nada devolve a arma. */
   _ferramenta(f) {
     const k = f ? f.join() : null; if (k === (this.ferr ?? null)) return; this.ferr = k; for (const m of this.malhasF || []) { m.removeFromParent(); m.geometry.dispose(); } this.malhasF = []; for (const m of this.naMao || []) m.visible = !f; if (!f) return;
-    f.forEach((nome, i) => { if (nome === 'vara') nome += this.vara || 1; if (!nome || !temPeca(`ferr_${nome}`)) return; const n = this.malhas.length; this._por(i ? 'maoE' : 'maoD', [{ peca: `ferr_${nome}` }]); for (const m of this.malhas.splice(n)) { if (nome === 'cesta') m.position.set(0, -0.12, 0.05); else m.rotation.x = 1.35; this.malhasF.push(m); } });
+    f.forEach((nome, i) => { if (nome === 'vara') nome += this.vara || 1; if (!nome || !temPeca(`ferr_${nome}`)) return; const n = this.malhas.length; this._por(i ? 'maoE' : 'maoD', [{ peca: `ferr_${nome}` }]); for (const m of this.malhas.splice(n)) { if (nome === 'cesta') m.position.set(0, -0.12, 0.05); else if (nome === 'regador') m.position.set(0, -0.06, 0.04); else m.rotation.x = 1.35; this.malhasF.push(m); } });
   }
 
   montar(ap, visual = {}, especie = null, coresEspecie = null) {

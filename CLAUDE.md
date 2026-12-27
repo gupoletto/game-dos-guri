@@ -15,7 +15,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao`, `itens`, `pesca` e `convivio`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao`, `itens`, `pesca`, `convivio` e `horta`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
@@ -173,6 +173,12 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Toda montaria corre igual: a velocidade é a da prova (`c.vel`), não a do bicho nem a da ficha. O arco da largada é um marco de `LARGADAS`; o resto só existe durante a prova.
 - O traçado vem de `node ferramentas/pistas.mjs`, que procura caminho livre. Mudou relevo, árvore, casa ou marco perto de uma pista? `testes/corrida.test.js` corre cada uma com a colisão de verdade e confere se quem capricha ganha e quem só anda perde.
 - Quem corre não apanha, não bate e os bichos esquecem (sinal 2048 na rede). Mensagens da corrida em `fx` `cr`, conferidas em `remoto`; com amigos não há rivais do jogo nem medalha.
+
+## Horta do quintal
+- `src/horta.js` tem culturas, tempo, água, colheita, celeiro, preços e pedidos do dia, sem tela; `src/plantar.js` (`jogo.roca`) desenha e cuida de plantar, regar, colher e regar a do amigo; `src/telaHorta.js` é o painel (também aberto pelo Seu Nonô). Modelos em `horta.py`; missões no fim de `src/historia/convivio.js`; etapas `plantar`, `regar`, `colheita`; `leira: 2` numa etapa entrega canteiros.
+- O canteiro é a peça `leira` do quintal, e o que cresce mora nela: `p` = `[cultura, segundos, regas]`, conferido por `plantaValida` dentro de `casaValida`. O tempo é o do relógio de verdade; nada morre por falta de água.
+- Rendimento e planta gigante saem da própria planta (`dado`), para dar igual em todo aparelho. Amigo só rega, por `fx` `ho`; quem confere e muda a horta é o dono.
+- Cultura nova: linha em `CULTURAS`, modelos `planta_<id>`, `planta_<id>_v` e `fruto_<id>`, e um nome que não exista em `PEIXES` nem em `MATERIAIS`. Receita com cultura vai em `RECEITAS` (`pesca.js`), que gasta do celeiro por `despensa`. Rode `testes/horta.test.js`.
 
 ## Conquistas e títulos
 - `src/conquistas.js`: uma linha por conquista em `L`, com o que contar a partir do próprio herói; quem já jogava recebe o que já fez. Número que o herói não guarda vira contador em `CONTAS` e sobe com `somar`. No Mundão `heroi.vila` é a do mundo: vitória de defesa conta por `defesas`.

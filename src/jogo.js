@@ -39,6 +39,7 @@ import { Pescar } from './pescar.js';
 import { Roda } from './roda.js';
 import { Correr, EMPRESTADA } from './correr.js';
 import { selaDeOuro } from './corrida.js';
+import { Plantar } from './plantar.js';
 import { CenaDotes } from './cenaDotes.js';
 import { conjDoInimigo } from './conjuntos.js';
 import { GEMAS, NA_PEDRA, NO_BICHO, acharGema, ganharGema, nomeDaGema } from './gemas.js';
@@ -71,7 +72,7 @@ const CONTATO = { fogo: '#ff8a3c', veneno: '#8ad14f', gelo: '#9be0ff' };
 export class Jogo {
   constructor({ cena, camera, renderer, mundo, ef, imagem, ctl }) {
     Object.assign(this, { cena, camera, renderer, mundo, ef, imagem, ctl, ui: null, rede: new Rede(), ligado: false, t: 0, vistos: {}, chegou: 0, ritmo: 1, congela: 0, ranking: new Ranking(), vantagem: vantagens() }); this.podio = new Podio(cena);
-    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mar = new Navegacao(this); this.voo = new Alturas(this); this.alem = new Alem(this); this.porao = new Porao(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.som = som; this.dotes = new Dotes(this); this.pesca = new Pescar(this); this.roda = new Roda(this); this.corre = new Correr(this); this.dotes.cena = new CenaDotes(this); this.decorar = new Decorar(this);
+    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mar = new Navegacao(this); this.voo = new Alturas(this); this.alem = new Alem(this); this.porao = new Porao(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.som = som; this.dotes = new Dotes(this); this.pesca = new Pescar(this); this.roda = new Roda(this); this.corre = new Correr(this); this.roca = new Plantar(this); this.dotes.cena = new CenaDotes(this); this.decorar = new Decorar(this);
     this.mira = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8, depthWrite: false })); this.mira.visible = false; cena.add(this.mira);
     this.rede.ouvir = (t, d, de) => this._rede(t, d, de);
     this.ranking.mudou = () => { this._topo = null; if (this.ligado) this.ui?.marcar(); };
@@ -91,7 +92,7 @@ export class Jogo {
     if (this.ranking.dentro) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); this._placar(); });
   }
   async parar() {
-    if (!this.ligado) return; this.mundao.sair(); this.social.encerrar(); this.magia.parar(); this.briga.parar(); this.mascotes.parar(); this.forte.parar(); this.mar.parar(); this.corre.parar(); this.roda.parar(); this.voo.parar(); this.alem.parar(); this.porao.parar(); this.desmontar(true); this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
+    if (!this.ligado) return; this.mundao.sair(); this.social.encerrar(); this.magia.parar(); this.briga.parar(); this.mascotes.parar(); this.forte.parar(); this.mar.parar(); this.corre.parar(); this.roca.parar(); this.roda.parar(); this.voo.parar(); this.alem.parar(); this.porao.parar(); this.desmontar(true); this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
     for (const i of this.inimigos.values()) this._tirar(i); for (const o of this.outros.values()) this._tirarOutro(o); this.inimigos.clear(); this.outros.clear();
     for (const t of this.tiros) this.ef.soltar(t.o); for (const s of this.saques) s.o.removeFromParent(); this.tiros = []; this.saques = []; this.zonas = []; this.eu.b.limpar(); this.eu.b.grupo.removeFromParent(); this.ef.esquecer(this.eu.b); this.mundo.fecharInterior(); this.sim = null; this.horda = null;
   }
@@ -432,7 +433,7 @@ export class Jogo {
   }
   /** Efeito so de imagem: aparece aqui e nos outros jogadores. */
   _ver(k, d) { this._mostrar(k, d); if (this.rede.online) this.rede.enviar('fx', { k, d: Object.fromEntries(Object.entries(d).map(([a, b]) => [a, typeof b === 'number' ? +b.toFixed(2) : b])) }); }
-  _visualRemoto(m, o) { if (m.k === 'cr') return this.corre.remoto(m.d, o); if (dist(o, this.eu) > 90) return; if (m.k === 'mg') return this.magia.remoto(m.d, o); if (m.k === 'pt') return this.mascotes.remoto(m.d, o); if (m.k === 'dt') return this.dotes.remoto(m.d); if (m.k === 'pq') return this.pesca.remoto(m.d, o); if (m.k === 'gg') return this.roda.remoto(); if (m.k === 'tiro') { const p = { x: m.p[0], y: m.p[1], z: m.p[2] }; this._lancar({ ...m.h, persegue: false }, 0, m.a, null, 'outro', p); this.tiros[this.tiros.length - 1].dono = o; } else this._mostrar(m.k, m.d); }
+  _visualRemoto(m, o) { if (m.k === 'cr') return this.corre.remoto(m.d, o); if (m.k === 'ho') return this.roca.remoto(m.d, o); if (dist(o, this.eu) > 90) return; if (m.k === 'mg') return this.magia.remoto(m.d, o); if (m.k === 'pt') return this.mascotes.remoto(m.d, o); if (m.k === 'dt') return this.dotes.remoto(m.d); if (m.k === 'pq') return this.pesca.remoto(m.d, o); if (m.k === 'gg') return this.roda.remoto(); if (m.k === 'tiro') { const p = { x: m.p[0], y: m.p[1], z: m.p[2] }; this._lancar({ ...m.h, persegue: false }, 0, m.a, null, 'outro', p); this.tiros[this.tiros.length - 1].dono = o; } else this._mostrar(m.k, m.d); }
   _mostrar(k, d) {
     const ef = this.ef, y = altura(d.x, d.z), lg = dist(d, this.eu);
     if (k === 'corte') ef.corte(d.x, y + (d.y || 0.7), d.z, d.a, d.r, d.arco, d.cor, d.inc || 0);
@@ -545,7 +546,7 @@ export class Jogo {
     for (const o of this.outros.values()) if (!o.vivo) por(o, 2.4, `Levantar ${o.info?.nome}`, () => { this._agir('colher', 0.9, () => {}); this.apos(0.7, () => { this.rede.enviar('reviver', 1, o.id); }); }, 2);
     for (const o of this.outros.values()) if (o.vivo) por(o, 2.1, `Falar com ${o.info?.nome}`, () => this.ui.abrir('amigo', { id: o.id }), -0.9);
     this.lar.perto(por); if (!dentroDeCasa(e.x)) {
-      this.aventura.perto(por); this.magia.perto(por); this.mascotes.perto(por); this.forte.perto(por); this.alem.perto(por); this.porao.perto(por); this.pesca.perto(por); this.roda.perto(por); this.corre.perto(por);
+      this.aventura.perto(por); this.magia.perto(por); this.mascotes.perto(por); this.forte.perto(por); this.alem.perto(por); this.porao.perto(por); this.pesca.perto(por); this.roda.perto(por); this.corre.perto(por); this.roca.perto(por);
       for (const p of PORTAIS) por(p, 2.3, this.heroi.portais.includes(p.id) ? 'Viajar pelo portal' : 'Ativar portal', () => { if (!this.heroi.portais.includes(p.id)) { this.heroi.portais.push(p.id); som('portal'); this.ef.pilar(p.x, p.z, 1.2, '#6fd8ff', 1.2); this.ui.banner(p.nome, 'Portal ativado'); this.salvar(); } else this.ui.abrir('viagem'); });
       for (const c of this.mundo.colheitaPerto || []) por(c, 2, `${COLETA[c.tipo].verbo} ${MATERIAIS[c.tipo].nome}`, () => this._colher(c));
       this.mundo.objBaus.forEach((o, i) => { if (!o || (this.mundo.bausAbertos.get(i) || 0) > Date.now()) return; por({ x: o.position.x, z: o.position.z }, 2, 'Abrir baú do tesouro', () => this._bau(i, o)); });
@@ -602,7 +603,7 @@ export class Jogo {
       const agora = performance.now(), e = this.eu; if (agora - (this._ts || 0) > 80) { this._ts = agora; this.rede.enviar('st', [+e.x.toFixed(2), +e.z.toFixed(2), +e.r.toFixed(2), +e.vel.toFixed(1), Math.ceil(e.vida), this.ficha.vidaMax, (e.vivo ? 1 : 0) | (this.ficha.furtivo ? 2 : 0) | (this.ficha.gigante ? 4 : 0) | (e.rola ? 8 : 0) | (this.emCena || this.social.duelo || this.corre.ativa ? 16 : 0) | (this.eu.monta ? 32 : 0) | (this.social.livre() ? 64 : 0) | (e.guarda ? 128 : 0) | this.mar.flags | this.voo.flag | this.corre.flag, this.heroi.nivel, this.mar.paraRede(), this.voo.paraRede()]); }
       if (this.rede.mando && agora - (this._tf || 0) > 100) { this._tf = agora; for (const id of this.outros.keys()) this.rede.enviar('foto', this.sim.foto(id), id); }
     }
-    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this.voo.quadro(dt); this.alem.quadro(dt); this.porao.quadro(dt); this.pesca.quadro(dt); this.roda.quadro(dt); this.corre.quadro(dt); this._feitos(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.dotes.passo(dt); this.dotes.cena.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
+    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this.voo.quadro(dt); this.alem.quadro(dt); this.porao.quadro(dt); this.pesca.quadro(dt); this.roda.quadro(dt); this.corre.quadro(dt); this.roca.quadro(dt); this._feitos(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.dotes.passo(dt); this.dotes.cena.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
     this.aventura.quadro(da);
     if (this._q % 6 === 0) { this.perto = this.eu.vivo && !this.ui.aberto && !this.emCena ? this._perto() : null; this.ui.dica(this._dicaColeta() || this.pesca.dica() || this.perto?.dica || null); this._clima(); }
     this.palco.quadro(real); this._macro(dt); this._camera(dt); this.ef.atualizar(dt); this.ui.quadro(real);

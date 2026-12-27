@@ -5,6 +5,7 @@ import { som } from './audio.js';
 import { PARTES, TINTAS, TOPOS, cabeNaSala, cabeNoQuintal, encaixar, fichaDaCasa, naCasa, nivelDaCasa, noMapa, pecaDe, pedeDaPeca, quintalDe, salaDe } from './casas.js';
 import { alturaDoMovel, avulso } from './cenaCasas.js';
 import { JARDIM, MOVEIS } from './dados.js';
+import { maxLeiras } from './horta.js';
 import { icone } from './icones.js';
 import { criarObjeto, matFosco, recorte } from './modelos.js';
 import { interiorX } from './mundo.js';
@@ -88,7 +89,7 @@ export class Decorar {
     const A = this.ativo, j = this.j, h = j.heroi, i = this.sel; if (!A) return;
     if (a === 'pronto') return this.fechar(); if (a === 'aba') { A.aba = v; this.fita.scrollLeft = 0; som('clique'); return this._abas(); }
     if (a === 'por') {
-      if (A.lista.length >= A.teto) { som('erro'); return j.ui.aviso(`Cabem ${A.teto} peças aqui. Aumente a casa para caber mais`, 'ruim'); } const def = pecaDe(v), pede = pedeDaPeca(h, def), tem = h.deposito[v] || 0; if (!tem && pede) { som('erro'); return j.ui.aviso(pede, 'ruim'); } if (!tem && h.ouro < def.preco) { som('erro'); return j.ui.aviso('Falta ouro', 'ruim'); }
+      if (A.lista.length >= A.teto) { som('erro'); return j.ui.aviso(`Cabem ${A.teto} peças aqui. Aumente a casa para caber mais`, 'ruim'); } if (v === 'leira') { const t = maxLeiras(nivelDaCasa(A.c, A.m), !!A.m); if (A.lista.filter((q) => q.t === 'leira').length >= t) { som('erro'); return j.ui.aviso(`Cabem ${t} canteiros neste quintal. Aumente a casa para caber mais`, 'ruim'); } } const def = pecaDe(v), pede = pedeDaPeca(h, def), tem = h.deposito[v] || 0; if (!tem && pede) { som('erro'); return j.ui.aviso(pede, 'ruim'); } if (!tem && h.ouro < def.preco) { som('erro'); return j.ui.aviso('Falta ouro', 'ruim'); }
       const it = this._livre(v); if (!it) { som('erro'); return j.ui.aviso('Não sobrou espaço livre', 'ruim'); } if (tem) { if (tem > 1) h.deposito[v]--; else delete h.deposito[v]; } else h.ouro -= def.preco; A.lista.push(it); const n = this._poe(it); if (!tem) A.novos.add(it); n.surge = 0.001; this._escolhe(n); som(tem ? 'pegar' : 'moeda'); j.aventura.evento('decorar', v); return this._mudou();
     }
     if (a === 'cor') return this._pinta(v.slice(0, v.indexOf('|')), v.slice(v.indexOf('|') + 1));
@@ -96,7 +97,7 @@ export class Decorar {
     if (!i) return; const it = i.it;
     if (a === 'girar') { if (A.tabela[it.t].parede) return som('erro'); it.r = (it.r + (+v || 1) * (PI / 8) + PI * 2) % (PI * 2); i.bom.r = it.r; this._assenta(i); return som('passo'); }
     const tira = () => { A.lista.splice(A.lista.indexOf(it), 1); A.itens.splice(A.itens.indexOf(i), 1); i.o.removeFromParent(); this._escolhe(null); };
-    if (a === 'guardar') { h.deposito[it.t] = min(99, (h.deposito[it.t] || 0) + 1); tira(); som('pegar'); return this._mudou(); }
+    if (it.p && (a === 'guardar' || a === 'vender')) j.roca.tirar(it); if (a === 'guardar') { h.deposito[it.t] = min(99, (h.deposito[it.t] || 0) + 1); tira(); som('pegar'); return this._mudou(); }
     if (a === 'vender') { h.ouro += this._valor(it); tira(); som('moeda'); return this._mudou(); }
   }
   /** Quem acabou de comprar e se arrependeu recebe tudo de volta. */

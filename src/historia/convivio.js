@@ -1,4 +1,4 @@
-// Missoes do convivio: a Roda da Berenice (../semanal.js) e as corridas da Dona Cota (../corrida.js).
+// Missoes do convivio: a Roda da Berenice (../semanal.js) as corridas da Dona Cota (../corrida.js) e a roça do Seu Nonô (../horta.js).
 export const CONVIVIO = [
   {
     id: 'm_arena1', tipo: 'estranho', arco: 'A Roda da Berenice', nome: 'Respeitável público', de: 'berenice', nivel: 7, minimo: 5, peso: 0.9, ouro: 120,
@@ -120,5 +120,68 @@ cota: Toma, leva isto. Era do bicho mais rápido que eu já tive. Ele fugiu. Por
 ` },
     ],
     item: { slot: 'amuleto', base: 'amuleto', raridade: 3, nome: 'Ferradura do Fujão', bonus: { velocidade: 5, critico: 4, ouro: 6 } },
+  },
+  {
+    id: 'm_horta1', tipo: 'estranho', arco: 'A roça do Seu Nonô', nome: 'O legume sem suspense', de: 'nono', nivel: 4, minimo: 3, peso: 0.7, ouro: 80,
+    abre: `
+nono: Shhh! A Clotilde está escrevendo sobre a paciência. É o terceiro capítulo. Ela largou nos dois primeiros.
+eu: E o senhor, está fazendo o quê?
+nono: Plantando! Alguém nesta casa precisa trabalhar.
+nono: Leva dois canteiros. Põe no quintal da sua casa, planta e rega. Quando aparecer a gota, a terra está com sede.
+eu: E se eu esquecer de regar?
+nono: Ela espera. Planta não guarda mágoa. Quem guarda é galinha.
+nono: Começa pelo rabanete. É o único legume que não faz suspense.
+`,
+    etapas: [
+      { t: 'mexer', o: 'Pegue os dois canteiros no caixote do Seu Nonô', som: 'raiz', leira: 2, pontos: [{ x: -26.2, z: 87.6, r: 2.6, dica: 'Pegar os canteiros', fala: ': Dois canteiros, um punhado de terra e um bilhete: "Falar com a planta ajuda. Discutir, não."' }] },
+      { t: 'decorar', alvo: 'leira', o: 'Ponha um canteiro no quintal: entre em Arrumar a casa, por fora' },
+      { t: 'plantar', o: 'Plante alguma coisa no canteiro' },
+      { t: 'regar', o: 'Regue a plantação quando aparecer a gota' },
+      { t: 'colheita', n: 2, o: 'Colha a sua primeira plantação' },
+      { t: 'falar', com: 'nono', o: 'Conte para o Seu Nonô', d: `
+nono: Nasceu? Nasceu mesmo? Eu sabia! Quer dizer, eu torci muito.
+> Eu conversei com ela. | horta=conversa
+  nono: E o que ela respondeu? ...Nada? Então é das educadas.
+> Eu só reguei. | horta=rega
+  nono: Só! Tem gente que passa a vida inteira sem regar nada.
+> Eu quase cavei para ver. | horta=cavei
+  nono: Todo mundo quase cava. Eu cavei. Por isso sou calvo.
+nono: Traz a colheita para mim. A vizinhança toda faz encomenda, e a Clotilde cobra comissão.
+: A galinha olha para você e risca um número no chão. É um número alto.
+` },
+    ],
+    item: { slot: 'cabeca', base: 'bone', raridade: 2, nome: 'Boné de Quem Planta', bonus: { vida: 8, regen: 0.4 } },
+  },
+  {
+    id: 'm_horta2', tipo: 'estranho', arco: 'A roça do Seu Nonô', nome: 'O espantalho pediu demissão', de: 'nono', nivel: 12, minimo: 10, peso: 0.9, ouro: 200, requer: ['m_horta1'],
+    abre: `
+nono: Tragédia! O espantalho pediu demissão!
+eu: O espantalho é de palha.
+nono: Palha com carteira assinada! Ele disse que não assusta mais ninguém. Os goblins levam a abóbora e ainda deixam bilhete!
+: O bilhete diz: "Estava boa. Faltou sal."
+nono: Faltou sal! Na minha abóbora!
+eu: Eu falo com eles.
+nono: Fala com as duas mãos.
+`,
+    etapas: [
+      { t: 'luta', o: 'Dê um susto nos goblins, ao lado da roça', x: -46, z: 100, raio: 11, nivel: 12, ondas: [['goblin*3', 'goblin_arqueiro'], ['goblin*2', 'goblin_arqueiro', 'goblin!Crítico de Abóbora']], vozes: ['Faltou sal!', 'Cadê a sobremesa?', 'Eu volto pela torta!', 'O espantalho deixou!'], depois: `
+: O Crítico de Abóbora larga um caderninho. Página um: "Nota oito. O espantalho é simpático."
+eu: ...ele gostava de vocês.
+` },
+      { t: 'colheita', alvo: 'cenoura', n: 6, o: 'Colha 6 cenouras: o espantalho pediu um nariz novo, e caprichado' },
+      { t: 'falar', com: 'nono', o: 'Leve as cenouras para o Seu Nonô', d: `
+nono: Seis narizes! Um para cada dia da semana. No domingo ele não assusta ninguém.
+eu: Ele voltou?
+nono: Voltou! Leu a nota oito e chorou palha. Agora quer autógrafo do goblin.
+> Ele é um ótimo espantalho. | espantalho=otimo
+  nono: Fala baixo. Se ele ouvir, pede aumento.
+> Ele é muito simpático para o cargo. | espantalho=simpatico
+  nono: É o que diz a ficha dele. Está escrito em "defeitos".
+> E a sétima cenoura? | espantalho=setima
+  nono: Que sétima? ...Clotilde! O que é isso no seu bico?
+nono: Põe um espantalho no seu quintal também. Planta gosta de companhia: sempre nasce uma a mais.
+` },
+    ],
+    item: { slot: 'amuleto', base: 'amuleto', raridade: 3, nome: 'Botão do Espantalho', bonus: { ouro: 8, sorte: 5, defesa: 4 } },
   },
 ];

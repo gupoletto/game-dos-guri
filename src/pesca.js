@@ -1,4 +1,5 @@
 // Pesca sem tela: que agua e esta, quem mora nela, a briga na ponta da linha, o livro de peixes e as receitas. Quem mostra e pescar.js e telaPesca.js.
+import { CULTURAS } from './horta.js';
 import { FESTAS, LAGO, MATERIAIS } from './dados.js';
 import { ILHAS, noMar } from './ilhas.js';
 import { BREJO } from './regioes.js';
@@ -149,21 +150,30 @@ export const RECEITAS = {
   casaca: R('Pirarucu de Casaca', { pirarucu: 1, mel: 1 }, { vida: 8, defesa: 9 }, '#b0483a', 'O único prato que se veste para o jantar.'),
   brasa: R('Caldo de Piranha', { piranha: 1, erva_fogo: 2 }, { dano: 6, fogo: 35 }, '#ff5a2c', 'Um gole e você entende por que ela estava brava.'),
   nuvem: R('Suspiro de Nuvem', { nuvem: 1, mel: 1 }, { velocidade: 5, critico: 3 }, '#e6ecff', 'Some na boca. Some mesmo. Tem que ser rápido.'),
+  salada: R('Salada Tagarela', { alface: 3, tomate: 1 }, { velocidade: 5, regen: 0.4 }, '#9ad24a', 'Faz tanto barulho na boca que ninguém ouve a conversa.'),
+  sopa: R('Sopa de Abóbora', { abobora: 1, cenoura: 2 }, { vida: 9, defesa: 4 }, '#f0a030', 'Esquenta até quem não estava com frio.'),
+  pamonha: R('Pamonha de Respeito', { milho: 3 }, { xp: 10, vida: 4 }, '#ffc22c', 'Vem embrulhada, como todo bom presente.'),
+  geleia: R('Geleia de Morango', { morango: 4, mel: 1 }, { mana: 12, regenMana: 0.8 }, '#ff3a4a', 'Dura uma semana. Mentira: dura até alguém achar o pote.'),
+  molho: R('Molho Nervoso', { pimenta: 2, tomate: 2 }, { dano: 6, velAtaque: 3 }, '#d8281c', 'Você não toma o molho. Ele toma você.'),
+  suco: R('Suco de Melancia', { melancia: 1 }, { fogo: 30, velocidade: 4 }, '#ff5a5a', 'Refresca até pensamento.'),
+  cha: R('Chá da Lua', { flor_lua: 1, erva_mana: 1 }, { danoCritico: 12, sorte: 8 }, '#b9a8ff', 'Tem gosto de meia-noite, com uma colher de açúcar.'),
   peixada: { ...R('Peixada da Turma', { tres: 3, erva_vida: 1 }, FESTAS.peixada.bonus, '#ffd24a', 'Três peixes diferentes numa panela só. Alimenta quem estiver em volta.'), base: true, turma: true, dura: FESTAS.peixada.dura },
 };
 export const ORDEM_RECEITAS = Object.keys(RECEITAS);
-export const nomeDoPede = (k, n = 1) => (k === 'peixe' ? (n > 1 ? 'peixes comuns' : 'peixe comum') : k === 'tres' ? 'peixes diferentes' : PEIXES[k]?.nome || MATERIAIS[k].nome);
+export const nomeDoPede = (k, n = 1) => (k === 'peixe' ? (n > 1 ? 'peixes comuns' : 'peixe comum') : k === 'tres' ? 'peixes diferentes' : PEIXES[k]?.nome || (CULTURAS[k] ? CULTURAS[k][n > 1 ? 'varios' : 'nome'] : MATERIAIS[k].nome));
 /** Peixe que abre a receita (null: todo mundo ja sabe). */
 export const chaveDa = (id) => (RECEITAS[id].base ? null : Object.keys(RECEITAS[id].pede)[0]);
-export const sabe = (h, id) => { const c = chaveDa(id); return !c || !!h.pesca.livro[c]; };
-const tem = (h) => (k, n) => (PEIXES[k] ? (h.pesca.cesto[k] || 0) >= n : (h.materiais[k] || 0) >= n);
+export const sabe = (h, id) => { const c = chaveDa(id); return !c || !!(CULTURAS[c] ? h.horta?.livro[c] : h.pesca.livro[c]); };
+/** De onde sai cada ingrediente: o cesto, o celeiro da horta ou a bolsa de materiais. */
+export const despensa = (h, k) => (PEIXES[k] ? h.pesca.cesto : CULTURAS[k] ? h.horta?.cel || {} : h.materiais);
+const tem = (h) => (k, n) => (despensa(h, k)[k] || 0) >= n;
 /** Quais peixes entram no lugar de 'peixe' e 'tres': gasta primeiro os mais simples. */
 export function separar(h, id) {
   const c = h.pesca.cesto, l = ORDEM_PEIXES.filter((k) => c[k] > 0 && !PEIXES[k].unico).sort((a, b) => PEIXES[a].raro - PEIXES[b].raro || c[b] - c[a]), usa = {}; for (const [k, n] of Object.entries(RECEITAS[id].pede)) {
     if (k === 'peixe') { let f = n; for (const p of l) { const q = min(f, c[p]); if (q && PEIXES[p].raro <= 2) { usa[p] = q; f -= q; } if (!f) break; } if (f) return null; } else if (k === 'tres') { if (l.length < n) return null; for (const p of l.slice(0, n)) usa[p] = 1; } else if (!tem(h)(k, n)) return null; else usa[k] = n;
   } return usa;
 }
-export function cozinhar(h, id) { const r = RECEITAS[id]; if (!r || !sabe(h, id)) return null; const usa = separar(h, id); if (!usa || (h.pesca.pratos[id] || 0) >= LIMITE) return null; for (const [k, n] of Object.entries(usa)) { const d = PEIXES[k] ? h.pesca.cesto : h.materiais; d[k] -= n; if (!d[k] && PEIXES[k]) delete d[k]; } h.pesca.pratos[id] = (h.pesca.pratos[id] || 0) + 1; h.pesca.feitas[id] = 1; return usa; }
+export function cozinhar(h, id) { const r = RECEITAS[id]; if (!r || !sabe(h, id)) return null; const usa = separar(h, id); if (!usa || (h.pesca.pratos[id] || 0) >= LIMITE) return null; for (const [k, n] of Object.entries(usa)) { const d = despensa(h, k); d[k] -= n; if (!d[k] && d !== h.materiais) delete d[k]; } h.pesca.pratos[id] = (h.pesca.pratos[id] || 0) + 1; h.pesca.feitas[id] = 1; return usa; }
 export function tirarPrato(h, id) { const p = h.pesca.pratos; if (!RECEITAS[id] || !(p[id] > 0)) return false; p[id]--; if (!p[id]) delete p[id]; return true; }
 
 // ------------------------------------------------------------------ o que e de cada pessoa

@@ -1,3 +1,4 @@
+import { CULTURAS } from '../src/horta.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { FESTAS, LAGO, MATERIAIS } from '../src/dados.js';
@@ -56,7 +57,7 @@ test('varas: preco sobe, cada agua especial avisa o que falta', () => {
   for (let n = 2; n <= TOPO_VARA; n++) { assert.ok(VARAS[n].preco.ouro > (VARAS[n - 1].preco?.ouro || 0) && VARAS[n].nivel > VARAS[n - 1].nivel && VARAS[n].forca > VARAS[n - 1].forca); for (const k of Object.keys(VARAS[n].preco)) assert.ok(k === 'ouro' || MATERIAIS[k], k); }
 });
 test('receitas: todas possiveis, gastam certo e nenhuma vale mais que uma pocao boa', () => {
-  assert.equal(ORDEM_RECEITAS.length, 14); for (const id of ORDEM_RECEITAS) {
+  assert.equal(ORDEM_RECEITAS.length, 21); for (const id of ORDEM_RECEITAS.filter((k) => !CULTURAS[chaveDa(k)])) {
     const r = RECEITAS[id], c = chaveDa(id); assert.ok(c === null || PEIXES[c], `${id} se aprende com peixe`); for (const k of Object.keys(r.pede)) assert.ok(k === 'peixe' || k === 'tres' || PEIXES[k] || MATERIAIS[k], `${id} ${k}`);
     const h = heroi(); assert.equal(sabe(h, id), c === null); assert.equal(cozinhar(h, id), null, 'sem peixe nao sai'); for (const q of ['lambari', 'tilapia', 'cascudo', c].filter(Boolean)) { guardar(h, q, PEIXES[q].de); guardar(h, q, PEIXES[q].de); guardar(h, q, PEIXES[q].de); } const antes = structuredClone([h.pesca.cesto, h.materiais]), usa = cozinhar(h, id); assert.ok(usa, id); assert.equal(h.pesca.pratos[id], 1);
     for (const [k, v] of Object.entries(r.bonus)) { const g = novoHeroi({ nome: 'T', classe: 'guerreiro', aparencia: {} }); while (g.nivel < 30) { g.nivel++; g.atributos.forca += 2; } assert.notDeepEqual(calcularFicha(g, [{ bonus: { [k]: v } }]), calcularFicha(g, []), `${id}: ${k} nao faz nada`); }

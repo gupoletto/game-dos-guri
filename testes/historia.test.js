@@ -1,5 +1,6 @@
 // A historia inteira, conferida sem abrir o jogo: textos, lugares, premios e o caminho do comeco ao fim.
 import { PISTAS } from '../src/corrida.js';
+import { CULTURAS } from '../src/horta.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { Conversa, ler, preencher } from '../src/conversa.js';
@@ -35,7 +36,7 @@ import { AGUA, altura, mover, nomeDoLugar } from '../src/terreno.js';
 import { Simulacao } from '../src/simulacao.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
-const TIPOS = new Set(['correr', 'vencer', 'cartaz', 'pescar', 'cozinhar', 'comer', 'gema', 'encaixar', 'costurar', 'conjunto', 'falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada', 'obra', 'defender', 'casa', 'decorar', 'encantar', 'ilha', 'garrafa', 'gancho', 'poleiro', 'pena', 'planar', 'escalar', 'barco', 'velejar', 'chegar', 'aros', 'andar']);
+const TIPOS = new Set(['plantar', 'regar', 'colheita', 'pedido', 'correr', 'vencer', 'cartaz', 'pescar', 'cozinhar', 'comer', 'gema', 'encaixar', 'costurar', 'conjunto', 'falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada', 'obra', 'defender', 'casa', 'decorar', 'encantar', 'ilha', 'garrafa', 'gancho', 'poleiro', 'pena', 'planar', 'escalar', 'barco', 'velejar', 'chegar', 'aros', 'andar']);
 const textos = (m) => [['abre', m.abre], ...m.etapas.flatMap((e, i) => [[`${i}.d`, e.d], [`${i}.depois`, e.depois], [`${i}.achou`, e.achou], [`${i}.sobra`, e.sobra?.fala], ...(e.pontos || []).map((p, k) => [`${i}.p${k}`, p?.fala])])].filter(([, t]) => t);
 
 test('todo dialogo tem fala de gente que existe e termina, qualquer que seja a escolha', () => {
@@ -110,6 +111,7 @@ function campanha({ estranhos = false, extra = 0 } = {}) {
       else if (e.t === 'encaixar') { const p = h.mochila.find((x) => x.furo) || (h.mochila.push({ ...criarPeca('tatu', 'peito', 4), conj: undefined }), h.mochila.at(-1)); assert.equal(encaixar(h, p, 'rubi', 1), null); assert.ok(acontecer(h, 'encaixar', 'rubi')[0].pronta); avancar(h, m.id); }
       else if (e.t === 'pescar') { const f = PEIXES[e.alvo || 'lambari']; assert.equal(faltaPara(h.pesca, f.agua), null, `${m.id}: a vara nao serve`); assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length && lanceEm(BEIRAS[f.agua].x, BEIRAS[f.agua].z, 0, { largo: Math.PI })?.agua === f.agua, `${m.id}: sem agua`); for (let k = 0; k < total(e); k++) { guardar(h, e.alvo || 'lambari', f.ate); acontecer(h, 'pescar', e.alvo || 'lambari'); } assert.ok(h.hist.ativas[m.id].n >= total(e)); avancar(h, m.id); }
       else if (e.t === 'cartaz') { assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length); assert.ok(acontecer(h, 'cartaz', 'sem_galo')[0].pronta); avancar(h, m.id); }
+      else if (['plantar', 'regar', 'colheita'].includes(e.t)) { if (e.alvo) assert.ok(CULTURAS[e.alvo].nivel <= m.nivel, m.id); assert.ok(h.deposito.leira > 0, `${m.id}: sem canteiro`); assert.ok(acontecer(h, e.t, e.alvo || 'rabanete', total(e))[0].pronta); avancar(h, m.id); }
       else if (e.t === 'correr' || e.t === 'vencer') { const q = PISTAS[e.alvo]; assert.ok(q && q.nivel <= m.nivel, `${m.id}: pista forte demais`); assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length); assert.equal(acontecer(h, e.t, 'nada').length, 0); assert.ok(acontecer(h, e.t, e.alvo)[0].pronta); avancar(h, m.id); }
       else if (e.t === 'cozinhar') { h.pesca.cesto.lambari = 3; assert.ok(cozinhar(h, e.alvo), m.id); assert.ok(acontecer(h, 'cozinhar', e.alvo)[0].pronta); avancar(h, m.id); }
       else if (e.t === 'comer') { assert.ok(tirarPrato(h, e.alvo), m.id); assert.ok(acontecer(h, 'comer', e.alvo)[0].pronta); avancar(h, m.id); }
