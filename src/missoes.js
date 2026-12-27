@@ -2,7 +2,7 @@
 import { INIMIGOS, MATERIAIS, ehPlanta } from './dados.js';
 import { ESTRANHOS } from './historia/estranhos.js';
 import { DOMA } from './historia/doma.js';
-import { OBRAS_HISTORIA } from './historia/obras.js';
+import { FORJA, OBRAS_HISTORIA } from './historia/obras.js';
 import { nivelDa, trava, faltaPara } from './vila.js';
 import { LETRAS } from './historia/letras.js';
 import { PEDRAS } from './historia/lugares.js';
@@ -15,7 +15,7 @@ import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...OBRAS_HISTORIA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
+export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 

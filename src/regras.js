@@ -1,4 +1,5 @@
 // Contas do RPG. Funcoes puras, sem tela e sem rede: da para testar sozinhas.
+import { encValido } from './encantos.js';
 import { bonusDoMascote } from './mascotes.js';
 import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
 
@@ -162,6 +163,7 @@ export function itemValido(x) {
   novo.bonus = {}; for (const [k, v] of Object.entries(x.bonus || {}).slice(0, 6)) if (AFIXOS[k]) novo.bonus[k] = n(v, 0, (AFIXOS[k].base + AFIXOS[k].porNivel * nivel) * 4);
   if (novo.dano) novo.dano = n(x.dano, 1, novo.dano * 1.3); if (novo.defesa) novo.defesa = n(x.defesa, 0, novo.defesa * 1.3);
   novo.mais = Math.round(n(x.mais, 0, 10)); novo.nome = String(x.nome || def.nome).slice(0, 40); novo.nomeProprio = !!x.nomeProprio; if (raridade === 4 && PODERES[x.poder]) novo.poder = x.poder; else delete novo.poder; if (raridade === 4 && x.slot === 'arma' && x.vinculo) novo.vinculo = true;
+  delete novo.enc; const enc = x.slot === 'arma' ? encValido(x.enc) : null; if (enc) novo.enc = enc;
   return novo;
 }
 export const precoVenda = (item) => Math.round((4 + item.nivel * 3) * (1 + item.raridade * 1.4) * (1 + 0.2 * (item.mais || 0)));

@@ -38,7 +38,7 @@ test('resposta errada volta para a pergunta; marca muda falas de depois', () => 
   n = c.proximo(); assert.equal(n.op.length, 1); c.escolher(n.op[0]); assert.equal(c.proximo().t, 'Isso.'); assert.equal(c.proximo().t, 'Lembrei.'); assert.equal(c.proximo(), null);
 });
 test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos', () => {
-  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + OBRAS_HISTORIA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
+  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + OBRAS_HISTORIA.length + FORJA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
   for (const m of LISTA) {
     assert.ok(m.nome && m.peso > 0 && m.nivel >= m.minimo && m.etapas.length, m.id); for (const r of m.requer || []) assert.ok(MISSOES.has(r), `${m.id} pede ${r}`);
     assert.ok(m.de ? PESSOAS[m.de] : m.auto || m.acha, `${m.id}: ninguem entrega`); if (m.de) assert.ok(m.abre, m.id);

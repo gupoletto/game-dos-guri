@@ -1,6 +1,8 @@
 // Personagem modular: junta corpo, rosto, cabelo, roupas e arma, e anima tudo por codigo.
 import * as THREE from 'three';
 import { APARENCIA, ARMAS, PALETA, RACAS, RARIDADES, VOZES, racaDe } from './dados.js';
+import { vestir } from './brilhos.js';
+import { encDe, encValido } from './encantos.js';
 import { GOLPES, aplicarGolpe } from './golpes.js';
 import { geometrias, matFosco, matLuz, temPeca } from './modelos.js';
 
@@ -24,7 +26,7 @@ export const modoVisual = (ap) => (['armadura', 'roupa'].includes(ap.modo) ? ap.
 /** O que aparece em cada espaco: o equipamento, ou o visual escolhido no guarda-roupa. */
 export function visualDe(heroi) {
   const v = {}, ap = heroi.aparencia, proprio = ROUPA.some((s) => ap.visual?.[s]), arm = modoVisual(ap) === 'armadura';
-  for (const s of ['arma', 'mao2']) { const item = heroi.equip[s]; v[s] = item?.base || null; if (item) v[`${s}Raridade`] = item.raridade; }
+  for (const s of ['arma', 'mao2']) { const item = heroi.equip[s]; v[s] = item?.base || null; if (item) v[`${s}Raridade`] = item.raridade; } if (encDe(heroi.equip.arma)) v.armaEnc = encDe(heroi.equip.arma);
   for (const s of ROUPA) {
     const base = heroi.equip[s]?.base || null, escolha = ap.visual?.[s], minha = escolha === 'nada' ? null : escolha || (proprio ? base : SIMPLES[s] || null);
     v[s] = arm ? base || minha : minha;
@@ -69,7 +71,7 @@ export class Boneco {
     this.fase = Math.random() * 6; this.t = Math.random() * 10;
     this.vel = 0; this.escalaBase = 1; this.base = new THREE.Vector3(1, 1, 1);
     this.pose = new Float32Array(DOBRAS.length * 3 + 5); this.de = new Float32Array(this.pose.length); this.mistura = 1; this.modo = null;
-    this.m = { vira: [0, 0], freia: [0, 0], capa: [0.06, 0], lado: [0, 0], amassa: [0, 0], olhaY: [0, 0], olhaX: [0, 0] };
+    this.m = { trancoX: [0, 0], trancoZ: [0, 0], vira: [0, 0], freia: [0, 0], capa: [0.06, 0], lado: [0, 0], amassa: [0, 0], olhaY: [0, 0], olhaX: [0, 0] };
     this.pisca = 1 + Math.random() * 4; this.ocio = null; this.espera = 5 + Math.random() * 9; this.abre = 0;
   }
   /** Canela e pe numa peca so, que dobra no tornozelo. */
@@ -106,7 +108,7 @@ export class Boneco {
     this.limpar();
     const E = ESPECIES[especie], proprio = PROPRIO.has(especie);
     if (E) { ap = { ...aparenciaPadrao(), ...E.ap, cores: { ...aparenciaPadrao().cores, ...E.ap.cores } }; visual = { ...E.v, ...visual }; }
-    this.arma = visual.arma; this.mao2 = visual.mao2; this.duas = !!ARMAS[visual.arma]?.duas && !ARMAS[visual.arma].projetil; this.ponta = ARMAS[visual.arma]?.ponta || 0; this.malhaArma = null;
+    this.arma = visual.arma; this.mao2 = visual.mao2; this.duas = !!ARMAS[visual.arma]?.duas && !ARMAS[visual.arma].projetil; this.ponta = ARMAS[visual.arma]?.ponta || 0; this.malhaArma = null; this.cabo = null; this.enc = null;
     if (proprio) {
       ap = {};
       for (const parte of ['tronco', 'cabeca']) this._por(parte, [{ peca: `${especie}_${parte}`, cores: coresEspecie }]);
@@ -147,7 +149,7 @@ export class Boneco {
       this._por(mao, P(`arma_${v.arma}`, cores));
       if (v.arma === 'garras') this._por('maoE', P('arma_garras', cores), true);
       for (const m of this.malhas.slice(antes)) { m.rotation.x = v.arma === 'cajado' ? 0.28 : v.arma === 'arco' ? Math.PI / 2 : v.arma === 'garras' ? Math.PI : 1.35; if (v.arma === 'garras') m.scale.multiplyScalar(1.3); if (ARMAS[v.arma]?.alcance > 3 && v.arma !== 'montante') m.position.set(0, 0.02, 0.06); }
-      this.malhaArma = this.ponta ? this.malhas[antes] : null; this.naMao.push(...this.malhas.slice(antes));
+      this.malhaArma = this.ponta ? this.malhas[antes] : null; this.cabo = this.malhas[antes] || null; this.enc = encValido(v.armaEnc); if (this.enc) vestir(this.malhas.slice(antes), this.enc); this.naMao.push(...this.malhas.slice(antes));
     }
     if (v.mao2) {
       const antes = this.malhas.length;
@@ -225,9 +227,11 @@ export class Boneco {
       }
       if (golpe) this.corpo.position.y += golpe.pernas ? max(0, golpe.salto) : golpe.salto;
     }
+    { const tx = limite(mola(M.trancoX, 0, 150, 13, d), -0.5, 0.5), tz = limite(mola(M.trancoZ, 0, 150, 13, d), -0.4, 0.4); if (abs(tx) + abs(tz) > 0.002) { j.tronco.rotation.x += tx; j.tronco.rotation.z += tz; j.cabeca.rotation.x += tx * 0.7; j.cabeca.rotation.z += tz * 0.8; j.quadril.rotation.x += tx * 0.25; this.corpo.position.z += tx * 0.1; } }
     if (s.rola) { const r = s.rola, a = r * r * (3 - 2 * r) * PI * 2, enrola = min(1, r * 5, (1 - r) * 4), eixo = 0.56 * this.base.y; this.corpo.rotation.x = a; this.corpo.position.set(0, eixo * (1 - cos(a)) - 0.13 * enrola + 0.2 * sin(r * PI), -eixo * sin(a)); for (const l of ['D', 'E']) { j[`coxa${l}`].rotation.x += (-1.95 - j[`coxa${l}`].rotation.x) * enrola; j[`canela${l}`].rotation.x += (2.1 - j[`canela${l}`].rotation.x) * enrola; j[`braco${l}`].rotation.x += (-1.1 - j[`braco${l}`].rotation.x) * enrola; j[`antebraco${l}`].rotation.x += (-1.5 - j[`antebraco${l}`].rotation.x) * enrola; } j.tronco.rotation.x += 0.75 * enrola; j.cabeca.rotation.x += 0.5 * enrola; }
     // ---- amassa ao cair no chao, estica ao pular
     if (this.noArAntes && !s.noAr) M.amassa[1] -= 2.6; else if (!this.noArAntes && s.noAr) M.amassa[1] += 1.6; this.noArAntes = !!s.noAr;
+    { const G = s.acao && GOLPES[s.acao.anim], n = G ? G.bate.filter((b) => s.acao.t >= b).length : 0; if (G && !G.ferr && G.avanca && n > (this.bateu || 0)) M.amassa[1] -= G.impacto ? 2.6 : 1.1; this.bateu = n; }
     const am = limite(mola(M.amassa, 0, 260, 17, d), -0.2, 0.16); this.corpo.scale.set(this.base.x * (1 - am * 0.55), this.base.y * (1 + am), this.base.z * (1 - am * 0.55));
     // ---- troca de pose sem tranco
     const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.bloqueia ? 'b' : s.monta ? 'mt' : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
@@ -298,6 +302,10 @@ export class Boneco {
     if (e === 'comemorar') { const s = abs(sin(t * 6)), a = 1 - s; this.corpo.position.y = s * 0.3; const h = QUADRIL - 0.09 * a * a; j.quadril.position.y = h; for (const l of ['D', 'E']) this._dobrar(l, l === 'D' ? 0.03 : -0.03, s > 0.25 ? h - 0.41 : SOLA, h, s > 0.25 ? 0.5 : 0); j.bracoD.rotation.set(-2.6 + s * 0.2, 0, -0.85); j.bracoE.rotation.set(-2.6 + s * 0.2, 0, 0.85); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.5 * a; j.cabeca.rotation.x = -0.18; }
   }
   /** Base e ponta da lamina em coordenadas do mundo, para o rastro. */
+  /** As duas pontas da arma, qualquer que seja ela: de onde saem as faiscas do elemento. */
+  pontos(a, b) { const m = this.cabo; if (!m || !m.visible) return false; const g = m.geometry; if (!g.boundingBox) g.computeBoundingBox(); const q = g.boundingBox; m.updateWorldMatrix(true, false); a.set(0, q.min.y * 0.6, 0).applyMatrix4(m.matrixWorld); b.set(0, q.max.y, 0).applyMatrix4(m.matrixWorld); return true; }
+  /** Empurrao de quem apanhou: o tronco cede e volta. `frente` e `lado` sao em relacao ao corpo. */
+  levar(frente, lado) { this.m.trancoX[1] += limite(frente, -1, 1) * 5.5; this.m.trancoZ[1] += limite(lado, -1, 1) * 4.5; this.m.amassa[1] -= 1.4; }
   lamina(a, b) {
     if (!this.malhaArma) return false;
     this.malhaArma.updateWorldMatrix(true, false);

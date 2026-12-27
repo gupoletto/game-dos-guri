@@ -98,7 +98,7 @@ export class Magia {
   }
   _vento(m, f, g, al) {
     const M = MAGIAS.vento, e = this.j.eu, d = { m: 'vento', x: r2(e.x + sin(e.r) * 2.5), z: r2(e.z + cos(e.r) * 2.5), a: r2(e.r), t: M.dura, f }, s = this.fe.ver(d); if (this.j.rede.online) this.j.rede.enviar('fx', { k: 'mg', d }); let prox = 0.25, n = M.golpes;
-    this.vivas.push((dt) => { prox -= dt; if (prox <= 0 && n > 0) { n--; prox += M.dura / M.golpes; for (const i of this.j._alvos()) if (dist(i, s) < M.raio * f + i.raio) { const q = dist(i, s) || 1; this.j.ferir(i, M.mult * m, { elem: 'pancada', cor: M.cor, silencio: n % 2 === 0, dx: (s.x - i.x) / q, dz: (s.z - i.z) / q, efeito: { empurra: this._puxao(i, s, M.puxa), lento: 0.8 } }); } } return n > 0 && !s.fim; });
+    this.vivas.push((dt) => { prox -= dt; if (prox <= 0 && n > 0) { n--; prox += M.dura / M.golpes; for (const i of this.j._alvos()) if (dist(i, s) < M.raio * f + i.raio) { const q = dist(i, s) || 1; this.j.ferir(i, M.mult * m, { elem: 'pancada', marca: 'vento', cor: M.cor, silencio: n % 2 === 0, dx: (s.x - i.x) / q, dz: (s.z - i.z) / q, efeito: { empurra: this._puxao(i, s, M.puxa), lento: 0.8 } }); } } return n > 0 && !s.fim; });
   }
   /** `empurra` conta a partir de quem lanca: para puxar ate outro ponto, vale so a parte que aponta para la. */
   _puxao(i, c, forca) { const e = this.j.eu, a = dist(i, e) || 1, b = dist(i, c) || 1, k = ((i.x - e.x) / a) * ((c.x - i.x) / b) + ((i.z - e.z) / a) * ((c.z - i.z) / b); return r2(k * min(forca, b)); }
@@ -111,7 +111,7 @@ export class Magia {
     const M = MAGIAS.vazio, j = this.j, c = this._mira(M, al), R = M.raio * f; this._ver({ m: 'vazio', x: r2(c.x), z: r2(c.z), r: r2(R), t: M.dura, f }); let t = 0, prox = 0.2;
     this.vivas.push((dt) => { t += dt; if (t >= M.dura) { this._area(c, R, M.mult * m, { pesado: true, elem: 'sombra', cor: M.cor, efeito: { atordoa: 0.6 } }); return false; } if ((prox -= dt) <= 0) { prox = 0.3; for (const i of j._alvos()) if (dist(i, c) < R + i.raio) j.ferir(i, M.gota * m, { silencio: true, elem: 'sombra', cor: M.cor, efeito: { empurra: this._puxao(i, c, M.puxa), lento: 0.7 } }); } return true; });
   }
-  _terra(m, f) { const M = MAGIAS.terra, j = this.j, e = j.eu, R = M.raio * f; this._ver({ m: 'terra', x: r2(e.x), z: r2(e.z), r: r2(R), f }); this._area(e, R, M.mult * m, { efeito: M.efeito, pesado: true, elem: 'pancada', cor: M.cor }); j._receberApoio({ cor: M.cor, escudo: j.ficha.curaBase * M.escudo * m, dura: M.dura }); }
+  _terra(m, f) { const M = MAGIAS.terra, j = this.j, e = j.eu, R = M.raio * f; this._ver({ m: 'terra', x: r2(e.x), z: r2(e.z), r: r2(R), f }); this._area(e, R, M.mult * m, { efeito: M.efeito, pesado: true, elem: 'pancada', marca: 'terra', cor: M.cor }); j._receberApoio({ cor: M.cor, escudo: j.ficha.curaBase * M.escudo * m, dura: M.dura }); }
   _gelo(m, f) {
     const M = MAGIAS.gelo, j = this.j, e = j.eu, d = { m: 'gelo', x: r2(e.x), z: r2(e.z), a: r2(e.r), ab: r2((M.arco * PI) / 180), s: 1 + Math.floor(random() * 9999), f }; this._ver(d);
     for (const i of j._alvos()) { const q = dist(i, e), a = Math.abs(atan2(sin(atan2(i.x - e.x, i.z - e.z) - e.r), cos(atan2(i.x - e.x, i.z - e.z) - e.r))); if (q < M.alcance + i.raio && (a < d.ab / 2 + 0.15 || q < 1.6)) j.apos(min(0.4, q * 0.032), () => { if (!i.morto) j.ferir(i, M.mult * m, { efeito: M.efeito, pesado: true, elem: 'gelo', cor: M.cor }); }); }

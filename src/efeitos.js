@@ -1,7 +1,9 @@
 // Tudo que pisca, espirra ou explode: sangue, faiscas, rastros de lamina, ondas, avisos no chao e projeteis.
 import * as THREE from 'three';
 import { criarObjeto, matFosco, matLuz } from './modelos.js';
+import { Placas, Rastro, passarTempo, vestir } from './brilhos.js';
 import { CORES_TIRO } from './dados.js';
+import { ENCANTOS, encValido } from './encantos.js';
 import { AGUA, altura, dentroDeCasa } from './terreno.js';
 
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), CIMA = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3();
@@ -47,7 +49,7 @@ const NIVEL_SANGUE = { muito: 1, pouco: 0.35, desligado: 0 };
 export const VISUAIS = Object.create(null); // sem heranca: o nome do visual pode vir de outro jogador
 export class Efeitos {
   constructor(cena) {
-    this.cena = cena; this.vivos = []; this.rastros = new Map(); this.sangueQt = 1; this.tremor = 0; this.escala = 600;
+    this.cena = cena; this.vivos = []; this.rastros = new Map(); this.placas = new Placas(cena); this.sangueQt = 1; this.tremor = 0; this.escala = 600;
     this.luz = new Nuvem(cena, 900, true); this.solida = new Nuvem(cena, 900, false);
     const N = (this.maxManchas = 170);
     this.manchas = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), new THREE.MeshStandardMaterial({ alphaMap: texturaRespingo(), transparent: true, depthWrite: false, roughness: 0.28, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 }), N);
@@ -98,12 +100,14 @@ export class Efeitos {
     const y = altura(x, z), m = new THREE.Mesh(GEO.pilar, matSoma('void main(){ float a = .5 * pow(1. - u.y, 1.8) * (1. - k) * (.7 + .3 * sin(u.x * 60. + k * 30.)); gl_FragColor = vec4(cor * a * 1.8, 1.); }')); m.material.uniforms.cor.value.set(cor); m.position.set(x, y, z);
     this._por3d(m, dur, (k) => { m.scale.set(raio * (1 - k * 0.35), 7, raio * (1 - k * 0.35)); m.material.uniforms.k.value = k; });
   }
-  raio(a, b, cor = '#d9ccff') {
-    const pts = [], N = 8, d = _v.subVectors(b, a).length(); for (let i = 0; i <= N; i++) { const f = i / N, j = i && i < N ? d * 0.07 : 0; pts.push(new THREE.Vector3(a.x + (b.x - a.x) * f + rnd(-j, j), a.y + (b.y - a.y) * f + rnd(-j, j), a.z + (b.z - a.z) * f + rnd(-j, j))); }
-    const v = [], idx = []; for (let i = 0; i < N; i++) for (const [ox, oy] of [[0, 1], [1, 0]]) { const w = 0.06, k = v.length / 3; for (const p of [pts[i], pts[i + 1]]) v.push(p.x - ox * w, p.y - oy * w, p.z - ox * w, p.x + ox * w, p.y + oy * w, p.z + ox * w); idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
+  raio(a, b, cor = '#d9ccff', grosso = 0.06, dura = 0.2, luz = true) {
+    const pts = [], N = luz ? 8 : 5, d = _v.subVectors(b, a).length(); for (let i = 0; i <= N; i++) { const f = i / N, j = i && i < N ? d * 0.07 : 0; pts.push(new THREE.Vector3(a.x + (b.x - a.x) * f + rnd(-j, j), a.y + (b.y - a.y) * f + rnd(-j, j), a.z + (b.z - a.z) * f + rnd(-j, j))); }
+    const v = [], idx = []; for (let i = 0; i < N; i++) for (const [ox, oy] of [[0, 1], [1, 0]]) { const w = grosso, k = v.length / 3; for (const p of [pts[i], pts[i + 1]]) v.push(p.x - ox * w, p.y - oy * w, p.z - ox * w, p.x + ox * w, p.y + oy * w, p.z + ox * w); idx.push(k, k + 1, k + 2, k + 2, k + 1, k + 3); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, new THREE.MeshBasicMaterial({ color: _c.set(cor).multiplyScalar(4), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); m.frustumCulled = false;
-    this._por3d(m, 0.2, (k) => { m.material.opacity = 1 - k; }, () => { g.dispose(); m.material.dispose(); }); this.piscar(b.x, b.y, b.z, cor, 25);
+    this._por3d(m, dura, (k) => { m.material.opacity = 1 - k; }, () => { g.dispose(); m.material.dispose(); }); if (luz) this.piscar(b.x, b.y, b.z, cor, 25);
   }
+  /** Faisca fina e curta, sem clarao. */
+  fio(a, b, cor, grosso = 0.025, dura = 0.12) { this.raio(a, b, cor, grosso, dura, false); }
   explosao(x, y, z, raio, cor) {
     this.anel(x, z, raio * 1.15, cor, 0.45, y - 0.4); this.jato({ x, y, z, n: Math.round(14 + raio * 5), cor, vel: raio * 2, vida: 0.55, tam: 0.3, grav: 3, freio: 2.5 }); this.jato({ x, y, z, n: 8, cor: '#4a4038', vel: raio, sobe: 1.4, vida: 1, tam: 0.7, grav: -1.5, freio: 2, brilho: false, cresce: 1.3, alfa: 0.35 }); this.piscar(x, y, z, cor, 40 + raio * 8); this.tremer(0.1 + raio * 0.03);
   }
@@ -130,44 +134,33 @@ export class Efeitos {
     this._por3d(o, atraso, (k, dt) => { o.position.set(x + (1 - k) * 9, y + (1 - k) * 26, z - (1 - k) * 6); b.rotation.x += dt * 6; this.jato({ x: o.position.x, y: o.position.y, z: o.position.z, n: 3, cor, vel: 1, vida: 0.5, tam: 0.7, grav: -1 }); }, () => { this.explosao(x, y + 0.5, z, raio, cor); this.tremer(0.6); });
   }
   /** Corpo visivel de um projetil. Quem usa atualiza a posicao e chama `solta`. */
-  projetil(visual, cor, tam = 1) {
-    const g = new THREE.Group(), c = cor || CORES_TIRO[visual] || '#fff';
+  projetil(visual, cor, tam = 1, enc = null) {
+    enc = encValido(enc); const g = new THREE.Group(), c = (enc && ENCANTOS[enc[0]].cor) || cor || CORES_TIRO[visual] || '#fff';
     if (VISUAIS[visual]) VISUAIS[visual].cria(g, c, tam);
     else if (visual === 'flecha') g.add(criarObjeto('flecha', null, { material: matFosco }));
     else if (visual === 'faca') { const o = criarObjeto('arma_adaga', null, { material: matFosco }); o.rotation.x = Math.PI / 2; g.add(o); }
     else if (visual === 'machado' || visual === 'lanca') { const o = criarObjeto(`arma_${visual}`, null, { material: matFosco }); if (visual === 'lanca') o.rotation.x = Math.PI / 2; g.add(o); g.userData.gira = visual === 'machado' ? o : null; }
     else { const r = { orbe: 0.42, fogo: 0.2, estrela: 0.12, luz: 0.2 }[visual] || 0.14, m = new THREE.Mesh(GEO.bola, new THREE.MeshBasicMaterial({ color: _c.set(c).multiplyScalar(3.2) })); m.scale.setScalar(r * tam); g.add(m); g.userData.mat = m.material; }
-    g.userData.cor = c; g.userData.visual = visual; this.cena.add(g); return g;
+    if (enc) { const l = []; g.traverse((m) => { if (m.isMesh && m.geometry.attributes.normal && !g.userData.mat) l.push(m); }); vestir(l, enc); g.userData.enc = enc; } g.userData.cor = c; g.userData.visual = visual; this.cena.add(g); return g;
   }
   rastroProjetil(o, dt) {
-    const { cor, visual, gira } = o.userData, p = o.position; if (VISUAIS[visual]) return VISUAIS[visual].anima(o, dt, this); if (gira) gira.rotation.x += dt * 22;
+    const { cor, visual, gira } = o.userData, p = o.position; if (VISUAIS[visual]) return VISUAIS[visual].anima(o, dt, this); if (gira) gira.rotation.x += dt * 22; if (o.userData.enc) this._rastroEnc(o.userData.enc, p, dt);
     if (visual === 'flecha' || visual === 'faca') { if (Math.random() < 0.5) this.jato({ x: p.x, y: p.y, z: p.z, n: 1, cor: '#fff6df', vel: 0.1, vida: 0.22, tam: 0.07, grav: 0, espalha: 0.02 }); }
     else this.jato({ x: p.x, y: p.y, z: p.z, n: visual === 'orbe' || visual === 'fogo' ? 3 : 1, cor, vel: visual === 'orbe' ? 1.6 : 0.5, vida: 0.4, tam: visual === 'orbe' ? 0.3 : 0.2, grav: visual === 'fogo' ? -2 : 0, espalha: 0.08 });
   }
+  _rastroEnc([el, n], p) {
+    const E = ENCANTOS[el], o = { x: p.x, y: p.y, z: p.z, n: n > 2 ? 2 : 1, cor: Math.random() < 0.35 ? E.claro : E.cor, espalha: 0.06 };
+    if (el === 'raio') { if (Math.random() < 0.4) this.fio(_a.set(p.x, p.y, p.z).clone(), _b.set(p.x + rnd(-0.5, 0.5), p.y + rnd(-0.4, 0.4), p.z + rnd(-0.5, 0.5)).clone(), E.claro, 0.025, 0.1); this.jato({ ...o, vel: 0.4, vida: 0.25, tam: 0.12, grav: 0 }); }
+    else this.jato({ ...o, vel: 0.5, sobe: el === 'fogo' ? 1.4 : 0.4, vida: 0.5, tam: { fogo: 0.24, sombra: 0.26, gelo: 0.12, terra: 0.12 }[el] || 0.16, grav: { fogo: -2, veneno: 5, gelo: 2, terra: 6 }[el] || 0, brilho: el !== 'terra' && el !== 'veneno' });
+  }
   soltar(o) { o.removeFromParent(); o.userData.mat?.dispose(); }
 
-  /** Fita de luz que segue a lamina enquanto o golpe esta passando. */
-  rastro(boneco, ligado, cor) {
-    let r = this.rastros.get(boneco);
-    if (!r) {
-      if (!ligado) return; const N = 16, g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 6), 3)); g.setAttribute('uv', new THREE.BufferAttribute(new Float32Array(N * 4), 2)); const idx = []; for (let i = 0; i < N - 1; i++) idx.push(i * 2, i * 2 + 1, i * 2 + 2, i * 2 + 2, i * 2 + 1, i * 2 + 3); g.setIndex(idx);
-      const m = new THREE.Mesh(g, matSoma('void main(){ float a = pow(u.y, 1.8) * u.x * u.x; gl_FragColor = vec4((cor * 1.7 + vec3(.35) * u.y) * a, 1.); }')); m.frustumCulled = false; m.renderOrder = 3; r = { m, N, pts: [] }; this.rastros.set(boneco, r); this.cena.add(m);
-    }
-    r.ligado = ligado; if (cor) r.m.material.uniforms.cor.value.set(cor);
-  }
-  esquecer(boneco) { const r = this.rastros.get(boneco); if (r) { r.m.removeFromParent(); r.m.geometry.dispose(); this.rastros.delete(boneco); } }
-  _rastros(dt) {
-    for (const [b, r] of this.rastros) {
-      for (const p of r.pts) p.t += dt; r.pts = r.pts.filter((p) => p.t < 0.17);
-      if (r.ligado && b.lamina?.(_a, _b)) { r.pts.unshift({ a: _a.clone(), b: _b.clone(), t: 0 }); if (r.pts.length > r.N) r.pts.length = r.N; }
-      r.m.visible = r.pts.length > 1; if (!r.m.visible) continue;
-      const P = r.m.geometry.attributes.position, T = r.m.geometry.attributes.uv;
-      for (let i = 0; i < r.N; i++) { const p = r.pts[Math.min(i, r.pts.length - 1)], k = 1 - p.t / 0.17; P.setXYZ(i * 2, p.a.x, p.a.y, p.a.z); P.setXYZ(i * 2 + 1, p.b.x, p.b.y, p.b.z); T.setXY(i * 2, k, 0); T.setXY(i * 2 + 1, k, 1); }
-      P.needsUpdate = T.needsUpdate = true;
-    }
-  }
+  /** Fita de luz que segue a lamina enquanto o golpe esta passando. `enc` pinta com o elemento da arma. */
+  rastro(boneco, ligado, cor, enc = boneco.enc) { let r = this.rastros.get(boneco); if (!r) { if (!ligado) return; r = new Rastro(this.cena); this.rastros.set(boneco, r); } r.ligado = ligado; if (ligado) r.pintar(cor, enc); }
+  esquecer(boneco) { const r = this.rastros.get(boneco); if (r) { r.soltar(); this.rastros.delete(boneco); } }
+  _rastros(dt) { for (const [b, r] of this.rastros) if (r.ligado || r.pts.length) r.atualizar(dt, b, r.ligado, b.grupo.position); }
   atualizar(dt) {
-    this.luz.atualizar(dt, this.escala); this.solida.atualizar(dt, this.escala); this._rastros(dt);
+    this.luz.atualizar(dt, this.escala); this.solida.atualizar(dt, this.escala); this._rastros(dt); this.placas.atualizar(dt); passarTempo(dt);
     for (const e of this.vivos) { e.t += dt; const k = Math.min(1, e.t / e.dur); e.passo(k, dt); if (k >= 1) { e.o.removeFromParent(); e.fim?.(); e.o.material?.dispose?.(); e.morto = true; } }
     if (this.vivos.some((e) => e.morto)) this.vivos = this.vivos.filter((e) => !e.morto);
     this.dadosManchas.forEach((d, i) => { if (d.t > 0) { d.t -= dt; if (d.t < 3) this._por(i, Math.max(0, d.t / 3)); } });

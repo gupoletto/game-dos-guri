@@ -31,9 +31,9 @@ const el = (h) => { const t = document.createElement('template'); t.innerHTML = 
 /** Botao de macro: iniciais das palavras, ou o comeco do nome. */
 const sigla = (n) => { const p = n.trim().split(/\s+/); return (p.length > 1 ? p.map((x) => x[0]).join('').toUpperCase() : p[0]).slice(0, 3); };
 const ACOES = [['mochila', 'Backpack', 'Mochila'], ['habilidades', 'BookOpen', 'Habilidades'], ['missoes', 'ScrollText', 'Diário'], ['mapa', 'Mapa', 'Mapa'], ['grupo', 'Users', 'Grupo'], ['ranking', 'Trophy', 'Ranking'], ['config', 'Settings', 'Ajustes']];
-const MEXE = new Set(['vender', 'mat', 'comprar', 'largar', 'equipar', 'entregar', 'guardar', 'pegar', 'reforjar', 'fazer', 'por', 'tirar', 'comidaPet', 'levaPet', 'doar', 'subir']);   // acoes que mudam a lista embaixo do dedo
+const MEXE = new Set(['vender', 'mat', 'comprar', 'largar', 'equipar', 'entregar', 'guardar', 'pegar', 'reforjar', 'fazer', 'por', 'tirar', 'comidaPet', 'levaPet', 'doar', 'subir', 'encantar', 'passar']);   // acoes que mudam a lista embaixo do dedo
 const MAIS = ['habilidades', 'grupo', 'ranking', 'config'];
-const FONTE = '"Baloo 2 Variable", system-ui, sans-serif', ESTILO = { dano: ['#ffffff', 19], critico: ['#ffd24a', 29], sofrido: ['#ff6a5a', 22], cura: ['#8fe08a', 20], xp: ['#c9b3ff', 16], ouro: ['#ffd76a', 16], fraco: ['#ffa03c', 25], resiste: ['#a9b0b8', 15] };
+const FONTE = '"Baloo 2 Variable", system-ui, sans-serif', ESTILO = { dano: ['#ffffff', 19], critico: ['#ffd24a', 29], sofrido: ['#ff6a5a', 22], cura: ['#8fe08a', 20], xp: ['#c9b3ff', 16], ouro: ['#ffd76a', 16], fraco: ['#ffa03c', 25], elemento: ['#ffb84a', 17], frase: ['#ffe28a', 23], resiste: ['#a9b0b8', 15] };
 
 /** Quanto o nome precisa subir quando a pessoa esta montada. */
 const altoSela = (c) => (c ? c.m.sela[0] * c.m.escala + (c.m.voa || 0) - 0.4 + c.pulo : 0);
@@ -53,7 +53,7 @@ export class UI {
     this.hud = $('#hud'); this.painel = $('#painel'); this.corpo = $('.corpo', this.painel); this.sobre = $('#sobre'); this.g = this.sobre.getContext('2d'); this.mini = $('#minimapa canvas').getContext('2d');
     raiz.addEventListener('click', (e) => this._clique(e)); this.painel.addEventListener('input', (e) => this._entrada(e)); this.painel.addEventListener('change', (e) => this._entrada(e, true)); $('.fecha', this.painel).addEventListener('click', () => this.fechar());
     $('#chat form').addEventListener('submit', (e) => { e.preventDefault(); const i = e.target[0]; jogo.chat(i.value); i.value = ''; i.blur(); e.target.hidden = true; }); $('#chat input').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.blur(); $('#chat form').hidden = true; } e.stopPropagation(); });
-    const c = jogo.ctl; c.botao($('#atacar'), () => c.bater(), () => { c.ataque = false; }, true); c.botao($('#esquivar'), () => jogo.fazer('esquivar')); c.botao($('#pular'), () => jogo.fazer('pular')); c.botao($('#bloquear'), () => { c.guarda = true; }, () => { c.guarda = false; }, true); for (const [t, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) addEventListener(t, () => { clearTimeout(this._solto); if (v) this.apertando = true; else this._solto = setTimeout(() => { this.apertando = false; }, 60); }, true); c.alavanca($('#alavanca'), $('#alavanca i'), $('#meia')); jogo.palco = new Cena(raiz, jogo); ligarTelas(this, raiz); jogo.magia.ligar(raiz); jogo.mascotes.ligar(raiz); jogo.decorar.ligar(raiz); this.teclas();
+    jogo.briga.ligar($('#hud') || raiz); const c = jogo.ctl; c.botao($('#atacar'), () => c.bater(), () => { c.ataque = false; }, true); c.botao($('#esquivar'), () => jogo.fazer('esquivar')); c.botao($('#pular'), () => jogo.fazer('pular')); c.botao($('#bloquear'), () => { c.guarda = true; }, () => { c.guarda = false; }, true); for (const [t, v] of [['pointerdown', true], ['pointerup', false], ['pointercancel', false]]) addEventListener(t, () => { clearTimeout(this._solto); if (v) this.apertando = true; else this._solto = setTimeout(() => { this.apertando = false; }, 60); }, true); c.alavanca($('#alavanca'), $('#alavanca i'), $('#meia')); jogo.palco = new Cena(raiz, jogo); ligarTelas(this, raiz); jogo.magia.ligar(raiz); jogo.mascotes.ligar(raiz); jogo.decorar.ligar(raiz); this.teclas();
     for (const b of raiz.querySelectorAll('.slot')) c.botao(b, () => (b.dataset.magia !== undefined ? jogo.fazer('magia') : b.dataset.hab ? jogo.usarHab(+b.dataset.hab) : b.dataset.pocao ? jogo.beber(+b.dataset.pocao) : jogo.usarForte()));
     addEventListener('resize', () => this._tamanho()); this._tamanho(); c.aoTravar = (v) => { document.body.classList.toggle('mouse-preso', v); const b = $('#travar'); if (b) { b.setAttribute('aria-pressed', v); $('span', b).textContent = v ? 'Mouse travado' : 'Travar mouse'; } if (v && !this._avisouMouse) { this._avisouMouse = true; this.aviso(`Câmera presa no mouse. Para soltar: ${[etiqueta('travar'), 'Esc'].filter(Boolean).join(' ou ')}`); } };
   }
@@ -84,7 +84,7 @@ export class UI {
     if (d.a && this.aberto && this.painel.contains(b)) { const f = PAINEIS[this.aberto].acoes?.[d.a]; if (f && !b.disabled && b.tagName !== 'INPUT' && b.tagName !== 'SELECT') { if (this._repique(d.a, d.v)) return; const r = f(this, this.jogo, this.est, d.v, b); if (r !== false) this.redesenhar(); } }
   }
   /** O segundo clique de um duplo clique nao pode vender o item que subiu na lista, nem apertar algo de uma tela que acabou de abrir. */
-  _repique(a, v) { const t = performance.now(), u = this._mexeu; if (t - (this.abriu || 0) < 220) return true; if (!MEXE.has(a)) return false; if (u && t - u.t < 280 && (a === 'comprar' || a === 'doar' || a === 'subir' || u.a !== a || u.v !== v)) return true; this._mexeu = { t, a, v }; return false; }
+  _repique(a, v) { const t = performance.now(), u = this._mexeu; if (t - (this.abriu || 0) < 220) return true; if (!MEXE.has(a)) return false; if (u && t - u.t < 280 && (a === 'comprar' || a === 'doar' || a === 'subir' || a === 'encantar' || u.a !== a || u.v !== v)) return true; this._mexeu = { t, a, v }; return false; }
   _entrada(e, fim) { const d = e.target.dataset; if (!d.a || !this.aberto) return; const f = PAINEIS[this.aberto].acoes?.[d.a]; if (!f) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value, r = f(this, this.jogo, this.est, d.v, e.target, v); if (r !== false && fim && e.type === 'change') this.redesenhar(); }
   escrever() { if (!this.jogo.ligado) return; const f = $('#chat form'); f.hidden = false; f[0].focus(); }
 
@@ -149,6 +149,7 @@ export class UI {
       if (!n.b || !n.aqui) continue; const d = Math.hypot(n.x - e.x, n.z - e.z); if (d > 62) continue; const alt = (n.deitado ? 1.1 : n.p.animal ? 1 : 1.95 * n.alto) * (n.escala || 1), p = P(n.x, (n.y || 0) + alt, n.z); if (!p) continue; const sn = j.aventura.sinal(n), fala = n.fala?.ate > j.t; if (d < 15) T(n.nome, p[0], p[1], 15, '#ffd98a');
       if (fala && d < 22 && !(j.forte.c && p[1] < 150)) this._balao(n.fala.t, p[0], p[1] - (d < 15 ? 14 : 0)); else if (sn) T(sn.s, p[0], p[1] - (d < 15 ? 25 : 6) + Math.sin(j.t * 4) * 3, d < 25 ? 34 : 26, sn.cor, 800, 6);
     }
+    if (!dentroDeCasa(e.x)) j.briga.desenha(P, T, barra);
     if (j.coleta) this._anel(j.coleta, P, T, barra);
     j.mascotes.desenha(P, T); for (const f of j.aventura.falas) { const p = P(f.x, f.y, f.z); if (p && p[2] < 60) this._balao(f.t, p[0], p[1]); } this._bussola(P, T);
     if (e.fala?.ate > j.t) { const p = P(e.x, e.y + 2, e.z); if (p) this._balao(e.fala.t, p[0], p[1]); }

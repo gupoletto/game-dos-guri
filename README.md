@@ -20,6 +20,8 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Seis guris prontos** para escolher, dar nome e mudar do jeito que quiser: cabelo, rosto, barba, óculos, roupa, cores e altura. Também dá para criar do zero.
 - **Quatro raças**: humano, anão, elfo e orc. Cada uma tem porte, rosto, cores de pele e uma pequena vantagem. Qualquer guri pode ser de qualquer raça, e dá para trocar no guarda-roupa.
 - **Seis classes** e a opção de inventar a sua, com atributos, arma e quatro habilidades à escolha.
+- **Combate com ritmo**: cada arma tem a sua sequência de até cinco golpes. Role e ataque para o arranco, pule e ataque para o mergulho, bloqueie na hora exata para o contra-ataque. Bater sem parar quebra a guarda do inimigo e abre a finalização.
+- **Armas com elemento**: a Dona Brasa acorda qualquer arma com fogo, gelo, raio, veneno, sombra, luz, vento ou terra, em cinco graus. Muda o brilho, o rastro, as flechas e o que acontece em cada golpe; do grau 3 em diante o fim da sequência solta um estouro. Dois elementos no mesmo inimigo se misturam, inclusive com os dos amigos.
 - **20 armas**, de espada, facão e machado a arco, besta, katana, foice e garras. Cada uma tem sequência de golpes e ataque carregado próprios.
 - **Mundo aberto** de floresta, neve e uma cratera de lava, com dia e noite. O nível dos inimigos é do lugar: volte mais forte e fica mais fácil.
 - **Sete chefes** que avisam o golpe no chão antes de bater e ficam furiosos na metade da vida, e **hordas** na arena, com chefe a cada cinco ondas.
@@ -150,6 +152,9 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/aventura.js`, `src/cena.js`, `src/telas.js`, `src/diario.js` | A história dentro do mundo: pessoas, objetos, câmera das conversas, telas e diário |
 | `src/simulacao.js` | Inimigos, chefes e hordas; roda em quem manda na sala |
 | `src/jogo.js` | Jogador, combate, câmera e mensagens da rede |
+| `src/combate.js`, `src/encantos.js`, `src/afinidade.js` | Combate, sem tela: golpes de momento, guarda, sequência, elementos das armas, misturas e o jeito de cada classe (testados) |
+| `src/briga.js`, `src/brilhos.js` | O combate na tela: impacto, coice da câmera, estouros, aura, rastro e estrela do golpe |
+| `src/telaForja.js`, `src/telaGolpes.js` | A aba Elementos da ferraria e a aba Golpes |
 | `src/runas.js`, `src/magias.js` | Magia, sem tela: o desenho das nove runas, o reconhecimento do traço e os números de cada feitiço |
 | `src/mascotes.js` | Mascotes, sem tela: os seis bichos, a aproximação, o carinho, o rodeio, a amizade e os graus de rédeas |
 | `src/domar.js`, `src/telaMascotes.js` | Os bichos soltos no mapa, a tela de domar, o companheiro que segue e luta, a arrancada e a aba Mascotes |
