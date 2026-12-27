@@ -95,7 +95,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - `src/juntar.js` junta os aparelhos e roda igual nos dois lados. Regra de ouro: nenhum progresso some calado; quem perde a disputa vai para "versões guardadas". Rode `testes/conta.test.js` depois de mexer.
 - O conteúdo fica cifrado em pontos públicos do Nostr com a chave `CONTAS_SEGREDO` (variável secreta na Vercel). Trocar ou perder essa chave apaga todas as contas. Não use o Vercel Blob: o limite grátis é dividido com outro site da mesma equipe.
 - Ajuste do aparelho (qualidade, botões, teclas) não vai para a conta: celular e computador são diferentes.
-- Para testar: `node testes/contas.mjs` e `npm run dev`.
+- Para testar (vale para o Mundão também): `node testes/contas.mjs` e `npm run dev`.
+
+## Mundão (o "monoserver")
+- Um mundo só para todos (pedido do usuário). `src/mundao.js` tem as regras sem tela, iguais no servidor (`api/_mundo.js`) e no jogo (`src/mundaoVivo.js`); painel em `src/telaMundao.js`, dentro de Grupo. Rode `testes/mundao.test.js`: ele atropela gravações de duas máquinas de propósito.
+- Tudo no mundo só cresce e é somado, nunca substituído. O que a pessoa faz vai em lotes com número (`Caixa`) e só sai da caixa quando um pedido seguinte confirma. Acontecimento novo que deva contar para todos: um tipo em `aplicar` e uma chamada em `conta`.
+- Meta nova em `METAS` precisa ser sempre possível, mesmo com vila completa e todo mundo no nível máximo (`metasDe`).
+- No Mundão a vila do herói é a do mundo; `heroi.mundao.base` lembra como ela estava, para levar só o que foi feito fora (`trazer`).
+- O bônus do nível do mundo não entra no duelo. Teste em produção só com `?mundo=teste`, nunca no mundo de verdade.
 
 ## Vila e ataques
 - `src/vila.js` tem as obras, os preços e o que cada nível faz; `src/cerco.js`, o ataque (roda em quem manda na sala); os dois sem tela. `src/fortaleza.js` liga tudo ao jogo e `src/cenaVila.js` desenha. Modelos em `vila.py` (`construir.py` tem parede e telhado).

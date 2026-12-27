@@ -143,11 +143,11 @@ export class Aventura {
     const j = this.j, m = MISSOES.get(id), r = avancar(j.heroi, id); if (!r) return; j.ui.marcar();
     if (!r.acabou) { som('pegar'); this._entrou(id); j.salvar(); return; }
     const { xp, ouro, item } = r.premio, ganho = Math.round(xp * j.ficha.xp); som(item ? 'raro' : 'missao'); j.ui.premio({ nome: m.nome, tipo: TIPOS[m.tipo], cor: CORES[m.tipo], xp: ganho, ouro, item, fim: m.fim }); if (item && j.heroi.mochila.length >= 48) j.heroi.casa.bau.push(item), j.ui.aviso(`Mochila cheia: ${item.nome} foi para o baú de casa`, 'bom'); else if (item) j.heroi.mochila.push(item);
-    j.dar({ xp: ganho, ouro }); j.pontuar(PONTOS.missao(m)); j.heroi.guilda.xp += 15 + m.nivel * 3; this._fixos(); this.sujo = true; j.salvar(); if (id === 'c7_fim') this._final(); if (id === 'c7_dia') j.apos(5.5, () => j.ui.creditos()); this.autoT = j.t + 3;
+    j.dar({ xp: ganho, ouro }); j.pontuar(PONTOS.missao(m)); j.mundao.conta('missao'); j.mundao.capitulo(capitulo(this.h)); j.heroi.guilda.xp += 15 + m.nivel * 3; this._fixos(); this.sujo = true; j.salvar(); if (id === 'c7_fim') this._final(); if (id === 'c7_dia') j.apos(5.5, () => j.ui.creditos()); this.autoT = j.t + 3;
   }
 
   // ================================================================ acontecimentos
-  evento(tipo, alvo, n = 1) { for (const x of acontecer(this.j.heroi, tipo, alvo, n)) if (x.pronta) this.terminarEtapa(x.id); else this.j.ui.marcar(); }
+  evento(tipo, alvo, n = 1) { this.j.mundao.conta(tipo, alvo, n); for (const x of acontecer(this.j.heroi, tipo, alvo, n)) if (x.pronta) this.terminarEtapa(x.id); else this.j.ui.marcar(); }
   /** Avisos que vem da simulacao. */
   luta(d) {
     const j = this.j, [id, et] = d.k.split(':'), a = this.h.ativas[id], minha = a && a.etapa === +et, def = lutaDe(id, +et); if (!def) return; const perto = dist(def, j.eu) < def.raio + 30;

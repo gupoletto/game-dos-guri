@@ -22,6 +22,7 @@ import { Fortaleza } from './fortaleza.js';
 import { niveisValidos } from './vila.js';
 import { NIVEL_DUELO, duelosValidos, fichaDuelo } from './duelo.js';
 import { Decorar } from './decorar.js';
+import { Mundao } from './mundaoVivo.js';
 import { Lar } from './lar.js';
 import { interiorX, loteDe } from './mundo.js';
 import { Boneco, aparenciaAleatoria, modoVisual, visualDe } from './personagem.js';
@@ -49,7 +50,7 @@ const CONTATO = { fogo: '#ff8a3c', veneno: '#8ad14f', gelo: '#9be0ff' };
 export class Jogo {
   constructor({ cena, camera, renderer, mundo, ef, imagem, ctl }) {
     Object.assign(this, { cena, camera, renderer, mundo, ef, imagem, ctl, ui: null, rede: new Rede(), ligado: false, t: 0, vistos: {}, chegou: 0, ritmo: 1, congela: 0, ranking: new Ranking(), vantagem: vantagens() }); this.podio = new Podio(cena);
-    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.briga = new Briga(this); this.decorar = new Decorar(this);
+    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.decorar = new Decorar(this);
     this.mira = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8, depthWrite: false })); this.mira.visible = false; cena.add(this.mira);
     this.rede.ouvir = (t, d, de) => this._rede(t, d, de);
     this.ranking.mudou = () => { this._topo = null; if (this.ligado) this.ui?.marcar(); };
@@ -58,25 +59,25 @@ export class Jogo {
 
   // ================================================================ comecar e parar
   async iniciar(heroi, { codigo = null } = {}) {
-    this.heroi = heroi; this.t = 0; this.agenda = []; const fechou = virarSemana(heroi);
-    const c = CASAS[0], p = FRENTE_CASA(c), novo = heroi.nivel === 1 && !heroi.hist.feitas.c0_poco && !heroi.hist.ativas.c0_poco;
-    this.eu = { x: novo ? (random() - 0.5) * 7 : p.x, z: novo ? 13 + random() * 2.5 : p.z, y: 0, r: PI, vel: 0, vida: 1, mana: 1, escudo: 0, vivo: true, ativos: [], recargas: {}, combo: 0, status: {}, esquivas: 2, folego: 100, guarda: false, pulo: 0, salta: 0, pediu: 0, lote: 0, invul: 0, b: new Boneco(), ultimoCombate: -99 };
+    this.heroi = heroi; this.t = 0; this.agenda = []; const fechou = virarSemana(heroi); codigo = await this.mundao.preparar(codigo); const lote = this.mundao.ativo ? this.mundao.lote() : 0;
+    const c = CASAS[lote], p = FRENTE_CASA(c), novo = heroi.nivel === 1 && !heroi.hist.feitas.c0_poco && !heroi.hist.ativas.c0_poco;
+    this.eu = { x: novo ? (random() - 0.5) * 7 : p.x, z: novo ? 13 + random() * 2.5 : p.z, y: 0, r: PI, vel: 0, vida: 1, mana: 1, escudo: 0, vivo: true, ativos: [], recargas: {}, combo: 0, status: {}, esquivas: 2, folego: 100, guarda: false, pulo: 0, salta: 0, pediu: 0, lote, invul: 0, b: new Boneco(), ultimoCombate: -99 };
     this.cena.add(this.eu.b.grupo); this.mudou(true); this.eu.vida = this.ficha.vidaMax; this.eu.mana = this.ficha.manaMax; this.cam.yaw = novo ? 0 : c.r; this.cam.dist = this.cam.zoom = config.distancia || this.distPadrao(); this.cam.x = this.eu.x; this.cam.z = this.eu.z; this.cam.y = altura(this.eu.x, this.eu.z);
     if (codigo) await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(codigo ? null : 0.37);
     this.eu.id = this.rede.eu; this._novaSim(); this.forte.iniciar(); this._casas(); this.ligado = true; this.ui.entrar();
-    this.aventura.iniciar(novo); this.magia.iniciar(); this.mascotes.iniciar(); if (!config.viuGuarda) this.apos(novo ? 14 : 5, () => this._novidade());
+    this.mundao.comecou(); this.aventura.iniciar(novo); this.magia.iniciar(); this.mascotes.iniciar(); if (!config.viuGuarda) this.apos(novo ? 14 : 5, () => this._novidade());
     clearInterval(this._salva); this._salva = setInterval(() => { this.salvar(); this._placar(); }, 12000); const pr = premioDaSemana(fechou, heroi.nivel); if (pr) this.apos(4, () => { this.dar({ ouro: pr.ouro, item: acordada(criarItem({ nivel: heroi.nivel, raridade: pr.raridade })) }); som('raro'); this.ui.banner(`Divisão ${divisaoDe(fechou).nome}`, `A semana fechou com ${fechou} pontos · +${pr.ouro} de ouro e um item`); });
     if (this.ranking.dentro) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); this._placar(); });
   }
   async parar() {
-    if (!this.ligado) return; this.social.encerrar(); this.magia.parar(); this.briga.parar(); this.mascotes.parar(); this.forte.parar(); this.desmontar(true); this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
+    if (!this.ligado) return; this.mundao.sair(); this.social.encerrar(); this.magia.parar(); this.briga.parar(); this.mascotes.parar(); this.forte.parar(); this.desmontar(true); this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
     for (const i of this.inimigos.values()) this._tirar(i); for (const o of this.outros.values()) this._tirarOutro(o); this.inimigos.clear(); this.outros.clear();
     for (const t of this.tiros) this.ef.soltar(t.o); for (const s of this.saques) s.o.removeFromParent(); this.tiros = []; this.saques = []; this.zonas = []; this.eu.b.limpar(); this.eu.b.grupo.removeFromParent(); this.ef.esquecer(this.eu.b); this.mundo.fecharInterior(); this.sim = null; this.horda = null;
   }
   /** Entra em outra sala (ou fica sozinho, sem codigo) sem parar o jogo. */
   async trocarSala(codigo) {
-    if (this.rede.online) await this.rede.sair(); for (const o of this.outros.values()) this._tirarOutro(o); this.outros.clear(); this._limparInimigos(); this.horda = null; this.aventura.viva = null;
-    try { if (codigo) { await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(null); } } finally { this.eu.id = this.rede.eu; this._novaSim(); this.forte.c = null; this.forte.recalcular(); this._casas(); this.ui.marcar(); }
+    if (this.rede.online) await this.rede.sair(); for (const o of this.outros.values()) this._tirarOutro(o); this.outros.clear(); codigo = await this.mundao.preparar(codigo); if (this.mundao.ativo) this.eu.lote = this.mundao.lote(); this._limparInimigos(); this.horda = null; this.aventura.viva = null;
+    try { if (codigo) { await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(null); } } finally { this.eu.id = this.rede.eu; this._novaSim(); this.forte.c = null; this.forte.recalcular(); this._casas(); if (this.mundao.ativo) this.mundao.comecou(); else this.mudou(); this.ui.marcar(); }
   }
   _limparInimigos() { for (const i of this.inimigos.values()) this._tirar(i); this.inimigos.clear(); }
   salvar() { if (this.ligado) salvar(this.heroi); }
@@ -85,7 +86,7 @@ export class Jogo {
   apos(s, f) { this.agenda.push({ t: this.t + s, f }); }
   /** Recalcula a ficha e refaz o boneco depois de trocar algo. */
   mudou(visual = false) {
-    const antes = this.ficha, v = this.vantagem; this.vantagem = this.ranking.vantagensDe(this.heroi); const d = this.social?.duelo; this.ficha = d ? fichaDuelo(calcularFicha(this.heroi), d.nivel, this.eu.ativos) : calcularFicha(this.heroi, [...this.eu.ativos, { bonus: this.vantagem.bonus }]); if (v.lugar !== this.vantagem.lugar && this.ligado) this.rede.anunciar();
+    const antes = this.ficha, v = this.vantagem; this.vantagem = this.ranking.vantagensDe(this.heroi); const d = this.social?.duelo; this.ficha = d ? fichaDuelo(calcularFicha(this.heroi), d.nivel, this.eu.ativos) : calcularFicha(this.heroi, [...this.eu.ativos, { bonus: this.vantagem.bonus }, ...(this.mundao.bonus ? [{ bonus: this.mundao.bonus }] : [])]); if (v.lugar !== this.vantagem.lugar && this.ligado) this.rede.anunciar();
     if (antes) { this.eu.vida = min(this.eu.vida, this.ficha.vidaMax); this.eu.mana = min(this.eu.mana, this.ficha.manaMax); }
     if (visual) { const b = this.eu.b; b.montar(this.heroi.aparencia, visualDe(this.heroi)); this.eu.gigante = null; this._casas(); clearTimeout(this._anun); this._anun = setTimeout(() => this.rede.anunciar(), 400); }
     this.ui?.marcar();
@@ -107,9 +108,9 @@ export class Jogo {
     if (!this.ligado && t !== 'anfitriao') return;
     const o = this.outros.get(de);
     if (t === 'entrou' || t === 'mudou') {
-      let n = o; if (!n) { n = { id: de, x: 0, z: 12, r: 0, vel: 0, y: 0, tx: 0, tz: 12, tr: 0, vida: 1, vidaMax: 1, vivo: true, b: new Boneco() }; this.outros.set(de, n); this.cena.add(n.b.grupo); this.ui.mensagem(null, `${d.nome} entrou na sala`); som('missao'); }
+      let n = o; if (!n) { n = { id: de, x: 0, z: 12, r: 0, vel: 0, y: 0, tx: 0, tz: 12, tr: 0, vida: 1, vidaMax: 1, vivo: true, b: new Boneco() }; this.outros.set(de, n); this.cena.add(n.b.grupo); this.ui.mensagem(null, `${d.nome} entrou ${this.mundao.ativo ? 'no Mundão' : 'na sala'}`); som('missao'); }
       n.info = d; d.vila = niveisValidos(d.vila); d.casa = casaValida(d.casa); d.casas = casasValidas(d.casas); d.montaria = montariaDaRede(d.montaria); d.mascote = mascoteDaRede(d.mascote); d.duelos = duelosValidos(d.duelos); n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
-      if (d.lote === this.eu.lote && d.entrei < this.rede.entrei) { const uso = new Set([...this.outros.values()].map((x) => x.info?.lote)); this.eu.lote = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !uso.has(i)) ?? 0; this.rede.anunciar(); }
+      if (d.lote === this.eu.lote && d.entrei < this.rede.entrei && !(this.mundao.ativo && this.mundao.eu?.lote >= 0)) { const uso = new Set([...this.outros.values()].map((x) => x.info?.lote)); this.eu.lote = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !uso.has(i)) ?? 0; this.rede.anunciar(); }
       this.forte.recalcular(); this._casas(); this.ui.marcar(); return;
     }
     if (t === 'saiu') { this.social.saiu(de); if (o) { this.ui.mensagem(null, `${o.info?.nome || 'Alguém'} saiu`); this._tirarOutro(o); this.outros.delete(de); } this.forte.recalcular(); this.sim?.sair(de); this._casas(); this.ui.marcar(); return; }
@@ -117,6 +118,7 @@ export class Jogo {
     if (!o) return; if (t === 'conv' || t === 'tr' || t === 'du') return this.social.receber(t, d, o);
     if (t === 'st') { [o.tx, o.tz, o.tr, o.vel, o.vida, o.vidaMax, o.flags, o.nivel] = d; o.vivo = !!(o.flags & 1); if (dist({ x: o.x, z: o.z }, { x: o.tx, z: o.tz }) > 14) { o.x = o.tx; o.z = o.tz; } if (this.mando) this.sim.jogador(de, { x: o.tx, z: o.tz, vivo: o.vivo, nivel: o.nivel, furtivo: !!(o.flags & 2), cena: !!(o.flags & 16) }); }
     else if (t === 'vl') this.forte.receber(d, o);
+    else if (t === 'mu') this.mundao.chamado();
     else if (t === 'cs') { if (this.mando && Number.isInteger(d)) this.sim.consertar(de, d); }
     else if (t === 'at') { if (this.mando) this.forte.tocar(limitar(d | 0, 1, 50)); }
     else if (t === 'golpe') { if (this.mando) this.sim.golpe(de, d); }
@@ -141,7 +143,7 @@ export class Jogo {
   _casas() { this.lar.pintar(); }
   donoDe(lote) {
     const m = imovelDoLote(lote); if (m) { if (temCasa(this.heroi, m.id)) return { nome: this.heroi.nome, casa: this.heroi.casas[m.id], minha: true, imovel: m }; for (const o of this.outros.values()) if (o.info?.casas?.[m.id]) return { nome: o.info.nome, casa: o.info.casas[m.id], imovel: m }; return null; }
-    if (lote === this.eu.lote) return { nome: this.heroi.nome, casa: this.heroi.casa, minha: true }; for (const o of this.outros.values()) if (o.info?.lote === lote) return { nome: o.info.nome, casa: o.info.casa }; return null;
+    if (lote === this.eu.lote) return { nome: this.heroi.nome, casa: this.heroi.casa, minha: true }; for (const o of this.outros.values()) if (o.info?.lote === lote) return { nome: o.info.nome, casa: o.info.casa }; return this.mundao.donoDe(lote);
   }
   /** Lugar do mapa onde fica a casa em que a pessoa entrou. */
   foraDaCasa(x = this.eu.x) { const l = loteDe(x); return imovelDoLote(l) || CASAS[l] || CASAS[this.eu.lote]; }
@@ -234,7 +236,7 @@ export class Jogo {
     const h = this.heroi; if (ouro) { h.ouro += ouro; } if (item) this.guardar(item); if (guilda) h.guilda.xp += guilda;
     if (xp) {
       const e = this.eu; if (x !== undefined) this.ui.numero(x, altura(x, z) + 1.9, z, `+${Math.round(xp)} xp`, 'xp');
-      const subiu = ganharXp(h, xp); if (subiu) { this.mudou(); if (!this.social.duelo) { e.vida = this.ficha.vidaMax; e.mana = this.ficha.manaMax; } if (h.nivel >= NIVEL_DUELO && h.nivel - subiu < NIVEL_DUELO) this.apos(3, () => this.ui.aviso('Duelos liberados! Numa sala, chegue perto de um amigo e chame', 'bom')); this.ef.pilar(e.x, e.z, 1.3, '#ffd24a', 1.1); this.ef.anel(e.x, e.z, 5, '#ffd24a', 0.8); som('nivel'); this.ui.banner(`Nível ${h.nivel}!`, `+${4 * subiu} atributos e +${subiu} de habilidade`); this.progresso('nivel', null, 0); this.apos(0.8, () => this.grita('nivel', { espera: 3 })); this.pontuar(PONTOS.nivel() * subiu); this.rede.anunciar(); }
+      const subiu = ganharXp(h, xp); if (subiu) { this.mudou(); if (!this.social.duelo) { e.vida = this.ficha.vidaMax; e.mana = this.ficha.manaMax; } if (h.nivel >= NIVEL_DUELO && h.nivel - subiu < NIVEL_DUELO) this.apos(3, () => this.ui.aviso('Duelos liberados! Numa sala, chegue perto de um amigo e chame', 'bom')); this.ef.pilar(e.x, e.z, 1.3, '#ffd24a', 1.1); this.ef.anel(e.x, e.z, 5, '#ffd24a', 0.8); som('nivel'); this.ui.banner(`Nível ${h.nivel}!`, `+${4 * subiu} atributos e +${subiu} de habilidade`); this.progresso('nivel', null, 0); this.mundao.conta('nivel', null, subiu); this.apos(0.8, () => this.grita('nivel', { espera: 3 })); this.pontuar(PONTOS.nivel() * subiu); this.rede.anunciar(); }
     }
     this.ui.marcar();
   }

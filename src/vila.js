@@ -83,6 +83,12 @@ export function possoDoar(heroi, obra) { const f = trava(heroi.vila, obra) ? {} 
 export function doarDoHeroi(heroi, obra) { const r = doar(heroi.vila, obra, possoDoar(heroi, obra)); for (const [k, n] of Object.entries(r.usou)) if (k === 'ouro') heroi.ouro -= n; else heroi.materiais[k] -= n; return r; }
 /** Doacao que chegou de outra pessoa da sala: vale para a sua vila tambem, na mesma obra. So passa o que a obra pede. */
 export function doacaoDaRede(v, d) { if (!d || typeof d !== 'object' || typeof d.o !== 'string' || !Object.hasOwn(OBRAS, d.o) || !d.u || typeof d.u !== 'object') return null; const tem = {}; for (const k of MATS) if (Object.hasOwn(d.u, k)) tem[k] = d.u[k]; const r = doar(v, d.o, tem); return Object.keys(r.usou).length ? { obra: d.o, ...r } : null; }
+/** Junta duas vilas sem perder nada: em cada obra vale o nivel mais alto e, no mesmo nivel, a maior entrega de cada material. */
+export function juntarVila(a, b) {
+  const x = vilaValida(a), y = vilaValida(b), v = { ...x, n: {}, prog: {}, vitorias: Math.max(x.vitorias, y.vitorias), recorde: Math.max(x.recorde, y.recorde) };
+  for (const k of LISTA_OBRAS) { const p = x.n[k], q = y.n[k], m = {}; v.n[k] = Math.max(p, q); for (const u of [p >= q && x.prog[k], q >= p && y.prog[k]]) if (u) for (const [i, n] of Object.entries(u)) m[i] = Math.max(m[i] || 0, n); if (Object.keys(m).length) v.prog[k] = m; } return v;
+}
+export const vilaCompleta = (v) => LISTA_OBRAS.every((k) => nivelDa(v, k) >= OBRAS[k].niveis.length);
 /** A vila que todo mundo da sala enxerga: o melhor nivel de cada obra entre quem esta junto. */
 export function vilaDaSala(lista) { const n = niveisValidos(null); for (const l of lista) if (l) for (const k of LISTA_OBRAS) n[k] = Math.max(n[k], l[k] || 0); return n; }
 

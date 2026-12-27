@@ -35,9 +35,9 @@ export class Fortaleza {
   // ---------------------------------------------------------------- doar e construir
   doar(obra) {
     const j = this.j, h = j.heroi, t = trava(h.vila, obra); if (t) return t; const r = doarDoHeroi(h, obra); if (!Object.keys(r.usou).length) return 'Você não tem nada do que falta';
-    som('moeda'); j.rede.enviar('vl', { o: obra, u: r.usou }); this._doou(obra, r, null); return '';
+    som('moeda'); j.rede.enviar('vl', { o: obra, u: r.usou }); j.mundao.doou(obra, r.usou); this._doou(obra, r, null); return '';
   }
-  receber(d, o) { const r = doacaoDaRede(this.j.heroi.vila, d); if (r) this._doou(r.obra, r, o); }
+  receber(d, o) { const h = this.j.heroi, r = doacaoDaRede(h.vila, d); if (h.mundao?.base) doacaoDaRede(h.mundao.base, d); if (r) this._doou(r.obra, r, o); } // o que outra pessoa doou, ela mesma leva para o Mundao
   _doou(obra, r, quem) {
     const j = this.j, nome = OBRAS[obra].nome; if (quem) j.ui.mensagem(null, `${quem.info?.nome || 'Alguém'} doou ${lista(r.usou)} para ${nome}`);
     if (r.subiu) { j.aventura.evento('obra', obra); this.recalcular(); this._festa(obra, r.subiu); j.rede.anunciar(); } salvar(j.heroi); j.ui.marcar();

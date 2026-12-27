@@ -84,6 +84,19 @@ Redes de empresa ou escola podem bloquear essa conexão direta. Nesse caso, use 
 
 O personagem fica salvo no navegador de cada um. Para levar para outro aparelho, use *Ajustes → Copiar personagem* e cole em *Importar*, na tela inicial.
 
+## O Mundão: um mundo só para todo mundo
+
+**Entrar no Mundão** abre o mesmo mundo para todas as pessoas, e ele continua guardado quando a última sai.
+
+- **A vila é de todos**: cada doação conta para as mesmas obras. O que você já tinha construído (ou construir jogando sozinho) vai junto.
+- **Metas do mundo**: três de cada vez, somando o que todo mundo faz. Fechou as três, o mundo sobe de nível, quem ajudou ganha prêmio e todos ficam com mais XP e ouro.
+- **Casas sempre de pé**: cada pessoa tem o seu lugar na vila, e dá para visitar a casa de quem não está jogando.
+- **História do mundo**: quem venceu cada chefe primeiro, quem terminou cada obra, quem defendeu a vila.
+
+Quem está jogando se enxerga pela mesma ligação direta das salas, até dez pessoas por canal; o progresso é um só em todos os canais. Em algumas redes de celular duas pessoas podem não se enxergar, mas o que cada uma faz chega ao mundo do mesmo jeito. Sem internet, fica guardado no aparelho e vai depois. **Sala particular** e **Sozinho** continuam existindo.
+
+O mundo mora no mesmo lugar gratuito e cifrado das contas (`api/mundo.js`). Para conferir sem mexer no de verdade, abra o jogo com `?mundo=teste`.
+
 ## Conta com senha
 Na tela inicial, toque em **Entrar ou criar conta**. Com o mesmo apelido e senha, seus personagens aparecem em qualquer celular ou computador.
 
@@ -173,6 +186,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/cenaCasas.js`, `src/lar.js`, `src/decorar.js`, `src/telaCasa.js` | Desenho das casas, o que cada móvel faz, o modo de decorar em 3D e o painel |
 | `src/vila.js`, `src/cerco.js` | Obras da vila e ataques, sem tela: preços, ondas, portões, torres e guardas (testados) |
 | `src/fortaleza.js`, `src/cenaVila.js`, `src/telaVila.js` | A vila dentro do jogo: doar, defender, consertar, desenho das obras e painel |
+| `src/mundao.js`, `src/mundaoVivo.js`, `src/telaMundao.js`, `api/_mundo.js` | O Mundão: regras sem tela iguais no servidor e no jogo (testadas), ligação com o jogo e painel |
 | `api/`, `src/conta.js`, `src/telaConta.js`, `src/juntar.js` | Contas com senha: servidor, telas e a regra (testada) que junta os aparelhos |
 | `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |
 | `src/voz.js`, `src/falas.js`, `src/audio.js` | Vozes gravadas, efeitos e música |
