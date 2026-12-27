@@ -35,6 +35,7 @@ import { Mundao } from './mundaoVivo.js';
 import { Lar } from './lar.js';
 import { interiorX, loteDe } from './mundo.js';
 import { Dotes } from './dotes.js';
+import { Pescar } from './pescar.js';
 import { CenaDotes } from './cenaDotes.js';
 import { conjDoInimigo } from './conjuntos.js';
 import { GEMAS, NA_PEDRA, NO_BICHO, acharGema, ganharGema, nomeDaGema } from './gemas.js';
@@ -66,7 +67,7 @@ const CONTATO = { fogo: '#ff8a3c', veneno: '#8ad14f', gelo: '#9be0ff' };
 export class Jogo {
   constructor({ cena, camera, renderer, mundo, ef, imagem, ctl }) {
     Object.assign(this, { cena, camera, renderer, mundo, ef, imagem, ctl, ui: null, rede: new Rede(), ligado: false, t: 0, vistos: {}, chegou: 0, ritmo: 1, congela: 0, ranking: new Ranking(), vantagem: vantagens() }); this.podio = new Podio(cena);
-    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mar = new Navegacao(this); this.voo = new Alturas(this); this.alem = new Alem(this); this.porao = new Porao(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.som = som; this.dotes = new Dotes(this); this.dotes.cena = new CenaDotes(this); this.decorar = new Decorar(this);
+    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mar = new Navegacao(this); this.voo = new Alturas(this); this.alem = new Alem(this); this.porao = new Porao(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.som = som; this.dotes = new Dotes(this); this.pesca = new Pescar(this); this.dotes.cena = new CenaDotes(this); this.decorar = new Decorar(this);
     this.mira = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8, depthWrite: false })); this.mira.visible = false; cena.add(this.mira);
     this.rede.ouvir = (t, d, de) => this._rede(t, d, de);
     this.ranking.mudou = () => { this._topo = null; if (this.ligado) this.ui?.marcar(); };
@@ -157,7 +158,7 @@ export class Jogo {
     else if (t === 'reviver') { if (!this.eu.vivo) this.reviver(0.4); }
     else if (t === 'presente') { const it = d?.item && itemValido(d.item); if (it) { this.heroi.mochila.push(it); this.ui.aviso(`${o.info?.nome} te deu ${it.nome}`, 'bom'); som('item'); this.ui.marcar(); } else if (d?.ouro > 0) { const q = min(1e6, Math.floor(+d.ouro) || 0); this.heroi.ouro += q; this.ui.aviso(`${o.info?.nome} te deu ${q} de ouro`, 'bom'); som('moeda'); this.ui.marcar(); } }
   }
-  _tirarOutro(o) { this.mar.tirar(o); this.voo.tirar(o); o.monta?.sair(); o.pet?.sair(); o.pet = null; o.b.limpar(); o.b.grupo.removeFromParent(); this.ef.esquecer(o.b); }
+  _tirarOutro(o) { this.pesca.saiu(o); this.mar.tirar(o); this.voo.tirar(o); o.monta?.sair(); o.pet?.sair(); o.pet = null; o.b.limpar(); o.b.grupo.removeFromParent(); this.ef.esquecer(o.b); }
   _casas() { this.lar.pintar(); }
   donoDe(lote) {
     const m = imovelDoLote(lote); if (m) { if (temCasa(this.heroi, m.id)) return { nome: this.heroi.nome, casa: this.heroi.casas[m.id], minha: true, imovel: m }; for (const o of this.outros.values()) if (o.info?.casas?.[m.id]) return { nome: o.info.nome, casa: o.info.casas[m.id], imovel: m }; return null; }
@@ -420,7 +421,7 @@ export class Jogo {
   }
   /** Efeito so de imagem: aparece aqui e nos outros jogadores. */
   _ver(k, d) { this._mostrar(k, d); if (this.rede.online) this.rede.enviar('fx', { k, d: Object.fromEntries(Object.entries(d).map(([a, b]) => [a, typeof b === 'number' ? +b.toFixed(2) : b])) }); }
-  _visualRemoto(m, o) { if (dist(o, this.eu) > 90) return; if (m.k === 'mg') return this.magia.remoto(m.d, o); if (m.k === 'pt') return this.mascotes.remoto(m.d, o); if (m.k === 'dt') return this.dotes.remoto(m.d); if (m.k === 'tiro') { const p = { x: m.p[0], y: m.p[1], z: m.p[2] }; this._lancar({ ...m.h, persegue: false }, 0, m.a, null, 'outro', p); this.tiros[this.tiros.length - 1].dono = o; } else this._mostrar(m.k, m.d); }
+  _visualRemoto(m, o) { if (dist(o, this.eu) > 90) return; if (m.k === 'mg') return this.magia.remoto(m.d, o); if (m.k === 'pt') return this.mascotes.remoto(m.d, o); if (m.k === 'dt') return this.dotes.remoto(m.d); if (m.k === 'pq') return this.pesca.remoto(m.d, o); if (m.k === 'tiro') { const p = { x: m.p[0], y: m.p[1], z: m.p[2] }; this._lancar({ ...m.h, persegue: false }, 0, m.a, null, 'outro', p); this.tiros[this.tiros.length - 1].dono = o; } else this._mostrar(m.k, m.d); }
   _mostrar(k, d) {
     const ef = this.ef, y = altura(d.x, d.z), lg = dist(d, this.eu);
     if (k === 'corte') ef.corte(d.x, y + (d.y || 0.7), d.z, d.a, d.r, d.arco, d.cor, d.inc || 0);
@@ -474,7 +475,7 @@ export class Jogo {
     const m = hypot(e.x - x, e.z - z) || 1; this.ef.sangue(e.x, e.y + 0.9, e.z, '#a3121c', (e.x - x) / m, (e.z - z) / m, 0.7); this.ef.tremer(limitar((d / f.vidaMax) * 2.2, 0.1, 0.6)); som('dor'); e.dor = 1; navigator.vibrate?.(30); this._lembraGuarda();
   }
   _perder(d, efeito) {
-    const e = this.eu; if (this.coleta && !this.coleta.brasa) this._paraColeta(); e.ultimoCombate = this.t; if (e.escudo > 0) { const a = min(e.escudo, d); e.escudo -= a; d -= a; } if (d <= 0) return; e.vida -= d; if (e.vida > 0) { if (e.vida < this.ficha.vidaMax * 0.25) this.grita('fraco', { espera: 28, chance: 0.6 }); else if (d > this.ficha.vidaMax * 0.12) this.grita(random() < 0.5 ? 'dor1' : 'dor2', { espera: 16, chance: 0.5 }); } this.ui.numero(e.x, e.y + 1.8, e.z, Math.round(d), 'sofrido', CONTATO[efeito]); this.dotes.perdeu();
+    const e = this.eu; if (this.coleta && !this.coleta.brasa) this._paraColeta(); this.pesca.parar(); e.ultimoCombate = this.t; if (e.escudo > 0) { const a = min(e.escudo, d); e.escudo -= a; d -= a; } if (d <= 0) return; e.vida -= d; if (e.vida > 0) { if (e.vida < this.ficha.vidaMax * 0.25) this.grita('fraco', { espera: 28, chance: 0.6 }); else if (d > this.ficha.vidaMax * 0.12) this.grita(random() < 0.5 ? 'dor1' : 'dor2', { espera: 16, chance: 0.5 }); } this.ui.numero(e.x, e.y + 1.8, e.z, Math.round(d), 'sofrido', CONTATO[efeito]); this.dotes.perdeu();
     if (e.vida <= 0 && this.social.duelo) { e.vida = 1; this.apos(0, () => this.social.perdi()); return; }
     if (e.vida <= 0) { e.vida = 0; e.vivo = false; e.semPerda = this.social.caiu(); this.social.recusar(); e.acao = e.dash = e.rola = null; e.guarda = false; e.ativos = []; e.status = {}; e.escudo = 0; this.heroi.mortes++; this.zonas = this.zonas.filter((z) => !z.h.segue); this.mudou(); som('morte'); this.ui.fechar(); this.ui.caiu(true); }
   }
@@ -530,7 +531,7 @@ export class Jogo {
     for (const o of this.outros.values()) if (!o.vivo) por(o, 2.4, `Levantar ${o.info?.nome}`, () => { this._agir('colher', 0.9, () => {}); this.apos(0.7, () => { this.rede.enviar('reviver', 1, o.id); }); }, 2);
     for (const o of this.outros.values()) if (o.vivo) por(o, 2.1, `Falar com ${o.info?.nome}`, () => this.ui.abrir('amigo', { id: o.id }), -0.9);
     this.lar.perto(por); if (!dentroDeCasa(e.x)) {
-      this.aventura.perto(por); this.magia.perto(por); this.mascotes.perto(por); this.forte.perto(por); this.alem.perto(por); this.porao.perto(por);
+      this.aventura.perto(por); this.magia.perto(por); this.mascotes.perto(por); this.forte.perto(por); this.alem.perto(por); this.porao.perto(por); this.pesca.perto(por);
       for (const p of PORTAIS) por(p, 2.3, this.heroi.portais.includes(p.id) ? 'Viajar pelo portal' : 'Ativar portal', () => { if (!this.heroi.portais.includes(p.id)) { this.heroi.portais.push(p.id); som('portal'); this.ef.pilar(p.x, p.z, 1.2, '#6fd8ff', 1.2); this.ui.banner(p.nome, 'Portal ativado'); this.salvar(); } else this.ui.abrir('viagem'); });
       for (const c of this.mundo.colheitaPerto || []) por(c, 2, `${COLETA[c.tipo].verbo} ${MATERIAIS[c.tipo].nome}`, () => this._colher(c));
       this.mundo.objBaus.forEach((o, i) => { if (!o || (this.mundo.bausAbertos.get(i) || 0) > Date.now()) return; por({ x: o.position.x, z: o.position.z }, 2, 'Abrir baú do tesouro', () => this._bau(i, o)); });
@@ -540,7 +541,7 @@ export class Jogo {
   }
   _descansar() { const e = this.eu; this.curar(this.ficha.vidaMax); e.mana = this.ficha.manaMax; e.status = {}; som('cura'); this.ui.aviso('Você descansou e recuperou tudo', 'bom'); if (this.heroi.nivel > 1) this.ativar({ nome: 'Bem descansado', bonus: { xp: 10, regen: 0.5 }, dura: 300, cor: '#ffd98a', icone: 'BedDouble' }); this.salvar(); }
   _bau(i, o) { this.mundo.bausAbertos.set(i, Date.now() + 900e3); som('porta'); som('raro'); o.scale.set(1, 0.75, 1); setTimeout(() => o.scale.set(1, 1, 1), 900e3); const nv = limitar(Math.round((this.mundo.nivelBau?.(i) || this.heroi.nivel)), 1, 50), x = o.position.x, z = o.position.z; this.ef.explosao(x, altura(x, z) + 0.6, z, 1.5, '#ffd24a'); this._soltar({ tipo: 'ouro', n: Math.round((20 + nv * 9) * this.ficha.ouro) }, x, z); for (let k = 0; k < 2; k++) this._soltar({ tipo: 'item', item: acordada(criarItem({ nivel: nv, raridade: sortearRaridade(this.ficha.sorte + 40, random, 1) })) }, x, z); this._soltar({ tipo: 'mat', id: sortear(['essencia', 'minerio', 'trevo', 'mel', 'raiz_tita', 'po_sombra']), n: 2 }, x, z); this.dar({ xp: 20 + nv * 12 }); }
-  interagir() { if (this.coleta) return this._apertaColeta(); const cv = this.social.convite; if (cv && this.t - cv.t > 1) return this.social.aceitar(); if (this.eu.vivo && this.perto) this.perto.faz(); }
+  interagir() { if (this.pesca.ativa) return this.pesca.aperta(); if (this.coleta) return this._apertaColeta(); const cv = this.social.convite; if (cv && this.t - cv.t > 1) return this.social.aceitar(); if (this.eu.vivo && this.perto) this.perto.faz(); }
 
   // ---------------------------------------------------------------- colher: cada recurso com a sua ferramenta e a sua brincadeira
   _colher(c) {
@@ -587,9 +588,9 @@ export class Jogo {
       const agora = performance.now(), e = this.eu; if (agora - (this._ts || 0) > 80) { this._ts = agora; this.rede.enviar('st', [+e.x.toFixed(2), +e.z.toFixed(2), +e.r.toFixed(2), +e.vel.toFixed(1), Math.ceil(e.vida), this.ficha.vidaMax, (e.vivo ? 1 : 0) | (this.ficha.furtivo ? 2 : 0) | (this.ficha.gigante ? 4 : 0) | (e.rola ? 8 : 0) | (this.emCena || this.social.duelo ? 16 : 0) | (this.eu.monta ? 32 : 0) | (this.social.livre() ? 64 : 0) | (e.guarda ? 128 : 0) | this.mar.flags | this.voo.flag, this.heroi.nivel, this.mar.paraRede(), this.voo.paraRede()]); }
       if (this.rede.mando && agora - (this._tf || 0) > 100) { this._tf = agora; for (const id of this.outros.keys()) this.rede.enviar('foto', this.sim.foto(id), id); }
     }
-    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this.voo.quadro(dt); this.alem.quadro(dt); this.porao.quadro(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.dotes.passo(dt); this.dotes.cena.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
+    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this.voo.quadro(dt); this.alem.quadro(dt); this.porao.quadro(dt); this.pesca.quadro(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.dotes.passo(dt); this.dotes.cena.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
     this.aventura.quadro(da);
-    if (this._q % 6 === 0) { this.perto = this.eu.vivo && !this.ui.aberto && !this.emCena ? this._perto() : null; this.ui.dica(this._dicaColeta() || this.perto?.dica || null); this._clima(); }
+    if (this._q % 6 === 0) { this.perto = this.eu.vivo && !this.ui.aberto && !this.emCena ? this._perto() : null; this.ui.dica(this._dicaColeta() || this.pesca.dica() || this.perto?.dica || null); this._clima(); }
     this.palco.quadro(real); this._macro(dt); this._camera(dt); this.ef.atualizar(dt); this.ui.quadro(real);
   }
   /** Distancia da camera de fabrica: em tela pequena ela chega mais perto, senao o boneco some. */
@@ -609,7 +610,7 @@ export class Jogo {
     const p = k.m.passos[k.i]; if (!p) { this._mac = null; return; } const ocupado = e.dash || e.rola || (e.acao && e.acao.t < (e.acao.basico ? 0.8 : 0.72)); if (ocupado && p.a !== 'esquivar' && k.limite < 1.6) return; this.fazer(p.a); k.i++; k.limite = 0; k.espera = limitar(+p.espera || 0, 0, 5);
   }
   /** Acoes de luta por nome: teclas, botoes da tela e macros passam por aqui. */
-  fazer(n) { if (this.mascotes.botao(n) || this.mar.botao(n) || this.voo.botao(n)) return; if (this.coleta && /^(hab|forte|pocao|magia|repetir)/.test(n)) this._paraColeta(); if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'pular') this.pular(); else if (n === 'montar') this.montar(); else if (n === 'magia') this.magia.alternar(); else if (n === 'repetir') this.magia.repetir(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (n === 'centrar') this.centrar(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
+  fazer(n) { if (this.mascotes.botao(n) || this.mar.botao(n) || this.voo.botao(n)) return; if (this.coleta && /^(hab|forte|pocao|magia|repetir)/.test(n)) this._paraColeta(); if (this.pesca.ativa && /^(hab|forte|pocao|magia|repetir|esquivar|pular|montar)/.test(n)) this.pesca.parar(); if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'pular') this.pular(); else if (n === 'montar') this.montar(); else if (n === 'magia') this.magia.alternar(); else if (n === 'repetir') this.magia.repetir(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (n === 'centrar') this.centrar(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
   _clima() {
     const e = this.eu, luta = this.t - e.ultimoCombate < 6, chefe = this._alvos().find((i) => i.d.chefe && i.bravo && dist(i, e) < 40); if (chefe && chefe !== this.chefe && chefe.d.chefe && chefe.tipo !== 'mboitata' && this._jaVi !== chefe.id) { this._jaVi = chefe.id; this.grita('chefe', { espera: 4 }); } this.chefe = chefe || null; const ng = noiteGrande(this.heroi.hist); clima(noFundo(e.x) ? (chefe ? 'fundo' : 'misterio') : chefe ? 'chefe' : this.palco.ativa ? 'conversa' : luta ? 'luta' : noAlem(e.x) ? (noPorao(e.x) ? 'misterio' : zonaEm(e.x)?.voa ? 'ceu' : 'lago') : ng ? 'noite' : noMar(e.x, e.z) ? 'mar' : dentroDeCasa(e.x) || hypot(e.x, e.z) < 55 ? (capitulo(this.heroi.hist) === 8 ? 'manha' : 'vila') : cinzaEm(e.x, e.z) > 0.4 ? 'brasa' : neveEm(e.x, e.z) > 0.5 ? 'neve' : 'floresta');
     const l = nomeDoLugar(e.x, e.z), perto = l !== 'Casa' && this.lugar && this.lugar !== 'Casa'; if (l !== this.quase) { this.quase = l; this.chegou = this.t; }
@@ -623,10 +624,12 @@ export class Jogo {
     let vx = 0, vz = 0; this._dir = null; if (livre && (ent.x || ent.y)) { const s = sin(this.cam.yaw), c = cos(this.cam.yaw); vx = ent.x * c + ent.y * s; vz = -ent.x * s + ent.y * c; this._dir = { x: vx, z: vz }; e.emote = null; }
     { const r = this.mascotes.rumo(ent); if (r) { vx = r.x; vz = r.z; } }
     if (this.coleta) { this._coletando(dt, hypot(vx, vz) > 0.4); if (this.coleta) vx = vz = 0; }
+    if (this.pesca.passo(dt, hypot(vx, vz) > 0.4)) vx = vz = 0;
     this._erguer(dt, livre);
     // o clique fica na fila: um toque rapido, ou no meio de outro golpe, vira golpe assim que der
     const at = livre && this.ctl.ataque, clicou = livre && this.ctl.clicou; this.ctl.clicou = false; if (clicou) e.pediu = this.t + 0.5; else if (!livre) e.pediu = 0;
     if (this.coleta) { if (clicou || (at && !this._at)) this._apertaColeta(); this._solta = at; e.pediu = 0; }
+    else if (this.pesca.ativa || this.pesca.festa > this.t) { if (clicou || (at && !this._at)) this.pesca.aperta(); this._solta = at; e.pediu = 0; }
     else { if (!at || clicou) this._solta = false; const pede = e.pediu > this.t; if (pede && e.acao?.basico) e.pediu = max(e.pediu, this.t + 0.15); if (pede || (at && !this._solta && !e.guarda)) if (this.atacar()) e.pediu = 0; } this._at = at;
     let vel = f.velocidade * hypot(vx, vz), agua = !dentroDeCasa(e.x) && !this.mar.abordo && !this.voo.n && fundo(e.x, e.z) < AGUA - 0.35; const mt = e.monta?.m; if (mt) vel *= (1 + mt.vel / 100) * this.mascotes.pressa; if (e.status.gelo?.ate > this.t && !mt?.quente) vel *= 0.55; if (e.nada) vel = f.velocidade * hypot(vx, vz) * this.mar.passada; else if (agua && !mt?.nada) vel *= 0.6; if (this.mar.abordo) vel = 0; if (this.alem.zona?.fundo && !e.salta) vel *= 0.86; if (e.guarda) vel *= GUARDA.anda; if (e.acao) vel *= e.acao.basico ? (f.arma.projetil ? 0.55 : 0.32) : 0.25; if (this.zonas.some((z) => z.h.segue)) vel = f.velocidade * hypot(vx, vz) * 0.85;
     // arranca e para com um pouquinho de embalo

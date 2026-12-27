@@ -60,6 +60,11 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
   duas e três peças dão bônus, e com as cinco a roupa acorda e ganha um dom só dela. E há oito armas de história, cada
   uma escondida atrás de uma missão: o machado que só vai embora com quem planta três mudas, a espada que lambe farofa,
   a foice que nunca se atrasa. Elas crescem junto com você e não podem ser vendidas, trocadas nem perdidas.
+- **Pesca e receitas**: na beira do Lago Sereno, o Seu Lorota empresta uma vara de bambu. Chegue perto da água, lance e
+  espere a boia afundar; depois segure para puxar e solte quando o peixe corre. São 30 peixes em sete águas (lago, brejo,
+  mar gelado, praia, ilhas, lava e o céu do Varal de Cima), alguns só de dia, de noite ou no pôr do sol, e quatro varas.
+  Peixe vira ouro ou um dos 14 pratos, feitos perto de uma fogueira ou do fogão de casa, com força para meia aventura. A
+  Peixada da Turma serve quem estiver em volta. O livro guarda o recorde de cada espécie. Nada disso entra no duelo.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
 - **Mapa que se descobre**: a névoa some por onde você passa, com prêmio a cada parte explorada. Arraste, aproxime
   com pinça ou roda e toque para fincar uma bandeira. Nove garrafas boiando contam onde ficam as ilhas.
@@ -225,6 +230,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/barcos.js`, `src/cascos.js`, `src/mar.js`, `src/telaBarco.js` | Barcos: números e regras (testados), modelo que balança, nado e navegação, estaleiro |
 | `src/zonas.js`, `src/cenaZonas.js` | A cidade no céu e a do fundo do lago: ilhas, pontes, ar, aros, bichos e portas (testados) e o desenho e a vida de cada uma |
 | `src/masmorra.js`, `src/porao.js`, `src/telaPorao.js` | O Subsolo: sorteio das plantas, salas, prêmios e quem está em qual andar (sem tela, testado); o desenho e a vida de cada sala; o painel do elevador |
+| `src/pesca.js`, `src/pescar.js`, `src/telaPesca.js` | A pesca: águas, peixes, varas, briga na linha, receitas (sem tela, testado); boia, linha, sombra e peixe na mão; o livro, a cozinha e o balcão do Seu Lorota |
 | `src/gemas.js`, `src/conjuntos.js`, `src/lendarias.js` | Pedras de encaixe, roupas de conjunto e armas de história: números, preços e o que vem de fora (sem tela, testado) |
 | `src/dotes.js`, `src/cenaDotes.js`, `src/telaPedras.js` | O que cada dom faz na luta; a luz e o som dele; as abas da ferraria |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |

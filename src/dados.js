@@ -138,6 +138,7 @@ export const FESTAS = {
   churrasco: { nome: 'Churrasco dos guris', bonus: { dano: 5, vida: 5 }, dura: 300, cor: '#ff9a3c', icone: 'Flame' },
   comida: { nome: 'Comida caseira', bonus: { vida: 6, regen: 0.4 }, dura: 300, cor: '#ffcf7a', icone: 'Heart' },
   musica: { nome: 'No embalo', bonus: { mana: 6, critico: 2 }, dura: 300, cor: '#e88bb0', icone: 'Sparkles' },
+  peixada: { nome: 'Peixada da Turma', bonus: { dano: 4, vida: 5, defesa: 5 }, dura: 600, cor: '#ffd24a', icone: 'CookingPot' },
 };
 export const AFIXOS = {
   forca: { nome: 'Força', de: 'do Touro', base: 1, porNivel: 0.42 }, destreza: { nome: 'Destreza', de: 'do Lince', base: 1, porNivel: 0.42 },
@@ -339,7 +340,7 @@ export const MOVEIS = {
   lustre: { nome: 'Candelabro', preco: 45, raio: 0.25 }, trofeu: { nome: 'Troféu', preco: 250, raio: 0.35 }, estatua: { nome: 'Estátua', preco: 400, raio: 0.55 },
   cama_casal: { nome: 'Cama de casal', preco: 180, raio: 1.15, uso: 'descansar' }, beliche: { nome: 'Beliche', preco: 140, raio: 0.95, uso: 'descansar' }, sofa: { nome: 'Sofá', preco: 90, raio: 0.85 }, poltrona: { nome: 'Poltrona', preco: 60, raio: 0.5 },
   mesa_jantar: { nome: 'Mesa de jantar', preco: 160, raio: 1.1 }, fogao: { nome: 'Fogão a lenha', preco: 130, raio: 0.7, uso: 'cozinhar' }, violao: { nome: 'Violão', preco: 110, raio: 0.3, uso: 'tocar' }, piano: { nome: 'Piano', preco: 420, raio: 0.95, uso: 'tocar' },
-  aquario: { nome: 'Aquário', preco: 260, raio: 0.65 }, banheira: { nome: 'Banheira', preco: 220, raio: 0.85, uso: 'banho' }, relogio: { nome: 'Relógio de pé', preco: 150, raio: 0.4 }, abajur: { nome: 'Abajur', preco: 45, raio: 0.25 },
+  aquario: { nome: 'Aquário', preco: 260, raio: 0.65 }, peixe_cantor: { nome: 'Peixe Cantor', preco: 340, raio: 0.4, uso: 'tocar' }, banheira: { nome: 'Banheira', preco: 220, raio: 0.85, uso: 'banho' }, relogio: { nome: 'Relógio de pé', preco: 150, raio: 0.4 }, abajur: { nome: 'Abajur', preco: 45, raio: 0.25 },
   tapete_redondo: { nome: 'Tapete redondo', preco: 50, raio: 0 }, tapete_urso: { nome: 'Tapete de urso', preco: 160, raio: 0, pede: { bicho: 'urso' } }, manequim: { nome: 'Manequim', preco: 130, raio: 0.35, uso: 'visual' }, barril: { nome: 'Barril', preco: 25, raio: 0.35 },
   biombo: { nome: 'Biombo', preco: 70, raio: 0.6 }, cama_pet: { nome: 'Caminha de bicho', preco: 80, raio: 0 }, globo: { nome: 'Globo', preco: 140, raio: 0.35 }, fliperama: { nome: 'Fliperama', preco: 900, raio: 0.5, uso: 'tocar' },
   quadro: { nome: 'Quadro da vila', preco: 55, raio: 0, parede: 1.75 }, quadro2: { nome: 'Quadro da montanha', preco: 55, raio: 0, parede: 1.75 }, brasao: { nome: 'Brasão da guilda', preco: 120, raio: 0, parede: 1.9 }, prateleira: { nome: 'Prateleira', preco: 40, raio: 0, parede: 1.6 },

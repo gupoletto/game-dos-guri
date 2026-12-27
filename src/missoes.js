@@ -10,6 +10,8 @@ import { ALTURAS } from './historia/alto.js';
 import { ALEM } from './historia/alem.js';
 import { SUBSOLO_MISSOES } from './historia/porao.js';
 import { RELIQUIAS } from './historia/itens.js';
+import { PESCARIAS } from './historia/pesca.js';
+import { BEIRAS, PEIXES } from './pesca.js';
 import { CONJUNTOS, ESPACOS_CONJ, ORDEM_CONJ, conjDe, contarConj } from './conjuntos.js';
 import { NA_PEDRA, gemasDe, totalDeGemas } from './gemas.js';
 import { criarLenda } from './lendarias.js';
@@ -27,7 +29,7 @@ import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, criarPeca, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...MARE, ...ALTURAS, ...ALEM, ...SUBSOLO_MISSOES, ...RELIQUIAS, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
+export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...MARE, ...ALTURAS, ...ALEM, ...SUBSOLO_MISSOES, ...RELIQUIAS, ...PESCARIAS, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 
@@ -83,6 +85,7 @@ export function avancar(heroi, id) {
   const h = heroi.hist, m = MISSOES.get(id), a = h.ativas[id]; if (!a) return null;
   const e = m.etapas[a.etapa]; if (e.leva) for (const [k, n] of Object.entries(e.leva)) heroi.materiais[k] = Math.max(0, (heroi.materiais[k] || 0) - n);
   if (e.alto && heroi.alto && !heroi.alto[e.alto]) heroi.alto[e.alto] = 1;
+  if (e.vara && heroi.pesca) heroi.pesca.vara = Math.max(heroi.pesca.vara, e.vara); if (e.nuvem && heroi.pesca) heroi.pesca.nuvem = 1;
   if (e.barco && heroi.barco && heroi.barco.tem < e.barco) heroi.barco.tem = heroi.barco.usa = e.barco;
   if (a.etapa + 1 < m.etapas.length) { h.ativas[id] = { etapa: a.etapa + 1, n: 0, ok: [] }; return { acabou: false, etapa: m.etapas[a.etapa + 1] }; }
   delete h.ativas[id]; h.feitas[id] = 1;
@@ -170,6 +173,8 @@ export function alvosDe(heroi, id, p) {
     case 'planar': { const q = maisPerto(CORRENTES, p); return q ? [{ x: q.x, z: q.z }] : []; }
     case 'escalar': { const q = maisPerto(POLEIROS.filter((o) => o.pe), p); return q ? [{ x: q.x, z: q.z }] : []; }
     case 'garrafa': { const g = maisPerto(GARRAFAS.filter((q) => !h.achados.includes(`g_${q.id}`)), p); return g ? [{ x: g.x, z: g.z, r: 30 }] : []; }
+    case 'pescar': { const q = e.alvo ? BEIRAS[PEIXES[e.alvo]?.agua] : BEIRAS.lago; return q ? [{ x: q.x, z: q.z, r: 14 }] : []; }
+    case 'cozinhar': return onde(h, PESSOAS.pipoca); case 'comer': return [];
     case 'gema': { const c = maisPerto(COLHEITA.filter((q) => NA_PEDRA[q.tipo] && q.x < 1000), p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'encaixar': case 'costurar': return onde(h, PESSOAS.ferreiro);
     case 'arrancada': case 'encantar': return e.t === 'encantar' ? onde(h, PESSOAS.ferreiro) : [];

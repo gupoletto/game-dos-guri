@@ -24,6 +24,7 @@ export const MARCOS = [
   { id: 'carroca', peca: 'carroca', x: -76, z: 21, r: 0.7, circulo: 1.4, limpa: 6 },
   { id: 'moinho', nome: 'Moinho Parado', peca: 'moinho', x: -62, z: 116, r: 0.6, circulo: 2.3, limpa: 9 },
   { id: 'espantalho', nome: 'Roça do Nonô', peca: 'espantalho', x: -28, z: 90, r: 0.3, circulo: 0.3, limpa: 9 },
+  { id: 'pesqueiro', nome: 'Canto do Seu Lorota', peca: 'pesqueiro', x: 78.6, z: 120.4, r: -1.45, furos: [[0, 0, 0.3], [0.7, 0.2, 0.3], [-0.72, 0.34, 0.12], [1.45, 0.55, 0.3], [0.15, 0.75, 0.3]], limpa: 9 },
   { id: 'barco', nome: 'Barco do Pescador', peca: 'barco', x: 60, z: 122, r: 1.1, circulo: 1.0, limpa: 6 },
   { id: 'farol', nome: 'Farol do Lago', peca: 'farol', x: 176, z: 122, r: -1.57, circulo: 2.8, limpa: 9 },
   { id: 'estatua', nome: 'Estátua dos Guris', peca: 'estatua_guris', x: 166, z: -44, r: 0.35, caixa: [4.4, 1.1], limpa: 9 },

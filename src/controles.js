@@ -71,6 +71,8 @@ export class Controles {
   _sobe(c) { this.teclas.delete(c); if (teclasDe('atacar').includes(c)) this.ataque = false; }
   /** Aperta o ataque. `clicou` guarda o toque ate o proximo quadro: um clique muito rapido termina antes dele e sumia. */
   bater() { this.ataque = this.clicou = true; }
+  /** Uma tecla desta acao esta segurada? */
+  segura(a) { return teclasDe(a).some((c) => this.teclas.has(c)); }
   /** Guarda levantada: tecla segurada ou botao da tela. */
   get bloqueando() { return this.guarda || teclasDe('bloquear').some((c) => this.teclas.has(c)); }
   /** Da para prender o mouse neste aparelho? */

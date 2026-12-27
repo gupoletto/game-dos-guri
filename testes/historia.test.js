@@ -15,6 +15,8 @@ import { ALEM } from '../src/historia/alem.js';
 import { nivelDoAndar } from '../src/masmorra.js';
 import { CENAS_PORAO, SUBSOLO_MISSOES } from '../src/historia/porao.js';
 import { RELIQUIAS } from '../src/historia/itens.js';
+import { PESCARIAS } from '../src/historia/pesca.js';
+import { BEIRAS, PEIXES, RECEITAS, cozinhar, faltaPara, guardar, lanceEm, tirarPrato } from '../src/pesca.js';
 import { encaixar, ganharGema } from '../src/gemas.js';
 import { LENDAS } from '../src/lendarias.js';
 import { criarPeca } from '../src/regras.js';
@@ -31,7 +33,7 @@ import { AGUA, altura, mover, nomeDoLugar } from '../src/terreno.js';
 import { Simulacao } from '../src/simulacao.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
-const TIPOS = new Set(['gema', 'encaixar', 'costurar', 'conjunto', 'falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada', 'obra', 'defender', 'casa', 'decorar', 'encantar', 'ilha', 'garrafa', 'gancho', 'poleiro', 'pena', 'planar', 'escalar', 'barco', 'velejar', 'chegar', 'aros', 'andar']);
+const TIPOS = new Set(['pescar', 'cozinhar', 'comer', 'gema', 'encaixar', 'costurar', 'conjunto', 'falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada', 'obra', 'defender', 'casa', 'decorar', 'encantar', 'ilha', 'garrafa', 'gancho', 'poleiro', 'pena', 'planar', 'escalar', 'barco', 'velejar', 'chegar', 'aros', 'andar']);
 const textos = (m) => [['abre', m.abre], ...m.etapas.flatMap((e, i) => [[`${i}.d`, e.d], [`${i}.depois`, e.depois], [`${i}.achou`, e.achou], [`${i}.sobra`, e.sobra?.fala], ...(e.pontos || []).map((p, k) => [`${i}.p${k}`, p?.fala])])].filter(([, t]) => t);
 
 test('todo dialogo tem fala de gente que existe e termina, qualquer que seja a escolha', () => {
@@ -48,7 +50,7 @@ test('resposta errada volta para a pergunta; marca muda falas de depois', () => 
   n = c.proximo(); assert.equal(n.op.length, 1); c.escolher(n.op[0]); assert.equal(c.proximo().t, 'Isso.'); assert.equal(c.proximo().t, 'Lembrei.'); assert.equal(c.proximo(), null);
 });
 test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos', () => {
-  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + MARE.length + ALTURAS.length + ALEM.length + SUBSOLO_MISSOES.length + RELIQUIAS.length + OBRAS_HISTORIA.length + FORJA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
+  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + MARE.length + ALTURAS.length + ALEM.length + SUBSOLO_MISSOES.length + RELIQUIAS.length + PESCARIAS.length + OBRAS_HISTORIA.length + FORJA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
   for (const m of LISTA) {
     assert.ok(m.nome && m.peso > 0 && m.nivel >= m.minimo && m.etapas.length, m.id); for (const r of m.requer || []) assert.ok(MISSOES.has(r), `${m.id} pede ${r}`);
     assert.ok(m.de ? PESSOAS[m.de] : m.auto || m.acha, `${m.id}: ninguem entrega`); if (m.de) assert.ok(m.abre, m.id);
@@ -56,6 +58,7 @@ test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos',
       const q = `${m.id}.${i}`; assert.ok(TIPOS.has(e.t), `${q}: ${e.t}`); assert.ok(e.o || e.t === 'cavar' || e.d, q);
       if (e.t === 'falar') { assert.ok(PESSOAS[e.com] && e.d, q); for (const k in e.leva || {}) assert.ok(MATERIAIS[k], q); }
       if (e.t === 'matar') for (const a of [].concat(e.alvo || [])) assert.ok(INIMIGOS[a], `${q} ${a}`);
+      if (e.t === 'pescar' && e.alvo) assert.ok(PEIXES[e.alvo], q); if (e.t === 'cozinhar' || e.t === 'comer') assert.ok(RECEITAS[e.alvo], q);
       if (e.t === 'chefe') assert.ok(INIMIGOS[e.alvo].chefe && e.chama && e.resposta, q);
       if (e.t === 'emote') assert.ok(EMOTES[e.e], q); if (e.t === 'guiar') assert.ok(PESSOAS[e.quem] && e.para > 5 && e.o, q);
       const l = lutaDe(m.id, i); if (l) { assert.ok(l.ondas.length && l.nivel > 0 && l.raio > 5, q); l.ondas.forEach((o, k) => lerOnda(o).forEach((x, n) => { assert.ok(INIMIGOS[x.tipo], `${q} ${x.tipo}`); assert.equal(nomeProprio(`q:${m.id}:${i}:${k}:${n}`), x.nome); })); }
@@ -103,6 +106,9 @@ function campanha({ estranhos = false, extra = 0 } = {}) {
       else if (e.t === 'casa') { h.casa.nivel = total(e); assert.ok(acontecer(h, 'casa', null)[0].pronta); avancar(h, m.id); }
       else if (e.t === 'gema') { assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length); for (let k = 0; k < total(e); k++) { ganharGema(h, ['rubi', 1]); acontecer(h, 'gema', 'rubi'); } assert.ok(h.hist.ativas[m.id].n >= total(e)); avancar(h, m.id); }
       else if (e.t === 'encaixar') { const p = h.mochila.find((x) => x.furo) || (h.mochila.push({ ...criarPeca('tatu', 'peito', 4), conj: undefined }), h.mochila.at(-1)); assert.equal(encaixar(h, p, 'rubi', 1), null); assert.ok(acontecer(h, 'encaixar', 'rubi')[0].pronta); avancar(h, m.id); }
+      else if (e.t === 'pescar') { const f = PEIXES[e.alvo || 'lambari']; assert.equal(faltaPara(h.pesca, f.agua), null, `${m.id}: a vara nao serve`); assert.ok(alvosDe(h, m.id, { x: 0, z: 0 }).length && lanceEm(BEIRAS[f.agua].x, BEIRAS[f.agua].z, 0, { largo: Math.PI })?.agua === f.agua, `${m.id}: sem agua`); for (let k = 0; k < total(e); k++) { guardar(h, e.alvo || 'lambari', f.ate); acontecer(h, 'pescar', e.alvo || 'lambari'); } assert.ok(h.hist.ativas[m.id].n >= total(e)); avancar(h, m.id); }
+      else if (e.t === 'cozinhar') { h.pesca.cesto.lambari = 3; assert.ok(cozinhar(h, e.alvo), m.id); assert.ok(acontecer(h, 'cozinhar', e.alvo)[0].pronta); avancar(h, m.id); }
+      else if (e.t === 'comer') { assert.ok(tirarPrato(h, e.alvo), m.id); assert.ok(acontecer(h, 'comer', e.alvo)[0].pronta); avancar(h, m.id); }
       else if (e.t === 'costurar') { for (const s of ['cabeca', 'peito']) h.mochila.push(criarPeca('alcateia', s, h.nivel)); assert.ok(acontecer(h, 'costurar', 'alcateia')[0].pronta); avancar(h, m.id); }
       else if (e.t === 'conjunto') { for (const s of ['cabeca', 'peito']) h.equip[s] = h.mochila.find((x) => x.slot === s && x.conj === 'alcateia'); assert.ok(acontecer(h, 'conjunto', null)[0].pronta); avancar(h, m.id); }
       else if (e.t === 'encantar') { h.equip.arma ||= {}; h.equip.arma.enc = ['fogo', 1]; assert.ok(acontecer(h, 'encantar', 'fogo')[0].pronta); avancar(h, m.id); }
