@@ -59,7 +59,7 @@ export class Alem {
   get h() { return this.j.heroi; }
   get zona() { return zonaEm(this.e.x); }
   /** Chao lunar: pulo mais alto e mais lento no fundo do lago. */
-  pulo(x) { return zonaEm(x)?.fundo ? { alto: 2.3, dura: 2.1 } : null; }
+  pulo(x) { const q = zonaEm(x); if (q?.porao) return this.j.porao.pulo(); return q?.fundo ? { alto: 2.3, dura: 2.1 } : null; }
   _diz(k, t, c = '', cada = 8) { if (this.disse[k] > this.j.t) return; this.disse[k] = this.j.t + cada; this.j.ui.aviso(t, c); }
   parar() { this.desce = 0; this.indo = false; this.ar = 100; this.roda = null; }
 
@@ -97,7 +97,7 @@ export class Alem {
 
   // ------------------------------------------------------------------ ir e voltar
   /** Chamado por todo salto de lugar: monta a zona na hora se precisar e esconde a outra. */
-  garantir(x) { const q = zonaEm(x); if (q) { this._monta(q); this.j.desmontar(true); } if (!q) { this.desce = 0; this.ar = 100; } }
+  garantir(x) { const q = zonaEm(x); if (q) { if (!q.porao) this._monta(q); this.j.desmontar(true); } if (!q) { this.desce = 0; this.ar = 100; } }
   entrar(id) {
     const j = this.j, q = ZONAS[id], e = this.e; if (this.indo || !e.vivo) return; this.indo = true; som(id === 'ceu' ? 'sopro' : 'mergulho'); if (id === 'lago') j.mar.respingo(e.x, e.z, 26, 1.4);
     j.ui.cortina(id === 'ceu' ? '#ffffff' : '#0c4a5c', () => { this.indo = false; j.irPara(q.chega.x, q.chega.z); e.r = q.chega.r; j.cam.yaw = 0; e.invul = j.t + 3; if (id === 'ceu') { e.y = alturaNoAlem(e.x, e.z) < -10 ? AGUA : e.y; const n = j.voo._comeca('plana', { vel: 7 }); n.y = q.chega.y; n.r = q.chega.r; j.cam.y = q.chega.y; som('asas'); } else { this.ar = 100; this.desce = 1; } this.h.hist.achados.includes(`l_${id}`) || j.apos(0.6, () => j.ui.banner(q.nome, q.dito)); });
@@ -142,6 +142,7 @@ export class Alem {
 
   // ------------------------------------------------------------------ o ar de cada lugar, chamado por mundo.atualizar depois da conta de sempre
   ambiente(q, m, noite) {
+    if (q.porao) return this.j.porao.ambiente(m);
     const longe = m.q.longe, claro = 1 - noite * 0.55;
     if (q.id === 'ceu') { U.uNevoa.value.set(longe * 0.95, longe * 2.1, 0.3 + noite * 0.1, 0); m.amb.groundColor.set('#dfeaf6').multiplyScalar(0.35 + 0.65 * (1 - noite)); m.amb.intensity *= 1.12; U.uNuvem.value *= 0.5; return; }
     U.uCeuCor.value.copy(LUZ_LAGO.alto).lerp(LUZ_LAGO.noite, noite * 0.55); const horiz = U.uHoriz.value.copy(LUZ_LAGO.horiz).lerp(LUZ_LAGO.noite, noite * 0.55); U.uSolCor.value.copy(LUZ_LAGO.sol).multiplyScalar(claro); U.uAurora.value = 0;

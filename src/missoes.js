@@ -8,10 +8,12 @@ import { nivelDa, trava, faltaPara } from './vila.js';
 import { MARE } from './historia/mar.js';
 import { ALTURAS } from './historia/alto.js';
 import { ALEM } from './historia/alem.js';
-import { ZONAS } from './zonas.js';
+import { SUBSOLO_MISSOES } from './historia/porao.js';
+import { ELEVADOR, ZONAS } from './zonas.js';
 import { GARRAFAS, ILHAS } from './ilhas.js';
 import { LETRAS } from './historia/letras.js';
 import { PEDRAS } from './historia/lugares.js';
+import { agora } from './masmorra.js';
 import { MAGIAS, nivelDaMagia, sabe } from './magias.js';
 import { mascote, temMascote } from './mascotes.js';
 import { HISTORIA } from './historia/principal.js';
@@ -21,7 +23,7 @@ import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...MARE, ...ALTURAS, ...ALEM, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
+export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...MARE, ...ALTURAS, ...ALEM, ...SUBSOLO_MISSOES, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 
@@ -89,7 +91,7 @@ const contem = (alvo, x) => !alvo || (Array.isArray(alvo) ? alvo.includes(x) : a
 /** Quantas das runas pedidas a pessoa ja sabe: quem aprendeu antes da missao nao precisa aprender de novo. */
 export const aprendidas = (heroi, e) => Math.min(total(e), Object.keys(MAGIAS).filter((k) => contem(e.alvo, k) && sabe(heroi, k)).length);
 /** Etapa que a pessoa ja cumpriu antes de chegar nela: runa que sabe, bicho que domou. Devolve quantos, ou -1 quando nao se aplica. */
-export const jaTem = (heroi, e) => (e.t === 'aprender' ? aprendidas(heroi, e) : e.t === 'domar' ? +temMascote(heroi, e.alvo) : e.t === 'pena' ? Math.min(total(e), penasDe(heroi.alto)) : e.t === 'obra' ? Math.min(total(e), nivelDa(heroi.vila, e.alvo)) : e.t === 'casa' ? Math.min(total(e), heroi.casa.nivel || 1) : e.t === 'encantar' ? +(!!heroi.equip.arma?.enc) : e.t === 'ilha' ? Math.min(total(e), ilhasDe(heroi.hist).filter((i) => contem(e.alvo, i.id)).length) : e.t === 'garrafa' ? Math.min(total(e), GARRAFAS.filter((g) => heroi.hist.achados.includes(`g_${g.id}`)).length) : e.t === 'barco' ? Math.min(total(e), heroi.barco?.tem || 0) : e.t === 'chegar' ? +heroi.hist.achados.includes(`l_${e.alvo}`) : -1);
+export const jaTem = (heroi, e) => (e.t === 'aprender' ? aprendidas(heroi, e) : e.t === 'domar' ? +temMascote(heroi, e.alvo) : e.t === 'pena' ? Math.min(total(e), penasDe(heroi.alto)) : e.t === 'obra' ? Math.min(total(e), nivelDa(heroi.vila, e.alvo)) : e.t === 'casa' ? Math.min(total(e), heroi.casa.nivel || 1) : e.t === 'encantar' ? +(!!heroi.equip.arma?.enc) : e.t === 'ilha' ? Math.min(total(e), ilhasDe(heroi.hist).filter((i) => contem(e.alvo, i.id)).length) : e.t === 'garrafa' ? Math.min(total(e), GARRAFAS.filter((g) => heroi.hist.achados.includes(`g_${g.id}`)).length) : e.t === 'barco' ? Math.min(total(e), heroi.barco?.tem || 0) : e.t === 'andar' ? +((heroi.porao?.fundo || 0) >= e.andar) : e.t === 'chegar' ? +heroi.hist.achados.includes(`l_${e.alvo}`) : -1);
 /** Ilhas que a pessoa ja pisou. */
 export const ilhasDe = (hist) => ILHAS.filter((i) => hist.achados.includes(`l_${i.id}`));
 /** Um acontecimento do jogo (matar, colher, pocao, beber, horda, chefe). Devolve as missoes que mudaram. */
@@ -128,7 +130,7 @@ export function lutaDe(id, etapa) {
   if (e.t === 'luta') return e; if (e.t === 'cavar') return deGuarda(e, m.nivel); if (e.emboscada) return e.emboscada; return null;
 }
 /** Nome proprio de um inimigo de missao, pelo id `q:missao:etapa:onda:indice`. */
-export function nomeProprio(idInimigo) { const m = /^q:(\w+):(\d+):(\d+):(\d+)$/.exec(idInimigo); if (!m) return null; const l = lutaDe(m[1], +m[2]); return (l?.ondas[+m[3]] && lerOnda(l.ondas[+m[3]])[+m[4]]?.nome) || null; }
+export function nomeProprio(idInimigo) { const m = /^q:(\w+):(\d+):(\d+):(\d+)$/.exec(idInimigo); if (!m) return null; const l = m[1] === 'porao' ? agora.p?.salas[+m[2]]?.luta : lutaDe(m[1], +m[2]); return (l?.ondas[+m[3]] && lerOnda(l.ondas[+m[3]])[+m[4]]?.nome) || null; }
 
 // ------------------------------------------------------------------ onde ir
 const d2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2, maisPerto = (l, p) => l.reduce((m, x) => (!m || d2(x, p) < d2(m, p) ? x : m), null);
@@ -146,13 +148,14 @@ export function alvosDe(heroi, id, p) {
       const f = faltaLevar(heroi, e)[0]; if (f) { const pl = COLHEITA.some((c) => c.tipo === f[0]) && planta(f[0], p), b = fontesDe(f[0]), c = b.length ? bichos(b, p, heroi.nivel) : null; return [pl || c].filter(Boolean).map((q) => ({ x: q.x, z: q.z, r: 12 })); }
       const q = e.fundo ? null : PESSOAS[e.com]; return q ? onde(h, q) : [];
     }
-    case 'matar': { const c = bichos(lista(e.alvo), p, heroi.nivel); return c ? [{ x: c.x, z: c.z, r: c.raio + 4 }] : []; }
+    case 'matar': { const c = bichos(lista(e.alvo), p, heroi.nivel); return c ? [{ x: c.x, z: c.z, r: c.raio + 4 }] : lista(e.alvo).includes('mimico') ? [{ x: ELEVADOR.x, z: ELEVADOR.z }] : []; }
     case 'colher': { const c = planta(e.alvo, p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'beber': { const c = planta('erva_fogo', p); return [c && { x: c.x, z: c.z }, ...onde(h, PESSOAS.alquimista)].filter(Boolean); }
     case 'aprender': { const l = Object.values(PEDRAS).filter((q) => contem(e.alvo, q.id) && !sabe(heroi, q.id)), pode = l.filter((q) => nivelDaMagia(heroi, q.id) <= heroi.nivel), c = maisPerto(pode.length ? pode : l, p); return c ? [{ x: c.x + 1.8 * Math.sin(c.r), z: c.z + 1.8 * Math.cos(c.r) }] : []; }
     case 'domar': { const q = mascote(e.alvo), [k, n] = q.gosta; if ((heroi.materiais[k] || 0) < n) { const pl = COLHEITA.some((c) => c.tipo === k) && planta(k, p), b = fontesDe(k), c = pl || (b.length ? bichos(b, p, heroi.nivel) : null); if (c) return [{ x: c.x, z: c.z, r: 12 }]; } return [{ x: q.x, z: q.z, r: 9 }]; }
     case 'rodeio': return [{ x: e.x, z: e.z }];
     case 'ilha': { const i = maisPerto(ILHAS.filter((q) => contem(e.alvo, q.id) && !h.achados.includes(`l_${q.id}`)), p); return i ? [{ x: i.x, z: i.z, r: i.raio }] : []; }
+    case 'andar': return [{ x: ELEVADOR.x, z: ELEVADOR.z }];
     case 'chegar': { const q = ZONAS[e.alvo].porta; return [{ x: q.x, z: q.z, r: q.raio }]; }
     case 'aros': { const q = e.aros[Math.min(e.aros.length - 1, h.ativas[id].n)]; return [{ x: q[0], z: q[1] }]; }
     case 'poleiro': { const q = e.alvo ? POLEIRO_DE.get([].concat(e.alvo)[0]) : maisPerto(POLEIROS, p); return q ? [{ x: q.x, z: q.z }] : []; }
@@ -165,7 +168,7 @@ export function alvosDe(heroi, id, p) {
     case 'defender': case 'casa': case 'decorar': return e.t === 'defender' ? onde(h, PESSOAS.bira) : [];
     case 'pocao': return onde(h, PESSOAS.alquimista);
     case 'horda': return [{ x: -7.5, z: -22 }];
-    case 'chefe': { const l = ACAMPAMENTOS.find((a) => a.chefe === e.alvo); return [{ x: l.x, z: l.z, r: 10 }]; }
+    case 'chefe': { const l = ACAMPAMENTOS.find((a) => a.chefe === e.alvo); return l ? [{ x: l.x, z: l.z, r: 10 }] : [{ x: ELEVADOR.x, z: ELEVADOR.z }]; }
     case 'luta': return e.fundo ? [] : [{ x: e.x, z: e.z, r: e.raio }];
     case 'mexer': return pontosDe(h, id).map((q) => (e.segredo ? { x: q.x + 9 * Math.sin(q.i * 5 + 1), z: q.z + 9 * Math.cos(q.i * 5 + 1), r: 24 } : { x: q.x, z: q.z }));
     case 'seguir': case 'guiar': return [{ ...e.ate, r: 5 }];

@@ -50,6 +50,8 @@ const ESPECIES = {
   // tripulacao do navio que chegou atrasado
   marujo_fantasma: { ap: { pele: '#a9e8d4', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#5affd0', cores: { peito: ['#5fae9f', '#d9fff2', '#3b6f73'], cabeca: ['#3b6f73', '#d9fff2', '#d9fff2'], pernas: ['#3b6f73', '#3b6f73', '#3b6f73'] } }, v: { peito: 'camiseta', pernas: 'bermuda', cabeca: 'bandana' }, extra: ['cabeca_caveira'], fino: 0.8 },
   espectro: { ap: { pele: '#a9e8d4', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#5affd0', cores: { peito: ['#23484f', '#5fae9f', '#8affdc'], cabeca: ['#23484f', '#5fae9f', '#5fae9f'] } }, v: { peito: 'manto', cabeca: 'capuz' }, extra: ['cabeca_caveira'] },
+  // o sindico do Subsolo: colete, bigode, prancheta e um carimbo do tamanho da ata
+  sindico: { ap: { pele: '#d9a07a', olhos: 'serios', cabelo: 'nenhum', corCabelo: '#8a8f9c', barba: 'bigode_cheio', rosto: 'oculos_quadrado', sobrancelha: 'brava', boca: 'neutra', largura: 1.25, cores: { peito: ['#5c6b3a', '#f1e6cc', '#e8b53c'], cabeca: ['#5c6b3a', '#e8b53c', '#2b2f3f'], pernas: ['#4a4638', '#4a4638', '#e8b53c'], pes: ['#2b2320', '#e8b53c', '#e8b53c'] } }, v: { peito: 'couro', pernas: 'calca', pes: 'botas', cabeca: 'bone' } },
   // Gente que a cobra esvaziou: roupa de alguem, e no lugar do rosto, nada.
   sem_nome: { ap: { pele: '#3a3148', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, nariz: 'nenhum', cores: { peito: ['#2a2536', '#4a3f63', '#1c1826'], cabeca: ['#2a2536', '#4a3f63', '#1c1826'], pernas: ['#1f1b29', '#1f1b29', '#1f1b29'], pes: ['#1c1826', '#1c1826', '#1c1826'] } }, v: { peito: 'manto', cabeca: 'capuz', pernas: 'calca', pes: 'botas' } },
 };

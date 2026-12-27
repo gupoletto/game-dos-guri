@@ -47,6 +47,13 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Sereno Velho, a cidade no fundo do lago**: com o capacete do Seu Nestor, dá para descer pelo redemoinho do Lago
   Sereno e andar pelas ruas de uma cidade inundada. O ar acaba: conchas que sopram bolhas enchem o peito. O prefeito
   fantasma jura que já, já fecha a torneira.
+- **O Subsolo, a masmorra que muda**: no Pinheiral, ao lado da estrada do norte, há um elevador no meio do mato. O Seu
+  Valdemar só sabe descer (nível 5 ou mais). Cada andar é sorteado na hora: cinco lugares diferentes (depósito, jardim
+  de raízes, câmara fria, caldeiras e arquivo), salas de luta com grade, espinhos com alavanca, jogo de repetir as
+  luzes, baús (alguns mordem), bebedouro, máquina de lanche e salas estranhas. Acenda os fusíveis para o elevador
+  descer mais. Às vezes o andar tem uma cisma: luz queimada, gravidade de folga, ouro em dobro, fiscal ou pressa. A
+  cada três andares tem um chefe e um atalho; no nono, O Síndico. São trinta andares, dá para ir em grupo, e quem cai
+  volta para cima sem perder nada. As fichas que você ganha valem no balcão do Seu Valdemar.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
 - **Mapa que se descobre**: a névoa some por onde você passa, com prêmio a cada parte explorada. Arraste, aproxime
   com pinça ou roda e toque para fincar uma bandeira. Nove garrafas boiando contam onde ficam as ilhas.
@@ -211,6 +218,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/ilhas.js`, `src/cenaMar.js` | O mar: ilhas, pedras, garrafas e bichos sem tela; e o que aparece quando se chega perto |
 | `src/barcos.js`, `src/cascos.js`, `src/mar.js`, `src/telaBarco.js` | Barcos: números e regras (testados), modelo que balança, nado e navegação, estaleiro |
 | `src/zonas.js`, `src/cenaZonas.js` | A cidade no céu e a do fundo do lago: ilhas, pontes, ar, aros, bichos e portas (testados) e o desenho e a vida de cada uma |
+| `src/masmorra.js`, `src/porao.js`, `src/telaPorao.js` | O Subsolo: sorteio das plantas, salas, prêmios e quem está em qual andar (sem tela, testado); o desenho e a vida de cada sala; o painel do elevador |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |
 | `src/atlas.js`, `src/telaMapa.js` | Mapa com névoa: quadrículas e prêmios (testados) e a tela de arrastar e aproximar |
 | `src/mundao.js`, `src/mundaoVivo.js`, `src/telaMundao.js`, `api/_mundo.js` | O Mundão: regras sem tela iguais no servidor e no jogo (testadas), ligação com o jogo e painel |

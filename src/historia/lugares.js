@@ -36,6 +36,7 @@ export const MARCOS = [
   { id: 'cabana', peca: 'casa', x: -100, z: -186, r: -2.4, caixa: [2.95, 2.45], limpa: 8 },
   { id: 'formigueiro', nome: 'Formigueiro da Vela', peca: 'formigueiro', x: 40, z: 34, r: 2.6, circulo: 0.8, limpa: 4 },
   { id: 'panela', peca: 'panela', x: -95.6, z: 61.4, r: 0, circulo: 0.45, limpa: 5 },
+  { id: 'elevador', nome: 'Elevador do Valdemar', peca: 'elevador_mata', x: 20, z: -100, r: -0.2, circulo: 1.9, limpa: 9 },
   // casas a venda (as regras estao em casas.js)
   { id: 'casa_lago', nome: 'Cabana do Lago', peca: 'casa_lago', x: 76, z: 96, r: 1.21, caixa: [2.6, 2.1], limpa: 8, casa: true }, { id: 'casa_arvore', nome: 'Casa na Árvore', peca: 'casa_arvore', x: 28, z: 174, r: 1.1, circulo: 1.7, limpa: 7, casa: true },
   { id: 'casa_chale', nome: 'Chalé da Neve', peca: 'casa_chale', x: 28, z: -186, r: 1, caixa: [2.7, 2.3], limpa: 8, casa: true }, { id: 'casa_torre', nome: 'Torre de Basalto', peca: 'casa_torre', x: 262, z: 192, r: 3.1, circulo: 2.5, limpa: 8, casa: true },

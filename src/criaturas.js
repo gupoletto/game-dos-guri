@@ -30,6 +30,7 @@ const RIGS = {
   tubarao: { partes: [['corpo', 0, 0, 0], ['mandibula', 0, -0.08, 0.64], ['cauda', 0, 0.04, -1.12]] },
   salamandra: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.34, 0.46], ['cauda', 0, 0.32, -0.44], ['perna', 0.23, 0.26, 0.28], ['perna', -0.23, 0.26, 0.28], ['perna', 0.23, 0.26, -0.28], ['perna', -0.23, 0.26, -0.28]] },
   vento: { partes: [['corpo', 0, 0, 0], ['argola', 0, 0.12, 0], ['argola', 0, 0.52, 0], ['argola', 0, 0.94, 0], ['mao', 0.66, 1.34, 0.14], ['mao', -0.66, 1.34, 0.14, true]] },
+  mimico: { partes: [['corpo', 0, 0, 0], ['tampa', 0, 0.46, -0.3], ['lingua', 0, 0.4, 0.05]] },
   mae: { partes: [['corpo', 0, 0, 0], ['mao', 0.92, 0.36, 0.22], ['mao', -0.92, 0.36, 0.22, true]] },
   galinha: { partes: [['corpo', 0, 0, 0], ['cabeca', 0, 0.42, 0.2], ['asa', 0.16, 0.36, 0], ['asa', -0.16, 0.36, 0, true], ['perna', 0.08, 0.19, 0.02], ['perna', -0.08, 0.19, 0.02]] },
 };
@@ -82,6 +83,11 @@ const DO_MAR = {
     }
   },
   // tres argolas girando em alturas diferentes; as maos soltas empurram o vento
+  // um bau que anda aos pulinhos, batendo a tampa; no bote abre inteiro e poe a lingua para fora
+  mimico(c, o) {
+    const p = o.f * 1.1, pulo = max(0, sin(p)) * o.m, boca = o.acao ? sin(min(1, o.q / 0.62) * PI) * 1.25 : 0.16 + max(0, sin(o.t * 5.2)) * 0.22 + pulo * 0.4; c.corpo.position.y = pulo * 0.3 + sin(min(1, max(0, (o.q - 0.3) / 0.35)) * PI) * (o.acao ? 0.45 : 0); c.corpo.position.z = o.bote * 0.7 - o.junta * 0.3; c.corpo.rotation.x += o.junta * -0.35 + o.bote * 0.35; c.corpo.rotation.z += sin(p * 0.5) * 0.14 * o.m;
+    for (const { nome, g } of c.partes) if (nome === 'tampa') g.rotation.x = -boca; else if (nome === 'lingua') { g.rotation.set(-0.1 + sin(o.t * 6) * 0.12, sin(o.t * 3.1) * 0.3, 0); const k = 0.35 + min(1, boca) * 0.75 + o.bote * 0.6; g.scale.set(1, 1, k); }
+  },
   vento(c, o) {
     c.corpo.position.y = 0.12 + sin(o.t * 1.8) * 0.09 + o.junta * 0.2; c.corpo.position.z = o.bote * 0.3; c.corpo.rotation.x += min(0.35, o.v * 0.05); let i = 0;
     for (const { nome, g, x } of c.partes) {

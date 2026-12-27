@@ -3,6 +3,7 @@
 import { Cerco, defesaNova, descansar } from './cerco.js';
 import { ARENA, BANDOS, INIMIGOS, bandosDoNivel } from './dados.js';
 import { lerOnda, lutaDe } from './missoes.js';
+import { Subsolo } from './masmorra.js';
 import { fichaInimigo, limitar, sortear } from './regras.js';
 import { ACAMPAMENTOS, dentroDeCasa, mover, profundidade } from './terreno.js';
 import { CONSERTO, niveisValidos } from './vila.js';
@@ -13,7 +14,7 @@ const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 /** Bicho do mar so anda onde a agua cobre: quanto maior, mais fundo. */
 const fundura = (d) => (!d.agua ? 0 : d.barco ? 2.2 : d.rig === 'kraken' ? 3 : 1.3);
 const andar = (e, x, z, raio) => mover(e, x, z, raio, false, fundura(e.d));
-export const raioDe = (tipo, elite) => { const d = INIMIGOS[tipo]; return ({ slime: 0.6, lobo: 0.5, javali: 0.55, urso: 0.85, aranha: 0.7, dragao: 1.15, serpente: 0.95, humano: 0.38, ariete: 1.1, caranguejo: 0.55, gaviao: 0.5, morsa: 0.8, aguaviva: 0.5, tubarao: 0.72, salamandra: 0.5, vento: 0.6, mae: 0.72, kraken: 2.1, navio: d.barco === 'navio' ? 4 : 2.3 }[d.rig]) * (d.escala || 1) * (elite ? 1.3 : 1); };
+export const raioDe = (tipo, elite) => { const d = INIMIGOS[tipo]; return ({ slime: 0.6, lobo: 0.5, javali: 0.55, urso: 0.85, aranha: 0.7, dragao: 1.15, serpente: 0.95, humano: 0.38, ariete: 1.1, caranguejo: 0.55, gaviao: 0.5, morsa: 0.8, aguaviva: 0.5, tubarao: 0.72, salamandra: 0.5, vento: 0.6, mimico: 0.62, mae: 0.72, kraken: 2.1, navio: d.barco === 'navio' ? 4 : 2.3 }[d.rig]) * (d.escala || 1) * (elite ? 1.3 : 1); };
 
 export class Simulacao {
   /** emitir(evento, dados, paraQuem): paraQuem vazio = todos os jogadores. */
@@ -22,6 +23,7 @@ export class Simulacao {
     this.jogadores = new Map();
     this.inimigos = new Map();
     this.lutas = new Map();   // brigas de missao: 'missao:etapa' -> estado
+    this.porao = new Subsolo(this); // o andar sorteado do elevador, um so por sala
     this.camps = ACAMPAMENTOS.map((def) => ({ def, ativo: false, volta: {} }));
   }
   jogador(id, estado) { this.jogadores.set(id, { ...this.jogadores.get(id), ...estado, id }); }
@@ -59,7 +61,8 @@ export class Simulacao {
     }
   }
   /** Assume a sala no lugar de outro anfitriao, com os inimigos que estavam na tela. */
-  adotar(vistos, cerco = null) {
+  adotar(vistos, cerco = null, porao = null) {
+    this.porao.retomar(porao);
     if (Array.isArray(cerco) && !this.cerco) this.cerco = new Cerco(this, { nivel: cerco[1], vila: this.vila, defesa: this.defesa, retoma: cerco });
     for (const v of vistos) {
       if (this.inimigos.has(v.id) || v.vida <= 0) continue;
@@ -111,7 +114,7 @@ export class Simulacao {
   // ---------------------------------------------------------------- brigas de missao
   /** Um jogador chegou no lugar de uma briga da historia. O que nasce vem sempre dos dados do jogo, nunca do pedido. */
   convocar(quem, id, etapa) {
-    const def = lutaDe(id, etapa), j = this.jogadores.get(quem), k = `${id}:${etapa}`; if (!def || !j || this.lutas.has(k) || this.lutas.size > 5) return false;
+    const def = id === 'porao' ? this.porao.luta(etapa) : lutaDe(id, etapa), j = this.jogadores.get(quem), k = `${id}:${etapa}`; if (!def || !j || this.lutas.has(k) || this.lutas.size > 5) return false;
     if (dist(j, def) > def.raio + 22) return false;
     this.lutas.set(k, { k, def, onda: -1, prox: this.t + 0.8, sozinha: 0, quem: new Set([quem]) }); return true;
   }
@@ -119,15 +122,15 @@ export class Simulacao {
     for (const l of this.lutas.values()) {
       const { def } = l, gente = this._vivos().filter((j) => dist(j, def) < def.raio * 2 + 16);
       l.sozinha = gente.length ? 0 : l.sozinha + dt; for (const j of gente) if (dist(j, def) < def.raio + 14) l.quem.add(j.id);
-      if (l.sozinha > 6) { for (const e of [...this.inimigos.values()]) if (e.luta === l.k) this.inimigos.delete(e.id); this.lutas.delete(l.k); this.emitir('luta', { k: l.k, fase: 'fugiu' }); continue; }
+      if (l.sozinha > 6) { for (const e of [...this.inimigos.values()]) if (e.luta === l.k) this.inimigos.delete(e.id); this.lutas.delete(l.k); this.porao.acabou(l.k, false); this.emitir('luta', { k: l.k, fase: 'fugiu' }); continue; }
       l.restam = 0; for (const e of this.inimigos.values()) if (e.luta === l.k) l.restam++;
       if (l.restam || this.t < l.prox) continue;
-      if (l.onda >= 0 && !l.pausa) { l.pausa = true; l.prox = this.t + 2.2; if (l.onda + 1 >= def.ondas.length) { this.lutas.delete(l.k); this.emitir('luta', { k: l.k, fase: 'venceu', quem: [...l.quem] }); } continue; }
+      if (l.onda >= 0 && !l.pausa) { l.pausa = true; l.prox = this.t + 2.2; if (l.onda + 1 >= def.ondas.length) { this.lutas.delete(l.k); this.porao.acabou(l.k, true); this.emitir('luta', { k: l.k, fase: 'venceu', quem: [...l.quem] }); } continue; }
       l.pausa = false; l.onda++; const js = Math.max(1, gente.length), lista = lerOnda(def.ondas[l.onda]);
       // Com mais amigos perto aparecem mais inimigos comuns, nunca mais chefes.
       const extra = lista.filter((x) => !x.elite && !INIMIGOS[x.tipo].chefe).slice(0, (js - 1) * 2);
       [...lista, ...extra].forEach((x, i) => {
-        const chefe = INIMIGOS[x.tipo].chefe, a = this.rng() * 6.28, r = chefe ? 0 : def.raio * (0.45 + 0.4 * this.rng()), p = { x: def.x, z: def.z }; if (!chefe) mover(p, def.x + Math.cos(a) * r, def.z + Math.sin(a) * r, 0.6);
+        const chefe = INIMIGOS[x.tipo].chefe || def.meio, a = this.rng() * 6.28, r = chefe ? 0 : def.raio * (0.45 + 0.4 * this.rng()), p = { x: def.x, z: def.z }; if (!chefe) mover(p, def.x + Math.cos(a) * r, def.z + Math.sin(a) * r, 0.6);
         const cerco = def.cerco && l.onda === 0; if (cerco) { const c = (i / (lista.length + extra.length)) * 6.28 + a * 0.08; p.x = def.x + Math.cos(c) * 4.4; p.z = def.z + Math.sin(c) * 4.4; mover(p, p.x, p.z, 0.6); } // ja estao em volta de quem precisa de ajuda
         const e = this.criar(`q:${l.k}:${l.onda}:${i}`, x.tipo, def.nivel, p.x, p.z, { luta: l.k, elite: x.elite, casaX: def.x, casaZ: def.z }); if (gente[0] && !cerco) e.odio.set(gente[i % gente.length].id, 0.5);
       });
@@ -181,7 +184,7 @@ export class Simulacao {
   passo(dt) {
     this.t += dt;
     if (this.t > this.proximaRonda) { this.proximaRonda = this.t + 0.5; this._ronda(); }
-    this._horda(dt); if (this.lutas.size) this._lutas(dt); if (this.cerco) this.cerco.passo(dt); else descansar(this.defesa, this.vila.oficina, dt);
+    this._horda(dt); if (this.lutas.size) this._lutas(dt); this.porao.passo(dt); if (this.cerco) this.cerco.passo(dt); else descansar(this.defesa, this.vila.oficina, dt);
     const js = this._vivos();
     for (const e of [...this.inimigos.values()]) if (this.inimigos.has(e.id)) this._pensar(e, js, dt);
   }
@@ -301,8 +304,8 @@ export class Simulacao {
       const sinal = (e.elite ? 1 : 0) | (this.t < e.preso ? 2 : 0) | (this.t < e.lento ? 4 : 0) | (e.dots.length ? 8 : 0) | (e.fase >= 2 ? 16 : 0) | (this.t < (e.fragil || 0) ? 64 : 0) | (e.odio.size ? 32 : 0);
       linhas.push([e.id, TIPOS.indexOf(e.tipo), e.nivel, +e.x.toFixed(2), +e.z.toFixed(2), +e.r.toFixed(2), +e.vel.toFixed(1), Math.ceil(e.vida), e.vidaMax, sinal]);
     }
-    const h = this.horda;
-    return { e: linhas, h: h ? [h.onda, h.restam || 0, h.prox ? Math.max(0, Math.ceil(h.prox - this.t)) : 0, h.nivel] : 0, ...(this.cerco ? { c: this.cerco.foto() } : this._quebrada()), d: this.dificuldade };
+    const h = this.horda, p = this.porao.foto();
+    return { e: linhas, ...(p ? { p } : {}), h: h ? [h.onda, h.restam || 0, h.prox ? Math.max(0, Math.ceil(h.prox - this.t)) : 0, h.nivel] : 0, ...(this.cerco ? { c: this.cerco.foto() } : this._quebrada()), d: this.dificuldade };
   }
 }
 export function lerLinha(l) { return { id: l[0], tipo: TIPOS[l[1]], nivel: l[2], x: l[3], z: l[4], r: l[5], vel: l[6], vida: l[7], vidaMax: l[8], elite: !!(l[9] & 1), preso: !!(l[9] & 2), lento: !!(l[9] & 4), dot: !!(l[9] & 8), furia: !!(l[9] & 16), bravo: !!(l[9] & 32), fragil: !!(l[9] & 64) }; }

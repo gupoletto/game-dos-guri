@@ -11,6 +11,7 @@ import { PESSOAS } from './historia/pessoas.js';
 import { lembrarAtlas, marcasNovas, revelar } from './atlas.js';
 import { MARE } from './historia/mar.js';
 import { ALEM } from './historia/alem.js';
+import { SUBSOLO_MISSOES } from './historia/porao.js';
 import { soprar, zonaEm } from './zonas.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from './historia/principal.js';
 import { PAGINAS } from './historia/tesouros.js';
@@ -27,7 +28,7 @@ const { sin, cos, atan2, hypot, min, max, PI, random } = Math, dist = (a, b) => 
 const gira = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
 export const CORES = { principal: '#ffd24a', ligada: '#7cc0ff', estranho: '#cf95ff', tesouro: '#8fe0a0', resgate: '#ff9d6b' };
 export const TIPOS = { principal: 'Missão da história', ligada: 'Missão ligada à história', estranho: 'Estranhos e doidos', tesouro: 'Caça ao tesouro', resgate: 'Pedido de socorro' };
-const CHEFE_DE = Object.fromEntries([...HISTORIA, ...MARE, ...ALEM].flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
+const CHEFE_DE = Object.fromEntries([...HISTORIA, ...MARE, ...ALEM, ...SUBSOLO_MISSOES].flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
 const geoFeixe = new THREE.CylinderGeometry(0.1, 0.34, 9, 10, 1, true).translate(0, 4.5, 0);
 const feixe = (cor) => new THREE.Mesh(geoFeixe, new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(1.5), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 const fantasmas = new Map(), matFantasma = (cor) => { if (!fantasmas.has(cor)) fantasmas.set(cor, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(cor).multiplyScalar(1.9), transparent: true, opacity: 0.62 })); return fantasmas.get(cor); };
@@ -244,7 +245,7 @@ export class Aventura {
   _autos() { const j = this.j; this.autoT = 1e12; if (j.palco.ativa || !j.eu.vivo) return; const m = LISTA.find((x) => x.auto && podeComecar(j.heroi, x)); if (m) { if (j.t - j.eu.ultimoCombate < 4) return; if (m.abre) this._comecar(m); else this.iniciarMissao(m); } }
   _velas() { for (const f of this.fixos) if (f.pisca !== undefined) { const k = 1 + sin(this.j.t * 9 + f.pisca * 2) * 0.08; f.o.scale.set(1.25, 1.25 * k, 1.25); } }
   _descobrir() {
-    const j = this.j, e = j.eu, h = this.h; if (dentroDeCasa(e.x) || noFundo(e.x)) return; const q = zonaEm(e.x); if (q) { const id = `l_${q.id}`; if (h.achados.includes(id)) return; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * 0.15); j.ui.aviso(`${q.nome}: lugar secreto descoberto · +${xp} xp`, 'bom'); som('missao'); j.dar({ xp }); j.pontuar(8); this.evento('chegar', q.id); return; } this._nevoa(e); for (const m of DESCOBERTAS) {
+    const j = this.j, e = j.eu, h = this.h; if (dentroDeCasa(e.x) || noFundo(e.x)) return; const q = zonaEm(e.x); if (q) { const id = `l_${q.id}`; if (h.achados.includes(id)) return; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * 0.15); j.apos(q.porao ? 6 : 0, () => { j.ui.aviso(`${q.nome}: lugar secreto descoberto · +${xp} xp`, 'bom'); som('missao'); }); j.dar({ xp }); j.pontuar(8); this.evento('chegar', q.id); return; } this._nevoa(e); for (const m of DESCOBERTAS) {
       const id = m.id; if (h.achados.includes(id) || dist(m, e) > m.r) continue; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * (m.ilha ? 0.12 : 0.05)); j.ui.lugar(m.nome, null, `${m.ilha ? 'Ilha descoberta' : 'Lugar descoberto'} · +${xp} xp`); som(m.ilha ? 'missao' : 'item'); j.dar({ xp }); if (m.ilha) { j.pontuar(6); this.evento('ilha', m.ilha); } break;
     }
   }
@@ -278,6 +279,6 @@ export class Aventura {
   /** Para onde o jogador esta indo: usado no mapa, no minimapa e na seta da borda. */
   alvos(id = this.h.segue) { const e = this.j.eu; return id && MISSOES.has(id) ? alvosDe(this.j.heroi, id, dentroDeCasa(e.x) ? { x: 0, z: 0 } : e).map((a) => this._porOnde(a)) : []; }
   /** Alvo que fica do outro lado de uma porta: aponta para a porta. */
-  _porOnde(a) { const la = zonaEm(a.x), ca = zonaEm(this.j.eu.x); if (la === ca) return a; const p = ca ? ca.sobe || ca.beirada : la.porta; return { ...a, x: p.x, z: p.z, r: ca ? undefined : p.raio }; }
+  _porOnde(a) { const la = zonaEm(a.x), ca = zonaEm(this.j.eu.x); if (la === ca || ca?.porao) return a; const p = ca ? ca.sobe || ca.beirada : la.porta; return { ...a, x: p.x, z: p.z, r: ca ? undefined : p.raio }; }
   nomeInimigo(i) { const c = CHEFE_DE[i.tipo]; return c && this.h.feitas[c.id] ? `Eco do ${i.d.nome}` : i.d.nome; }
 }

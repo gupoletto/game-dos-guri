@@ -15,14 +15,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto` e `zonas`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas` e `porao`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## História
 - O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
-- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`. Das alturas: `gancho`, `poleiro`, `pena`, `planar` e `escalar`; `alto: 'gancho'` numa etapa entrega o aparelho. Das zonas: `chegar` e `aros`.
+- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`. Das alturas: `gancho`, `poleiro`, `pena`, `planar` e `escalar`; `alto: 'gancho'` numa etapa entrega o aparelho. Das zonas: `chegar` e `aros`. Do Subsolo: `andar`.
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela), `tesouro` e `resgate` (`src/historia/resgates.js`: alguém pede ajuda, a etapa `guiar` leva até o lugar e o `cerco` é a luta).
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
@@ -139,6 +139,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - No céu o vazio tem altura `VAZIO` (-40) e quem cai volta para o mapa com `alem.cair()`, sem perder nada. No lago o ar sai de `respirar` e do `capacete`, que vem das missões do Seu Nestor.
 - Cada aro da prova sopra a pessoa para a altura do seguinte (`soprar`). Mudou um aro ou a asa? `testes/zonas.test.js` voa a prova inteira e confere se ninguém passa do recorde do Altino, que é falado e gravado.
 - Sem duelo, PvP nem montaria nas zonas. Modelos em `zonas.py`, missões em `src/historia/alem.js`.
+
+## O Subsolo (masmorra que muda)
+- `src/masmorra.js` tem tudo sem tela: `gerar(semente, andar)` sorteia a planta igual em todo aparelho, `TEMAS`, `CISMAS`, prêmio, balcão e `Subsolo`, que roda em quem manda na sala (`sim.porao`). Existe um andar por sala de jogo; quem chega depois cai no mesmo.
+- `src/porao.js` (`jogo.porao`) desenha só as salas já vistas e cuida de grade, espinho, luzes, baú e cena. A foto da sala leva `p` = `[semente, andar, estados, prazo]` e passa por `estadoValido`; pedido vai por `pi`.
+- O elevador fica em `ELEVADOR` (`src/zonas.js`) e o Subsolo em x 5200: é uma zona com `porao: true`, sem porta nem mapa próprio como as outras. Peça de sala entra em `beira` ou `meio` do tema; se barra a passagem, o número ao lado é o raio.
+- Baú, fonte, máquina e sala estranha são de cada pessoa; fusível é de todos. Quem morre volta para a mata sem perder nada.
+- Rode `testes/masmorra.test.js`: ele anda por cada andar com a colisão de verdade, confere se toda sala é alcançável, se a grade segura e se os espinhos dão passagem.
+- Modelos em `porao.py`; missões e salas estranhas em `src/historia/porao.js`; etapa nova `andar`. Nada entra no duelo.
 
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.

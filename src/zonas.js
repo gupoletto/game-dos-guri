@@ -1,5 +1,6 @@
 // Lugares fora do mapa: a cidade no ceu (Varal de Cima) e a cidade no fundo do lago (Sereno Velho). Chao, pontes, coisas, bichos, ar para respirar. Sem tela.
 // Cada um mora bem longe do continente no mesmo sistema de coordenadas; terreno.js pergunta aqui quando x > LESTE.
+import { PORAO, TEMAS, agora, alturaPorao } from './masmorra.js';
 import { fbm, ruido, suave } from './ruido.js';
 
 const { sin, cos, atan2, hypot, min, max, abs, PI, sqrt } = Math;
@@ -112,9 +113,13 @@ export const ZONAS = {
   },
 };
 export const LISTA_ZONAS = Object.values(ZONAS);
-export const zonaEm = (x) => (x > LESTE ? LISTA_ZONAS.find((z) => abs(x - z.x) < 420) || null : null);
+/** O elevador do Seu Valdemar, na beira do Pinheiral. */
+export const ELEVADOR = { x: 20, z: -100, r: -0.2 };
+/** O Subsolo muda a cada visita (masmorra.js): fica fora da lista das zonas fixas, que tem portal, bau e bicho marcado. */
+export const SUBSOLO = { id: 'porao', nome: 'O Subsolo', dito: 'O elevador só desce', nivel: 7, x: PORAO.x, z: PORAO.z, raio: 80, porao: true, altura: alturaPorao, coisas: [], porta: ELEVADOR };
+export const zonaEm = (x) => (x > LESTE ? (abs(x - PORAO.x) < 420 ? SUBSOLO : LISTA_ZONAS.find((z) => abs(x - z.x) < 420) || null) : null);
 export const alturaNoAlem = (x, z) => { const q = zonaEm(x); return q ? q.altura(x, z) : 0; };
-export function nomeNoAlem(x, z) { const q = zonaEm(x); if (!q) return ''; if (q.id === 'ceu') for (const n of NUVENS) if (n.nome && hypot(x - n.x, z - n.z) < n.r + 3) return n.id === 'praca' ? q.nome : n.nome; if (q.id === 'lago' && hypot(x - q.x, z - q.z + 52) < 22) return 'A Torneira'; return q.nome; }
+export function nomeNoAlem(x, z) { const q = zonaEm(x); if (!q) return ''; if (q.porao) return agora.p ? TEMAS[agora.p.tema].nome : q.nome; if (q.id === 'ceu') for (const n of NUVENS) if (n.nome && hypot(x - n.x, z - n.z) < n.r + 3) return n.id === 'praca' ? q.nome : n.nome; if (q.id === 'lago' && hypot(x - q.x, z - q.z + 52) < 22) return 'A Torneira'; return q.nome; }
 /** Segura quem anda dentro dos limites: as cordas da ponte no ceu, o barranco no lago. */
 export function cercar(p, raio) {
   const q = zonaEm(p.x); if (!q) return p; if (q.id === 'lago') { const d = hypot(p.x - q.x, p.z - q.z), R = RAIO_LAGO - raio; if (d > R) { p.x = q.x + ((p.x - q.x) / d) * R; p.z = q.z + ((p.z - q.z) / d) * R; } return p; }

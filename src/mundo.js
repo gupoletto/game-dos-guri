@@ -1,7 +1,7 @@
 // Desenha o mundo: chao, agua, ceu, luz, arvores, predios, colheita, casas por dentro.
 import * as THREE from 'three';
 import { noFundo } from './historia/lugares.js';
-import { LISTA_ZONAS, zonaEm } from './zonas.js';
+import { LISTA_ZONAS, SUBSOLO, zonaEm } from './zonas.js';
 import { AGUAS, BREJO, IDS, REGIOES, SOLOS, regiaoEm } from './regioes.js';
 import { imovelDoLote } from './casas.js';
 import { CenaMar } from './cenaMar.js';
@@ -51,7 +51,7 @@ export function* pintarChao({ CEL, N, LIM, alturas }, ox, oz, i0, j0, T) {
 export class Mundo {
   constructor(cena, renderer) {
     this.cena = cena; this.renderer = renderer; this.solM = U.uSolM.value; this.dentro = false; this.noite = 0;
-    this.fora = new THREE.Group(); cena.add(this.fora); this.alem = Object.fromEntries(LISTA_ZONAS.map((q) => { const g = new THREE.Group(); g.visible = false; cena.add(g); return [q.id, g]; }));
+    this.fora = new THREE.Group(); cena.add(this.fora); this.alem = Object.fromEntries([...LISTA_ZONAS, SUBSOLO].map((q) => { const g = new THREE.Group(); g.visible = false; cena.add(g); return [q.id, g]; }));
     this.neveLocal = 0;
     this.colhidos = new Map();     // id -> quando volta
     this.bausAbertos = new Map();
@@ -238,7 +238,7 @@ export class Mundo {
     U.uNevoa.value.set(longe * (0.5 - neve * 0.2), longe * (1 - neve * 0.1), dentro ? 0 : 0.06 + manha * 0.4 + noite * 0.12 + brasa * 0.25 + this.ar.bruma, dentro ? 1 : 0); U.uNuvem.value = 0.5 * (1 - noite) * (1 - brasa * 0.6);
     if (zona && this.ambiente) { this.ambiente(zona, this, noite); U.uSolV.value.copy(this.solM).transformDirection(camera.matrixWorldInverse); }
     // Reflexo do ceu: refeito de tempos em tempos, porque custa um pouco.
-    const passoAmb = this.q.imagem ? 0.012 : 0.06, chaveAmb = Math.round(hora / passoAmb) + Math.round(neve * 3) * 1000 + Math.round(brasa * 3) * 9000 + (zona ? (zona.fundo ? 90000 : 50000) : 0);
+    const passoAmb = this.q.imagem ? 0.012 : 0.06, chaveAmb = Math.round(hora / passoAmb) + Math.round(neve * 3) * 1000 + Math.round(brasa * 3) * 9000 + (zona ? (zona.porao ? 130000 : zona.fundo ? 90000 : 50000) : 0);
     if (!dentro && chaveAmb !== this._horaAmb) { this._horaAmb = chaveAmb; this.chaoAmb.material.color.copy(this.amb.groundColor).multiplyScalar(0.9); const novo = this.pmrem.fromScene(this.cenaAmb, 0.03, 0.1, 100); this.ambAtual?.dispose(); this.ambAtual = novo; this.cena.environment = novo.texture; }
     const passo = 64 / (this.q.sombra || 1024);
     this.sol.target.position.set(Math.round(p.x / passo) * passo, p.y, Math.round(p.z / passo) * passo); this.sol.position.copy(this.sol.target.position).addScaledVector(this.solM, 80);

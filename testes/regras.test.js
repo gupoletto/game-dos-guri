@@ -85,7 +85,7 @@ test('pocoes: qualquer mistura funciona ou e recusada, e repetir da sinergia', (
 });
 test('tabelas: toda referencia existe', () => {
   for (const c of Object.values(D.CLASSES)) { for (const h of c.habs) assert.ok(D.HABILIDADES[h], h); assert.ok(D.ARMAS[c.arma] && D.PECAS.peito[c.peito]); }
-  for (const [id, i] of Object.entries(D.INIMIGOS)) { for (const m in i.solta) assert.ok(D.MATERIAIS[m], `${id}: ${m}`); if (i.invoca) assert.ok(D.INIMIGOS[i.invoca]); if (i.arma) assert.ok(D.ARMAS[i.arma]); }
+  for (const [id, i] of Object.entries(D.INIMIGOS)) { for (const m in i.solta) assert.ok(D.MATERIAIS[m], `${id}: ${m}`); if (i.invoca) assert.ok(D.INIMIGOS[i.invoca]); if (i.arma) assert.ok(D.ARMAS[i.arma] || i.arma === 'carimbo', i.arma); } // o carimbo e so do Sindico: tem modelo, mas ninguem ganha igual
   for (const f of Object.values(D.FAUNA)) for (const [, l] of f) for (const t of l) assert.ok(D.INIMIGOS[t], t);
   for (const l of D.LUGARES) for (const t of l.tipos || []) assert.ok(D.INIMIGOS[t], t);
   for (const g of Object.values(D.PECAS)) for (const p of Object.values(g)) if (p.extra) assert.ok(D.AFIXOS[p.extra], p.extra);

@@ -4,6 +4,7 @@ import { ARENA, INIMIGOS, LAGO, LUGARES, VILA } from './dados.js';
 import { ABERTURAS, COISAS, ILHAS, LEITO, MAR, PEDRAS_MAR, PORTO, TAMPO, TAMPOS, noPier, alturaNoMar, cinzaDaIlha, ilhaEm, lavaDaIlha, neveNoMar, noMar, nomeDoMar, RONDAS } from './ilhas.js';
 import { FUNDO, MARCOS, noFundo, TREINO } from './historia/lugares.js';
 import { PESSOAS } from './historia/pessoas.js';
+import { TEMAS } from './masmorra.js';
 import { BAIA, BREJO, RAIO, REGIOES, ROCHEDOS, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
 import { faunaDe, nivelDoLugar, semente } from './regras.js';
 import { fbm, placas, ruido, suave } from './ruido.js';
@@ -409,7 +410,7 @@ export const BAUS = [];
   BAUS.forEach((b, i) => { Object.assign(b, colidir({ x: b.x, z: b.z }, 0.8)); b.id = i; b.r = i * 1.7; });
 }
 /** Frase de chegada das regioes, achada pelo nome. */
-export const DITOS = Object.fromEntries([...Object.values(REGIOES), ...LISTA_ZONAS].map((r) => [r.nome, r.dito]));
+export const DITOS = Object.fromEntries([...Object.values(REGIOES), ...LISTA_ZONAS, ...Object.values(TEMAS)].map((r) => [r.nome, r.dito]));
 export function nomeDoLugar(x, z) {
   if (x > LESTE) return nomeNoAlem(x, z); if (noFundo(x)) return 'O Fundo do Poço';
   if (dentroDeCasa(x)) return 'Casa';
