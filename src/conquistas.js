@@ -14,12 +14,14 @@ import { ORDEM_PEIXES, ORDEM_RECEITAS, especies, estrelasDoTam } from './pesca.j
 import { gemasDe } from './gemas.js';
 import { medalhas } from './corrida.js';
 import { ORDEM as CULTURAS } from './horta.js';
+import { N_FESTAS } from './estacoes.js';
 import { N as CARTAZES, cartazesVencidos } from './semanal.js';
 const { floor, min, max } = Math, chaves = (o) => Object.keys(o || {}).length;
 
 export const GRUPOS_FEITOS = { luta: ['Luta', 'Swords'], historia: ['História', 'BookOpen'], mundo: ['Mundo', 'Map'], oficio: ['Ofícios', 'Hammer'], vila: ['Vila e casa', 'House'], turma: ['Bichos e turma', 'PawPrint'] };
 const doTipo = (t) => LISTA.filter((m) => m.tipo === t), feitasDe = (l) => { const ids = l.map((m) => m.id); return (h) => ids.reduce((n, i) => n + (h.hist.feitas[i] ? 1 : 0), 0); };
 const CHEFES = Object.keys(INIMIGOS).filter((k) => INIMIGOS[k].chefe && !INIMIGOS[k].semanal), feitas = (id) => (h) => +!!h.hist.feitas[id], pct = (h) => floor(explorado(h.atlas).tudo * 100 + 1e-6);
+const soma = (o) => Object.values(o).reduce((n, x) => n + x, 0);
 const estranhos = doTipo('estranho'), tesouros = doTipo('tesouro'), resgates = doTipo('resgate'), somaChefes = (h) => Object.values(h.chefes).reduce((n, x) => n + (+x || 0), 0);
 const conta = (k) => (h) => h.feitos?.c?.[k] || 0;
 
@@ -33,11 +35,15 @@ const L = [
   ['chefe3', 'luta', 'Não sobrou nenhum', `Derrote os ${CHEFES.length} chefes do jogo`, CHEFES.length, (h) => CHEFES.filter((k) => h.chefes[k]).length, 'Pesadelo dos Pesadelos'],
   ['horda1', 'luta', 'Toca o sino', 'Vença 5 ondas da horda', 5, (h) => h.recordeHorda, ''],
   ['horda2', 'luta', 'Toca de novo', 'Vença 15 ondas da horda', 15, (h) => h.recordeHorda, 'Muralha de Gente'],
-  ['horta1', 'oficio', 'Terra na unha', 'Colha 10 coisas da sua horta', 10, (h) => Object.values(h.horta.livro).reduce((n, x) => n + x, 0), ''],
+  ['horta1', 'oficio', 'Terra na unha', 'Colha 10 coisas da sua horta', 10, (h) => soma(h.horta.livro), ''],
   ['horta2', 'oficio', 'De tudo um pouco', `Colha as ${CULTURAS.length} culturas`, CULTURAS.length, (h) => Object.keys(h.horta.livro).length, 'Dedo Verde'],
   ['horta3', 'oficio', 'Não passa na porta', 'Colha uma gigante', 1, (h) => h.horta.gig, 'Mão Santa'],
   ['horta4', 'oficio', 'Freguesia', 'Entregue 30 pedidos do Seu Nonô', 30, (h) => h.horta.feitos, ''],
   ['horta5', 'turma', 'Chuva de bolso', 'Regue 10 canteiros dos amigos', 10, (h) => h.horta.ajuda, ''],
+  ['festa1', 'turma', 'Primeira festa', 'Brinque na chuva do Largo da Festa', 1, (h) => soma(h.festa.foi), ''],
+  ['festa2', 'turma', 'Convite aberto', 'Brinque em 3 festas diferentes', 3, (h) => Object.keys(h.festa.foi).length, 'Arroz de Festa'],
+  ['festa3', 'turma', 'O ano inteiro', `Brinque nas ${N_FESTAS} festas do ano`, N_FESTAS, (h) => Object.keys(h.festa.foi).length, 'Comissão de Festas'],
+  ['festa4', 'turma', 'Mão cheia', 'Faça 100 pontos numa chuva', 100, (h) => Math.max(0, ...Object.values(h.festa.rec)), 'Mão Ligeira'],
   ['corrida1', 'mundo', 'Poeira nos outros', 'Vença uma corrida de montarias', 1, (h) => h.corridas.v, ''],
   ['corrida2', 'mundo', 'Cinco vezes ouro', 'Ganhe medalha de ouro nas cinco pistas', 5, (h) => medalhas(h, 1), 'Rédea Solta'],
   ['corrida3', 'turma', 'Come poeira', 'Vença 3 corridas com amigos', 3, (h) => h.corridas.a, 'Come Poeira'],

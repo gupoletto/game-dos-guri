@@ -69,6 +69,7 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Chefe da semana**: na Roda da Berenice, a sudeste da vila, um gongo chama o chefe do cartaz. São dez, trocam toda segunda-feira, e cada um luta do seu jeito. Quem estiver na roda luta junto; a primeira vitória da semana paga item épico, pedra, ouro e pontos.
 - **Corrida de montarias**: cinco pistas pelo mapa, cada uma com um arco xadrez na largada. Pule as cercas, pegue as cenouras e desvie da lama, contra rivais ou contra os amigos da sala. Toda montaria corre igual, e quem não tem bicho ganha uma capivara emprestada. Ouro nas cinco dá a sela dourada.
 - **Horta no quintal**: ponha canteiros em volta da sua casa, plante dez culturas, regue quando a gota aparecer e colha, mesmo depois de fechar o jogo. A colheita vira ouro, sete receitas novas e encomendas do dia no Seu Nonô. Amigos podem regar a sua, e de vez em quando nasce uma gigante.
+- **Festas do ano**: no Largo da Festa, ao norte da vila, a Dona Quitéria troca a decoração seis vezes por ano, pelo calendário de verdade: Natal, Carnaval, Folhas, São João, Flores e Saci. Entre na roda e pegue o que cai do céu, só ou com quem estiver junto; cada festa tem um jeito próprio de cair. As fitinhas compram chapéu, enfeite para a casa, foguetes e caixa surpresa na barraca. De hora em hora tem foguetório.
   Quem já jogava recebe na hora o que já fez. Cada uma dá ouro, e mais da metade dá um título para usar embaixo do nome,
   que os amigos veem na sala. Título é só enfeite: não dá força nenhuma.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
@@ -241,6 +242,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/semanal.js`, `src/roda.js`, `src/telaSemana.js` | Chefe da semana: calendário, dez cartazes, nível e prêmio (sem tela, testado); a arena, a plateia e o gongo; o cartaz com o álbum |
 | `src/corrida.js`, `src/correr.js`, `src/telaCorrida.js` | Corridas: pistas, rivais, prova e medalhas (sem tela, testado); a pista montada, a câmera, o placar e a corrida com amigos; o painel |
 | `src/horta.js`, `src/plantar.js`, `src/telaHorta.js` | Horta: culturas, água, colheita e pedidos (sem tela, testado); as plantas no quintal; o painel de plantar, celeiro e pedidos |
+| `src/estacoes.js`, `src/festa.js`, `src/telaFesta.js` | Festas do ano: calendário, chuva de prendas, fitinhas e lojinha (sem tela, testado); o largo enfeitado, a brincadeira e os foguetes; o painel da barraca |
 | `src/gemas.js`, `src/conjuntos.js`, `src/lendarias.js` | Pedras de encaixe, roupas de conjunto e armas de história: números, preços e o que vem de fora (sem tela, testado) |
 | `src/dotes.js`, `src/cenaDotes.js`, `src/telaPedras.js` | O que cada dom faz na luta; a luz e o som dele; as abas da ferraria |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |

@@ -135,7 +135,7 @@ export class Boneco {
     // Chapeu cobre o topo: cabelo volumoso daria para ver atravessando.
     let cabelo = ap.cabelo;
     if (['elmo', 'capuz'].includes(v.cabeca)) cabelo = LONGOS.has(cabelo) && v.cabeca === 'elmo' ? cabelo : 'nenhum';
-    else if (['chapeu_mago', 'bone', 'gorro', 'chifres'].includes(v.cabeca) && !LONGOS.has(cabelo) && cabelo !== 'nenhum') cabelo = 'raspado';
+    else if (['chapeu_mago', 'bone', 'gorro', 'chifres', 'gorro_natal', 'chapeu_folhas', 'chapeu_palha', 'chapeu_abobora'].includes(v.cabeca) && !LONGOS.has(cabelo) && cabelo !== 'nenhum') cabelo = 'raspado';
     if (cabelo === 'raspado' && ap.cabelo === 'maquina') cabelo = 'maquina';
     const barba = { ...pele, cabelo: ap.corBarba || ap.corCabelo };
 

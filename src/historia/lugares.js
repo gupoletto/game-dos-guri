@@ -1,5 +1,6 @@
 // Marcos do mapa que a historia usa. Entram no relevo, na colisao e no mapa como qualquer construcao.
 // limpa: raio sem arvores nem pedras em volta. nome: aparece no mapa grande.
+import { BARRACA, MASTROS, PALCO } from '../estacoes.js';
 import { LARGADAS, PISTAS } from '../corrida.js';
 import { LOCAIS } from './resgates.js';
 
@@ -24,6 +25,8 @@ export const MARCOS = [
   ...LAMPIOES.map((l, i) => ({ id: `lampiao${i}`, peca: 'lampiao', ...l, r: Math.atan2(-l.x, -l.z), circulo: 0.2, limpa: 3 })),
   { id: 'carroca', peca: 'carroca', x: -76, z: 21, r: 0.7, circulo: 1.4, limpa: 6 },
   { id: 'moinho', nome: 'Moinho Parado', peca: 'moinho', x: -62, z: 116, r: 0.6, circulo: 2.3, limpa: 9 },
+  { id: 'festa', nome: 'Largo da Festa', peca: 'largo_palco', x: PALCO.x, z: PALCO.z, r: PALCO.r, circulo: 2.4, limpa: 4 }, { id: 'barraca_festa', peca: 'largo_barraca', x: BARRACA.x, z: BARRACA.z, r: BARRACA.r, furos: [[-0.9, 0, 0.8], [0, 0, 0.8], [0.9, 0, 0.8]], limpa: 5 },
+  ...MASTROS.map((m, i) => ({ id: `mastro_festa${i}`, peca: 'largo_mastro', x: m.x, z: m.z, r: 0, circulo: 0.28, limpa: 2 })),
   { id: 'caixote', peca: 'horta_caixote', x: -26.2, z: 87.6, r: 2.4, circulo: 0.55 },
   { id: 'espantalho', nome: 'Roça do Nonô', peca: 'espantalho', x: -28, z: 90, r: 0.3, circulo: 0.3, limpa: 9 },
   { id: 'pesqueiro', nome: 'Canto do Seu Lorota', peca: 'pesqueiro', x: 78.6, z: 120.4, r: -1.45, furos: [[0, 0, 0.3], [0.7, 0.2, 0.3], [-0.72, 0.34, 0.12], [1.45, 0.55, 0.3], [0.15, 0.75, 0.3]], limpa: 9 },

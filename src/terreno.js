@@ -4,6 +4,7 @@ import { ARENA, INIMIGOS, LAGO, LUGARES, VILA } from './dados.js';
 import { RODA } from './semanal.js';
 import { ABERTURAS, COISAS, ILHAS, LEITO, MAR, PEDRAS_MAR, PORTO, TAMPO, TAMPOS, noPier, alturaNoMar, cinzaDaIlha, ilhaEm, lavaDaIlha, neveNoMar, noMar, nomeDoMar, RONDAS } from './ilhas.js';
 import { FUNDO, MARCOS, noFundo, TREINO } from './historia/lugares.js';
+import { LARGO } from './estacoes.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { TEMAS } from './masmorra.js';
 import { BAIA, BREJO, RAIO, REGIOES, ROCHEDOS, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
@@ -85,6 +86,7 @@ function calcular(x, z) {
   }
   h *= suave(VILA.raio + 2, VILA.raio + 42, Math.hypot(x, z));
   h = 1 + (h - 1) * suave(ARENA.raio + 2, ARENA.raio + 24, Math.hypot(x - ARENA.x, z - ARENA.z));
+  h = 3 + (h - 3) * suave(17, 30, Math.hypot(x - LARGO.x, z - LARGO.z));
   h = 2.8 + (h - 2.8) * suave(RODA.raio + 7, RODA.raio + 22, Math.hypot(x - RODA.x, z - RODA.z));
   const lago = Math.hypot(x - LAGO.x, z - LAGO.z) + (ruido(x * 0.06, z * 0.06) - 0.5) * 16;
   h = -5 + (h + 5) * suave(LAGO.raio * 0.5, LAGO.raio + 14, lago);
@@ -292,7 +294,7 @@ const livre = (x, z, folga) => Math.hypot(x, z) > VILA.raio + 3.5 + folga && !na
   && LUGARES.every((l) => !l.raio || Math.hypot(x - l.x, z - l.z) > l.raio + folga) && LUGARES.every((l) => Math.hypot(x - l.portal.x, z - l.portal.z) > 5);
 
 /** Clareiras: lugares da historia que ficam sem mato, e gente que nao quer lobo na conversa. */
-const CLAREIRAS = [{ x: PORTO.x, z: PORTO.z, r: 32 }, { x: ZONAS.ceu.porta.x, z: ZONAS.ceu.porta.z, r: 11 }, ...MARCOS.filter((m) => m.limpa).map((m) => ({ x: m.x, z: m.z, r: m.limpa })), ...Object.values(PESSOAS).filter((q) => q.x !== undefined).map((q) => ({ x: q.x, z: q.z, r: 4 }))];
+const CLAREIRAS = [{ x: PORTO.x, z: PORTO.z, r: 32 }, { x: LARGO.x, z: LARGO.z, r: 13 }, { x: ZONAS.ceu.porta.x, z: ZONAS.ceu.porta.z, r: 11 }, ...MARCOS.filter((m) => m.limpa).map((m) => ({ x: m.x, z: m.z, r: m.limpa })), ...Object.values(PESSOAS).filter((q) => q.x !== undefined).map((q) => ({ x: q.x, z: q.z, r: 4 }))];
 const naClareira = (x, z, folga = 0) => CLAREIRAS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + folga);
 
 /** Barreiras de uma peca, no lugar, giro e tamanho dela. */
@@ -419,7 +421,7 @@ export function nomeDoLugar(x, z) {
   if (noMar(x, z)) { const i = ilhaEm(x, z); return i && Math.hypot(x - i.x, z - i.z) < i.raio * 1.35 ? i.nome : ABERTURAS.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 20)?.nome || nomeDoMar(x, z); }
   if (Math.hypot(x, z) < VILA.raio) return 'Vila dos Guri'; for (const a of ABERTURAS) if (Math.hypot(x - a.x, z - a.z) < a.r + 14) return a.nome;
   for (const l of LUGARES) if (l.raio && Math.hypot(x - l.x, z - l.z) < l.raio + 14) return l.nome;
-  if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda'; if (Math.hypot(x - RODA.x, z - RODA.z) < RODA.raio + 8) return 'Roda da Berenice';
+  if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda'; if (Math.hypot(x - RODA.x, z - RODA.z) < RODA.raio + 8) return 'Roda da Berenice'; if (Math.hypot(x - LARGO.x, z - LARGO.z) < 16) return 'Largo da Festa';
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 14) return 'Lago Sereno';
   if (cinzaEm(x, z) > 0.4) return 'Terra Queimada';
   return REGIOES[regiaoEm(x, z, neveEm(x, z)).a].nome;

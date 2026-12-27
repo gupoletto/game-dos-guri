@@ -15,7 +15,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao`, `itens`, `pesca`, `convivio` e `horta`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao`, `itens`, `pesca`, `convivio`, `horta` e `festas`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
@@ -179,6 +179,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - O canteiro é a peça `leira` do quintal, e o que cresce mora nela: `p` = `[cultura, segundos, regas]`, conferido por `plantaValida` dentro de `casaValida`. O tempo é o do relógio de verdade; nada morre por falta de água.
 - Rendimento e planta gigante saem da própria planta (`dado`), para dar igual em todo aparelho. Amigo só rega, por `fx` `ho`; quem confere e muda a horta é o dono.
 - Cultura nova: linha em `CULTURAS`, modelos `planta_<id>`, `planta_<id>_v` e `fruto_<id>`, e um nome que não exista em `PEIXES` nem em `MATERIAIS`. Receita com cultura vai em `RECEITAS` (`pesca.js`), que gasta do celeiro por `despensa`. Rode `testes/horta.test.js`.
+
+## Festas do ano
+- `src/estacoes.js` tem tudo sem tela: o Largo da Festa, as seis festas pelo calendário do aparelho (`ESTACOES`, `festaDe`), a `Chuva` (o que cai, onde e quando, igual para a mesma semente), fitinhas, lojinha e `festaValida`. `src/festa.js` (`jogo.festa`) enfeita o largo, roda a brincadeira e solta foguetes; `src/telaFesta.js` é o painel da Dona Quitéria. Modelos em `festas.py`; missões no fim de `src/historia/convivio.js`; etapa `brincar`; `fitas: 20` numa etapa entrega fitinhas.
+- Para ver outra festa: `guri.jogo.festa.forca = 'junina'` no console. O papo da Quitéria muda com a festa (`PAPO.quiteria[id]`).
+- Cada festa tem um jeito de cair (`cisma`). Mexeu em `DURA`, `PEGA` ou no roteiro? `testes/estacoes.test.js` joga cada uma com reflexo de gente e confere que quem capricha ganha e quem fica parado não.
+- O nome `FESTAS` em `dados.js` é outra coisa: a lista de bônus de grupo. Chapéu e enfeite com `festa` só saem da lojinha: `criarItem` não sorteia, e o editor de aparência não lista.
+- Na rede vão `fe` (chamar a chuva e placar) e `fs` (foguete), só com desenho, conferidos em `remoto`. Nada disso entra no duelo.
+- O largo é aplainado em `calcular` e limpo em `CLAREIRAS` (`terreno.js`). A Arena da Horda ocupa o canto plano a nordeste da vila: nada de paz perto dela.
 
 ## Conquistas e títulos
 - `src/conquistas.js`: uma linha por conquista em `L`, com o que contar a partir do próprio herói; quem já jogava recebe o que já fez. Número que o herói não guarda vira contador em `CONTAS` e sobe com `somar`. No Mundão `heroi.vila` é a do mundo: vitória de defesa conta por `defesas`.

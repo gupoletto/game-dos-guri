@@ -1,4 +1,6 @@
-// Missoes do convivio: a Roda da Berenice (../semanal.js) as corridas da Dona Cota (../corrida.js) e a roça do Seu Nonô (../horta.js).
+// Missoes do convivio: a Roda da Berenice (../semanal.js) as corridas da Dona Cota (../corrida.js) a roça do Seu Nonô (../horta.js) e a Comissão de Festas da Dona Quitéria (../estacoes.js).
+import { MASTROS } from '../estacoes.js';
+
 export const CONVIVIO = [
   {
     id: 'm_arena1', tipo: 'estranho', arco: 'A Roda da Berenice', nome: 'Respeitável público', de: 'berenice', nivel: 7, minimo: 5, peso: 0.9, ouro: 120,
@@ -183,5 +185,66 @@ nono: Põe um espantalho no seu quintal também. Planta gosta de companhia: semp
 ` },
     ],
     item: { slot: 'amuleto', base: 'amuleto', raridade: 3, nome: 'Botão do Espantalho', bonus: { ouro: 8, sorte: 5, defesa: 4 } },
+  },
+  {
+    id: 'm_festa1', tipo: 'estranho', arco: 'A Comissão de Festas', nome: 'A segunda pessoa da Comissão', de: 'quiteria', nivel: 4, minimo: 3, peso: 0.6, ouro: 70,
+    abre: `
+quiteria: Alto lá! Senha!
+eu: Que senha?
+quiteria: ...Ninguém nunca tinha perguntado. Pode entrar.
+quiteria: Eu sou a Comissão de Festas. A presidente, a tesoureira e o coral.
+eu: A comissão é só a senhora?
+quiteria: Era! Agora somos dois. Parabéns pela posse.
+quiteria: Aqui tem festa o ano inteiro. Acaba uma, começa a outra. Quem descansa é calendário de parede.
+quiteria: E os mastros estão sem laço! Sem laço! Corre!
+`,
+    etapas: [
+      { t: 'mexer', o: 'Amarre os laços em três mastros do largo', som: 'papel', pontos: [2, 5, 8].map((i) => ({ x: MASTROS[i].x, z: MASTROS[i].z, r: 2, dica: 'Amarrar o laço', gira: 0.6 })), depois: `
+: Os três laços ficam tortos do mesmo jeito. Dá para chamar de estilo.
+` },
+      { t: 'brincar', o: 'Entre na roda e pegue o que cair do céu', fitas: 20 },
+      { t: 'falar', com: 'quiteria', o: 'Faça o relatório para a Dona Quitéria', d: `
+quiteria: Relatório!
+> Peguei quase tudo. | comissao=tudo
+  quiteria: Quase! Adorei o quase. Ninguém confia em quem pega tudo.
+> Levei uma na cabeça. | comissao=cabeca
+  quiteria: Ferimento em serviço. A Comissão sente orgulho e não paga nada.
+> Eu só corri em círculos. | comissao=circulo
+  quiteria: Isso se chama coreografia.
+quiteria: Tome as suas fitinhas. Elas compram tudo na barraca. Ouro aqui não vale: não combina com laço.
+` },
+    ],
+  },
+  {
+    id: 'm_festa2', tipo: 'estranho', arco: 'A Comissão de Festas', nome: 'Os penetras', de: 'quiteria', nivel: 15, minimo: 12, peso: 0.9, ouro: 230, requer: ['m_festa1'],
+    abre: `
+quiteria: Sumiu! A caixa de enfeites sumiu! Quarenta anos de laço!
+eu: A senhora viu quem foi?
+quiteria: Vi. Quatro goblins, um chapéu de festa e nenhuma vergonha.
+quiteria: E a pior parte: estão dando uma festa com os meus enfeites. Sem me convidar!
+eu: A senhora quer os enfeites ou o convite?
+quiteria: Os dois. Nesta ordem.
+`,
+    etapas: [
+      { t: 'luta', o: 'Entre de penetra na festa dos penetras', x: 82, z: -112, raio: 11, nivel: 15, ondas: [['goblin*3', 'goblin_arqueiro'], ['goblin*2', 'goblin_arqueiro', 'goblin!Goblin Aniversariante']], vozes: ['É festa fechada!', 'Cadê o convite?', 'Não mexe no bolo!', 'Hoje é o meu dia!'], depois: `
+: O goblin de chapéu senta no chão. Na frente dele tem uma pedra com uma vela espetada.
+eu: ...isso é um bolo?
+: Ele faz que sim com a cabeça. É uma pedra.
+` },
+      { t: 'mexer', o: 'Recolha a caixa de enfeites', som: 'papel', pontos: [{ x: 84, z: -114, r: 2, dica: 'Pegar a caixa', peca: 'cai_presente', fala: ': Dentro da caixa sobrou um laço amarrado com nó de goblin. Está bem bonito.' }] },
+      { t: 'falar', com: 'quiteria', o: 'Devolva os enfeites para a Dona Quitéria', d: `
+quiteria: Meus laços! Estão com cheiro de goblin. Ficaram melhores.
+eu: Era aniversário dele. O bolo era uma pedra.
+quiteria: ...Uma pedra? Com vela?
+> Com vela. | goblinho=vela
+  quiteria: Que coisa mais triste. Semana que vem ele vem aqui. E eu faço um bolo de verdade.
+> Eu cantei parabéns. | goblinho=cantei
+  quiteria: No meio da briga? Você nasceu para esta Comissão.
+> Ele disse que era festa fechada. | goblinho=fechada
+  quiteria: Fechada! Festa não tem porta. Anote, que isso vai para o estatuto.
+quiteria: Nesta Comissão ninguém fica de fora. Nem quem rouba a caixa.
+` },
+    ],
+    item: { slot: 'amuleto', base: 'amuleto', raridade: 3, nome: 'Crachá da Comissão', bonus: { vida: 8, sorte: 6, ouro: 6 } },
   },
 ];
