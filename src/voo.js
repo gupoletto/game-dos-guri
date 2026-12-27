@@ -7,6 +7,7 @@ import { TREINO } from './historia/lugares.js';
 import { matFosco, criarObjeto } from './modelos.js';
 import { limitar, xpPara } from './regras.js';
 import { AGUA, altura, dentroDeCasa, neveEm } from './terreno.js';
+import { noAlem, zonaEm } from './zonas.js';
 
 const { sin, cos, atan2, hypot, min, max, abs, PI, random, exp } = Math, volta = (a) => atan2(sin(a), cos(a)), chaoDe = (x, z) => max(altura(x, z), AGUA);
 const v1 = new THREE.Vector3(), v2 = new THREE.Vector3(), CIMA = new THREE.Vector3(0, 1, 0);
@@ -37,13 +38,15 @@ export class Alturas {
   /** Alto o bastante para o que acontece no chao nao pegar. */
   get longe() { return !!this.n && this.n.modo !== 'escala' && this.acima > AR.alto; }
   _diz(k, t, cor = 'ruim', cada = 6) { if (this.disse[k] > this.j.t) return; this.disse[k] = this.j.t + cada; this.j.ui.aviso(t, cor); }
-  pode() { const j = this.j, e = this.e; return e.vivo && j.ligado && !j.emCena && !j.social.duelo && !dentroDeCasa(e.x) && e.x < 1000 && !j.mar.abordo && !j.coleta && !j.ficha.gigante && !j.mascotes.fase; }
+  pode() { const j = this.j, e = this.e; return e.vivo && j.ligado && !j.emCena && !j.social.duelo && !dentroDeCasa(e.x) && (e.x < 1000 || !!zonaEm(e.x)?.voa) && !j.mar.abordo && !j.coleta && !j.ficha.gigante && !j.mascotes.fase; }
 
   // ------------------------------------------------------------------ comeca e acaba
   _comeca(modo, extra = {}) {
     const j = this.j, e = this.e, y = e.y + (e.monta ? 0.6 : e.pulo || 0); if (j.coleta) j._paraColeta(); j.desmontar(); if (e.acao) { e.acao = null; j.rede.enviar('para', 1); } e.salta = e.molas = 0; e.guarda = false; e.emote = e.rola = e.dash = null; e.nada = false; e.mergulha = undefined; e.depois = null;
     this.n = { modo, x: e.x, y, z: e.z, r: e.r, vy: 0, vel: e.vel || 0, giro: 0, t: 0, y0: y, ...extra }; this.empurra = 0; j.ui.marcar(); return this.n;
   }
+  /** Saiu andando da beirada de uma ilha do ceu. */
+  escorregou() { const e = this.e, v = min(7, e.vel || 0), n = this._comeca('cai', { vel: v }); n.vx = undefined; }
   _fim() { this.n = null; this.e.pulo = 0; this.e.ex = this.e.ez = 0; this.j.ui.marcar(); }
   /** Muda de lugar, troca de sala, morre: larga tudo sem cerimonia. */
   largar() { if (this.n) this._fim(); }
@@ -109,7 +112,7 @@ export class Alturas {
   }
   _abre() { const j = this.j, n = this.n; n.modo = 'plana'; n.t = 0; n.vel = max(n.vel, 4); n.vy = max(n.vy, -6) * 0.5; n.giro = 0; som('asas'); j.ef.jato({ x: n.x, y: n.y + 1, z: n.z, n: 8, cor: '#ffffff', vel: 1.6, vida: 0.4, tam: 0.12, grav: 0, alfa: 0.7 }); if (!this.disse.asas) { this.disse.asas = 1e9; j.ui.aviso(toque ? 'Pular fecha as asas. Rolar dá uma arrancada' : `${etiqueta('pular')} fecha as asas. ${etiqueta('esquivar')} dá uma arrancada`, 'bom'); } }
   _chegou(agua, m) {
-    const j = this.j, e = this.e, n = this.n, vy = -n.vy, x = n.x, z = n.z, planava = n.modo === 'plana', dor = danoDaQueda(vy, agua); e.x = x; e.z = z; e.r = n.r; e.y = n.y; this._fim(); if (!e.vivo) return;
+    if (agua && noAlem(this.n.x)) return this.j.alem.cair(); const j = this.j, e = this.e, n = this.n, vy = -n.vy, x = n.x, z = n.z, planava = n.modo === 'plana', dor = danoDaQueda(vy, agua); e.x = x; e.z = z; e.r = n.r; e.y = n.y; this._fim(); if (!e.vivo) return;
     if (agua) { j.mar.respingo(x, z, 12 + vy, 0.8 + vy * 0.05); som('mergulho'); return; } const forte = min(1, vy / 22); j.ef.poeira(x, z, 4 + forte * 12, 0.4 + forte * 0.4, neveEm(x, z) > 0.5 ? '#f2f7fb' : '#a08a68'); som(forte > 0.55 ? 'impacto' : 'passo'); if (forte > 0.4) j.ef.tremer(forte * 0.3);
     if (dor) { const d = min(e.vida - 1, j.ficha.vidaMax * dor); if (d >= 1) j._perder(d, 'queda'); this._diz('queda', this.h.alto.asas ? 'Ai! Abra as asas antes de chegar no chão' : 'Ai! De tão alto assim, dói', 'ruim', 20); } if ((vy > 9 || (planava && m > 0.6)) && e.vivo && !dor) { e.rola = 0.001; e.rolaR = e.r; e.rolaT0 = -99; }
   }
@@ -166,20 +169,20 @@ export class Alturas {
 
   // ------------------------------------------------------------------ o que aparece no mundo
   _corda(id, b, p, k) {
-    let c = this.cordas.get(id); if (!b || !p) { if (c) c.g.visible = false; return; } if (!c) { const g = new THREE.Group(), fio = new THREE.Mesh(GEO_CORDA, MAT_CORDA), ponta = criarObjeto('gancho_ponta', null, { material: matFosco }); g.add(fio, ponta); this.j.mundo.fora.add(g); c = { g, fio, ponta }; this.cordas.set(id, c); }
+    let c = this.cordas.get(id); if (!b || !p) { if (c) c.g.visible = false; return; } if (!c) { const g = new THREE.Group(), fio = new THREE.Mesh(GEO_CORDA, MAT_CORDA), ponta = criarObjeto('gancho_ponta', null, { material: matFosco }); g.add(fio, ponta); this.j.cena.add(g); c = { g, fio, ponta }; this.cordas.set(id, c); }
     c.g.visible = true; b.j.maoD.updateWorldMatrix(true, false); v1.setFromMatrixPosition(b.j.maoD.matrixWorld); v2.set(p.x, p.y + 1.15, p.z); v2.lerpVectors(v1, v2, k); const d = v1.distanceTo(v2) || 0.01; c.fio.position.copy(v1); c.fio.scale.set(1, d, 1); c.fio.quaternion.setFromUnitVectors(CIMA, v2.clone().sub(v1).normalize()); c.ponta.position.copy(v2); c.ponta.lookAt(v2.x * 2 - v1.x, v2.y * 2 - v1.y, v2.z * 2 - v1.z);
   }
   quadro(dt) {
-    const j = this.j, e = this.e, n = this.n, A = this.h.alto, casa = dentroDeCasa(e.x) || e.x > 1000; if (A.asas && !this.asas && n) this.asas = new Asas(e.b, A.panos); this.asas?.quadro(dt, n?.modo === 'plana' ? 1 : 0, n?.giro || 0, n?.rajada > j.t, n?.vento || 0);
+    const j = this.j, e = this.e, n = this.n, A = this.h.alto, casa = dentroDeCasa(e.x) || (e.x > 1000 && !zonaEm(e.x)?.voa); if (A.asas && !this.asas && n) this.asas = new Asas(e.b, A.panos); this.asas?.quadro(dt, n?.modo === 'plana' ? 1 : 0, n?.giro || 0, n?.rajada > j.t, n?.vento || 0);
     this._corda('eu', n?.modo === 'puxa' && !n.sem ? e.b : null, n?.p, n ? min(1, n.t / (n.joga || 1)) : 0);
     if (this._qm-- <= 0) { this._qm = 6; const p = !casa && A.gancho && this.pode() && n?.modo !== 'puxa' && n?.modo !== 'mergulho' ? this._mirar() : null; if (!!p !== !!this.mira) j.perto = j._perto?.() ?? j.perto; this.mira = p; this._povoar(casa); }
-    const p = this.mira; if (p && !this.anel) { this.anel = new THREE.Group(); const m = new THREE.Mesh(GEO_MIRA, MAT_MIRA), q = new THREE.Mesh(GEO_PONTO, MAT_MIRA); m.renderOrder = q.renderOrder = 30; this.anel.add(m, q); j.mundo.fora.add(this.anel); } if (this.anel) { const on = !!p && !j.emCena; this.anel.visible = on; if (on) { this.anel.position.set(p.x, p.y + 1.15, p.z); this.anel.quaternion.copy(j.camera.quaternion); const d = j.camera.position.distanceTo(this.anel.position); this.anel.scale.setScalar(max(0.7, d * 0.036) * (1 + sin(j.t * 5) * 0.08) * (this.prox > j.t ? 0.6 : 1)); } }
+    const p = this.mira; if (p && !this.anel) { this.anel = new THREE.Group(); const m = new THREE.Mesh(GEO_MIRA, MAT_MIRA), q = new THREE.Mesh(GEO_PONTO, MAT_MIRA); m.renderOrder = q.renderOrder = 30; this.anel.add(m, q); j.cena.add(this.anel); } if (this.anel) { const on = !!p && !j.emCena; this.anel.visible = on; if (on) { this.anel.position.set(p.x, p.y + 1.15, p.z); this.anel.quaternion.copy(j.camera.quaternion); const d = j.camera.position.distanceTo(this.anel.position); this.anel.scale.setScalar(max(0.7, d * 0.036) * (1 + sin(j.t * 5) * 0.08) * (this.prox > j.t ? 0.6 : 1)); } }
     for (const q of this.postos.values()) if (q.pena) { q.pena.rotation.y += dt * 2.2; q.pena.position.y = q.p.y + 1.45 + sin(j.t * 2 + q.p.x) * 0.12; if (A.penas.includes(q.p.id)) { q.pena.removeFromParent(); q.pena = null; } }
     for (const s of this.sopros.values()) { const c = s.c, perto = hypot(c.x - e.x, c.z - e.z) < 60; s.fitas.forEach((f, i) => { f.rotation.y += dt * (1.1 + (i % 3) * 0.35); f.position.y = c.base + (((j.t * (2.2 + c.forca * 0.25) + i * s.passo) % s.alto) + s.alto) % s.alto; const k = (f.position.y - c.base) / s.alto; f.scale.set(c.raio * (0.8 + 0.2 * sin(i * 2.1)) * min(1, k * 7, (1 - k) * 6 + 0.02), 1, c.raio * (0.8 + 0.2 * sin(i * 2.1)) * min(1, k * 7, (1 - k) * 6 + 0.02)); }); if (s.pas) s.pas.rotation.y += dt * 13; if (perto && random() < dt * 9) { const a = random() * 6.283, r = c.raio * Math.sqrt(random()); j.ef.jato({ x: c.x + sin(a) * r, y: c.base + 0.4 + random() * 4, z: c.z + cos(a) * r, n: 1, cor: c.quente ? '#ffcf8a' : '#ffffff', vel: 0.1, sobe: 0, vida: 1.5, tam: 0.1, grav: -c.forca * 0.9, alfa: 0.7, espalha: 0.1 }); } }
   }
   /** Poleiros e correntes so existem na cena perto de quem joga. */
   _povoar(casa) {
-    const e = this.e, fora = this.j.mundo.fora, A = this.h.alto; if (casa) return;
+    const e = this.e, fora = this.j.mundo.pai(e.x), A = this.h.alto; if (casa) return;
     for (const p of POLEIROS) { const d = hypot(p.x - e.x, p.z - e.z), q = this.postos.get(p.id); if (!q && d < 165) { const g = new THREE.Group(), o = criarObjeto(`poleiro_${p.tipo}`); o.position.set(p.x, p.y, p.z); o.rotation.y = p.r; g.add(o); const novo = { p, g, pena: null }; if (p.pena && !A.penas.includes(p.id)) { novo.pena = criarObjeto('pena_ouro', null, { sombra: false, material: matFosco }); novo.pena.position.set(p.x, p.y + 1.45, p.z); novo.pena.scale.setScalar(0.95); g.add(novo.pena); } fora.add(g); this.postos.set(p.id, novo); } else if (q && d > 190) { q.g.removeFromParent(); this.postos.delete(p.id); } }
     for (const c of CORRENTES) { const d = hypot(c.x - e.x, c.z - e.z), s = this.sopros.get(c.id); if (!s && d < 170) { const g = new THREE.Group(), alto = c.topo - c.base, nf = Math.ceil(alto / 5), fitas = []; for (let i = 0; i < nf; i++) { const f = criarObjeto('vento_fita', null, { sombra: false }); f.traverse((m) => { if (m.isMesh) m.material = c.quente ? MAT_AR2 : MAT_AR; }); f.position.set(c.x, c.base, c.z); f.rotation.y = i * 2.4; g.add(f); fitas.push(f); } const novo = { c, g, fitas, alto, passo: alto / nf }; if (c.maquina) { novo.pas = criarObjeto('ventilador_pas'); novo.pas.position.set(TREINO.sopro.x, c.base + 0.55, TREINO.sopro.z); g.add(novo.pas); } fora.add(g); this.sopros.set(c.id, novo); } else if (s && d > 195) { s.g.removeFromParent(); this.sopros.delete(c.id); } }
   }

@@ -10,6 +10,8 @@ import { PAPO, papoDe } from './historia/papo.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { lembrarAtlas, marcasNovas, revelar } from './atlas.js';
 import { MARE } from './historia/mar.js';
+import { ALEM } from './historia/alem.js';
+import { soprar, zonaEm } from './zonas.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from './historia/principal.js';
 import { PAGINAS } from './historia/tesouros.js';
 import { GARRAFAS, ILHAS, PORTO, noMar } from './ilhas.js';
@@ -25,7 +27,7 @@ const { sin, cos, atan2, hypot, min, max, PI, random } = Math, dist = (a, b) => 
 const gira = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
 export const CORES = { principal: '#ffd24a', ligada: '#7cc0ff', estranho: '#cf95ff', tesouro: '#8fe0a0', resgate: '#ff9d6b' };
 export const TIPOS = { principal: 'Missão da história', ligada: 'Missão ligada à história', estranho: 'Estranhos e doidos', tesouro: 'Caça ao tesouro', resgate: 'Pedido de socorro' };
-const CHEFE_DE = Object.fromEntries([...HISTORIA, ...MARE].flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
+const CHEFE_DE = Object.fromEntries([...HISTORIA, ...MARE, ...ALEM].flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
 const geoFeixe = new THREE.CylinderGeometry(0.1, 0.34, 9, 10, 1, true).translate(0, 4.5, 0);
 const feixe = (cor) => new THREE.Mesh(geoFeixe, new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(1.5), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 const fantasmas = new Map(), matFantasma = (cor) => { if (!fantasmas.has(cor)) fantasmas.set(cor, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(cor).multiplyScalar(1.9), transparent: true, opacity: 0.62 })); return fantasmas.get(cor); };
@@ -75,6 +77,7 @@ export class Aventura {
       if (e.t === 'cavar' && a.n >= 1) { poe(m.id, e.x, e.z, { r: 2.4, peca: 'movel_bau', cor: a.n >= 2 || !e.guarda ? cor : null, dica: 'Abrir o baú enterrado', bau: true }); poe(m.id, e.x, e.z, { peca: 'cova', y: -0.05 }); }
       if (e.t === 'ir' || e.t === 'emote') poe(m.id, e.x, e.z, { cor });
       if (e.t === 'seguir') poe(m.id, e.ate.x, e.ate.z, { cor });
+      if (e.t === 'aros') e.aros.forEach(([x, z, y], i) => { if (i < a.n) return; const v = e.aros[i + 1] || e.aros[i - 1], o = poe(m.id, x, z, { peca: 'aro_voo', giro: atan2(v[0] - x, v[1] - z), anel: i, cores: i === a.n ? { pano4: '#ffe27a', pano: '#ffb03a' } : null }); o.o.position.y = y; if (i > a.n) o.o.scale.setScalar(i === a.n + 1 ? 0.85 : 0.6); });
       if (e.t === 'corrida') e.pontos.forEach(([x, z], i) => { if (i < a.n) return; const v = e.pontos[i + 1] || e.pontos[i - 1], g = atan2(v[0] - x, v[1] - z), o = poe(m.id, x, z, { peca: 'anel_corrida', giro: g, anel: i }); if (i === a.n) { o.luz = feixe('#ffd24a'); o.luz.position.set(x, altura(x, z), z); this.grupo.add(o.luz); } else o.o.scale.setScalar(i === a.n + 1 ? 0.8 : 0.55); });
     }
     const bi = ativas(h).find((m) => etapaDe(h, m.id).t === 'pegar'); if (bi && !this.bicho) { const e = etapaDe(h, bi.id), b = criarAnimal(e.bicho); this.grupo.add(b.grupo); this.bicho = { id: bi.id, e, b, x: e.x, z: e.z, r: 0, vel: 0, a: 0 }; } else if (!bi && this.bicho) { this.bicho.b.grupo.removeFromParent(); this.bicho = null; }
@@ -190,7 +193,7 @@ export class Aventura {
   chefePerto(por) { const j = this.j, e = j.eu, i = [...j.inimigos.values()].find((x) => x.d.chefe && !x.morto && dist(x, e) < 28 && this._podeChamar(x)); if (i) por({ x: e.x, z: e.z }, 9, i.d.rig === 'serpente' ? 'Olhar nos olhos dela' : `Chamar pelo nome: ${CHEFE_DE[i.tipo].e.chama}`, () => { if (j.mando) j.sim.chamar(e.id, i.id); else j.rede.enviar('ch', i.id, j.rede.anfitriao); i.chamou = (i.chamou || 0) + 1; }, 9); }
   _podeChamar(i) { const c = CHEFE_DE[i.tipo], a = c && this.h.ativas[c.id]; if (i.d.rig !== 'serpente' && !(c && (this.h.feitas[c.id] || (a && MISSOES.get(c.id).etapas[a.etapa] === c.e)))) return false; const k = i.vida / i.vidaMax, n = i.chamou || 0; return (n === 0 && k < 0.6) || (n === 1 && k < 0.28); }
   _mexer(o) {
-    const j = this.j, h = this.h, e = etapaDe(h, o.id); if (e?.t !== 'mexer') return; const p = e.pontos[o.ponto]; som(e.som || (o.peca === 'pagina' ? 'papel' : e.segredo ? 'risada' : 'pegar')); j.eu.emote = null; if (!e.senta && !e.desce) j._agir('colher', 0.6, () => {}); if (e.som === 'fogo') { j.ef.explosao(o.x, altura(o.x, o.z) + 1.4, o.z, 1.2, '#ffb65c'); }
+    const j = this.j, h = this.h, e = etapaDe(h, o.id); if (e?.t !== 'mexer') return; const p = e.pontos[o.ponto]; som(e.som || (o.peca === 'pagina' ? 'papel' : e.segredo ? 'risada' : 'pegar')); j.eu.emote = null; if (!e.senta && !e.desce) j._agir('colher', 0.6, () => {}); if (p.raio) { j.ef.raio({ x: o.x + 1, y: altura(o.x, o.z) + 26, z: o.z - 2 }, { x: o.x, y: altura(o.x, o.z) + 1, z: o.z }, '#fff2a8', 0.16, 0.35); j.ef.tremer(0.25); som('raio'); } if (p.gira) j.alem.fecha = 4; if (e.som === 'fogo') { j.ef.explosao(o.x, altura(o.x, o.z) + 1.4, o.z, 1.2, '#ffb65c'); }
     if (e.desce) return this._descer(); const fim = tocarPonto(h, o.id, o.ponto); this._fixos(); this.sujo = true; j.ui.marcar(); const vai = () => { if (fim) this.terminarEtapa(o.id); else if (total(e) > 1) j.ui.aviso(`${andamento(j.heroi, o.id).conta}`, 'bom'); };
     if (e.senta) { const s = MESA; j.irPara(s.x, s.z + 2.35); j.eu.r = PI; j.eu.emote = 'sentar'; } p.fala ? j.palco.tocar(p.fala, { fim: vai }) : e.depois && fim ? j.apos(0.55, vai) : vai();
   }
@@ -233,7 +236,7 @@ export class Aventura {
       if (l && a.n < (et.t === 'cavar' ? 2 : 1) && !(et.t === 'cavar' && a.n < 1)) { const ali = et.t === 'seguir' ? this.companhia?.n && dist(this.companhia.n, l) < 11 : dist(e, l) < l.raio + (l.fundo ? 0 : l.cerco ? 13 : 6); if (ali && !(s.chamei > j.t) && this.viva?.k !== `${m.id}:${a.etapa}`) { s.chamei = j.t + 2; if (j.mando) j.sim.convocar(e.id, m.id, a.etapa); else j.rede.enviar('cv', [m.id, a.etapa], j.rede.anfitriao); } }
       if (et.t === 'ir' && dist(et, e) < et.raio) this.terminarEtapa(m.id);
       if (et.t === 'emote') { if (e.emote === et.e && dist(et, e) < et.raio) { s.t = (s.t || 0) + dt; if (s.t > (et.dura || 1.3)) { e.emote = null; this.terminarEtapa(m.id); } else if (et.dura && Math.floor(s.t) !== Math.floor(s.t - dt)) j.ui.aviso(`${Math.ceil(et.dura - s.t)}...`); } else s.t = 0; }
-      if (et.t === 'corrida') this._corrida(m, et, a, dt); if (et.t === 'seguir') this._seguir(m, et, a);
+      if (et.t === 'aros') this._aros(m, et, a, dt); if (et.t === 'corrida') this._corrida(m, et, a, dt); if (et.t === 'seguir') this._seguir(m, et, a);
       if (et.t === 'guiar') { const n = this.companhia?.n; if (n && dist(n, et.ate) < et.para + 1.2 && dist(n, e) < 15) this.terminarEtapa(m.id, n); }
     }
     if (this.bicho) this._bicho(dt); if (this.viva && j._q % 60 === 0 && !j.sim?.lutas.has(this.viva.k) && j.mando) this.viva = null;
@@ -241,7 +244,7 @@ export class Aventura {
   _autos() { const j = this.j; this.autoT = 1e12; if (j.palco.ativa || !j.eu.vivo) return; const m = LISTA.find((x) => x.auto && podeComecar(j.heroi, x)); if (m) { if (j.t - j.eu.ultimoCombate < 4) return; if (m.abre) this._comecar(m); else this.iniciarMissao(m); } }
   _velas() { for (const f of this.fixos) if (f.pisca !== undefined) { const k = 1 + sin(this.j.t * 9 + f.pisca * 2) * 0.08; f.o.scale.set(1.25, 1.25 * k, 1.25); } }
   _descobrir() {
-    const j = this.j, e = j.eu, h = this.h; if (dentroDeCasa(e.x) || noFundo(e.x)) return; this._nevoa(e); for (const m of DESCOBERTAS) {
+    const j = this.j, e = j.eu, h = this.h; if (dentroDeCasa(e.x) || noFundo(e.x)) return; const q = zonaEm(e.x); if (q) { const id = `l_${q.id}`; if (h.achados.includes(id)) return; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * 0.15); j.ui.aviso(`${q.nome}: lugar secreto descoberto · +${xp} xp`, 'bom'); som('missao'); j.dar({ xp }); j.pontuar(8); this.evento('chegar', q.id); return; } this._nevoa(e); for (const m of DESCOBERTAS) {
       const id = m.id; if (h.achados.includes(id) || dist(m, e) > m.r) continue; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * (m.ilha ? 0.12 : 0.05)); j.ui.lugar(m.nome, null, `${m.ilha ? 'Ilha descoberta' : 'Lugar descoberto'} · +${xp} xp`); som(m.ilha ? 'missao' : 'item'); j.dar({ xp }); if (m.ilha) { j.pontuar(6); this.evento('ilha', m.ilha); } break;
     }
   }
@@ -258,6 +261,13 @@ export class Aventura {
     const j = this.j, e = j.eu, c = this.corrida, q = et.pontos[a.n]; if (c && c.id === m.id) { c.t -= dt; if (c.t <= 0) return this._perdeu(et.carga || 'O tempo acabou. Tente de novo!'); if (hypot(e.x - c.x, e.z - c.z) > 12) return this._perdeu('Assim não vale! Tem que ir a pé.'); } if (this.corrida) { this.corrida.x = e.x; this.corrida.z = e.z; }
     if (q && hypot(q[0] - e.x, q[1] - e.z) < 2.7) { if (a.n === 0) { this.corrida = { id: m.id, t: et.tempo, x: e.x, z: e.z }; j.ui.aviso('Valendo!', 'bom'); } a.n++; som('anelc'); j.ef.anel(q[0], q[1], 3, '#ffd24a', 0.4); this.sujo = true; j.ui.marcar(); if (a.n >= et.pontos.length) { const s = this.corrida.t; this.corrida = null; j.ui.banner('Conseguiu!', `Sobraram ${s.toFixed(1)} segundos`); this.terminarEtapa(m.id); } }
   }
+  /** Prova de voo: passar por dentro dos aros sem pousar. Cada aro empurra para cima e para a frente. */
+  _aros(m, et, a, dt) {
+    const j = this.j, v = j.voo.n, c = this.corrida, voa = v && (v.modo === 'plana' || v.modo === 'cai'); if (a.n && c?.id !== m.id) { a.n = 0; this.sujo = true; return; }
+    if (c) { c.t -= dt; if (!voa) return this._perdeu('Pousou no meio da prova! Recomece do primeiro aro.'); if (c.t <= 0) return this._perdeu('Demorou demais. Recomece do primeiro aro!'); }
+    const q = et.aros[a.n]; if (!q || !voa || !j.alem.passouAro(q)) return; if (!a.n) { this.corrida = { id: m.id, t: et.tempo, ini: j.t }; j.ui.aviso('Valendo!', 'bom'); } this.corrida.t = et.tempo; a.n++; soprar(v, a.n - 1, j.t); som('anelc'); som('sopro'); for (let i = 0; i < 16; i++) { const g = i * 0.393; j.ef.jato({ x: q[0] + sin(g) * 1.6, y: q[2] + cos(g) * 1.6, z: q[1], n: 1, cor: '#ffe27a', vel: 1.4, vida: 0.7, tam: 0.18, grav: 0 }); } this.sujo = true; j.ui.marcar();
+    if (a.n >= et.aros.length) { const s = j.t - this.corrida.ini; this.corrida = null; j.ui.banner('A volta inteira!', `Dez aros em ${s.toFixed(1)} segundos`); this.terminarEtapa(m.id); }
+  }
   _perdeu(t) { const a = this.corrida && this.h.ativas[this.corrida.id]; if (a) a.n = 0; this.corrida = null; this.sujo = true; if (t) { this.j.ui.aviso(t, 'ruim'); som('erro'); } this.j.ui.marcar(); }
   _seguir(m, et, a) { const n = this.companhia?.n, j = this.j; if (!n) return; if (dist(n, j.eu) > 26 && !(this.esperaT > j.t)) { this.esperaT = j.t + 9; j.ui.aviso(`${n.nome} ficou para trás. Volte para buscar.`, 'ruim'); } if (dist(n, et.ate) < 5.5 && (!et.emboscada || a.n >= 1 || dist(n, et.emboscada) > 40)) this.terminarEtapa(m.id, n); }
   _bicho(dt) {
@@ -266,6 +276,8 @@ export class Aventura {
     if (d < 1.15 && !(b.livre > j.t)) { const g = b.e.gritos?.[a.n]; a.n++; som('galinha'); j.ef.jato({ x: b.x, y: altura(b.x, b.z) + 0.5, z: b.z, n: 26, cor: '#f4efe4', vel: 3, vida: 0.9, tam: 0.14, grav: 3, brilho: false }); if (g) this.dizer(b.x, altura(b.x, b.z) + 1.1, b.z, g, 3.4); b.livre = j.t + 1.6; if (a.n >= b.e.n) return this.terminarEtapa(b.id); const f = random() * 6.28; b.x = b.e.x + sin(f) * (b.e.raio - 4); b.z = b.e.z + cos(f) * (b.e.raio - 4); colidir(b, 0.3); j.ui.marcar(); }
   }
   /** Para onde o jogador esta indo: usado no mapa, no minimapa e na seta da borda. */
-  alvos(id = this.h.segue) { const e = this.j.eu; return id && MISSOES.has(id) ? alvosDe(this.j.heroi, id, dentroDeCasa(e.x) ? { x: 0, z: 0 } : e) : []; }
+  alvos(id = this.h.segue) { const e = this.j.eu; return id && MISSOES.has(id) ? alvosDe(this.j.heroi, id, dentroDeCasa(e.x) ? { x: 0, z: 0 } : e).map((a) => this._porOnde(a)) : []; }
+  /** Alvo que fica do outro lado de uma porta: aponta para a porta. */
+  _porOnde(a) { const la = zonaEm(a.x), ca = zonaEm(this.j.eu.x); if (la === ca) return a; const p = ca ? ca.sobe || ca.beirada : la.porta; return { ...a, x: p.x, z: p.z, r: ca ? undefined : p.raio }; }
   nomeInimigo(i) { const c = CHEFE_DE[i.tipo]; return c && this.h.feitas[c.id] ? `Eco do ${i.d.nome}` : i.d.nome; }
 }

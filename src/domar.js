@@ -7,6 +7,7 @@ import { etiqueta, teclasDe, toque } from './controles.js';
 import { Criatura } from './criaturas.js';
 import { MATERIAIS } from './dados.js';
 import { noFundo } from './historia/lugares.js';
+import { noAlem } from './zonas.js';
 import { icone } from './icones.js';
 import { ACERTO, AMIZADE, ARRANCADA, CARINHO, CRESCE, COMIDA, Carinho, MASCOTES, REDEAS, Rodeio, VIGIA, Vigia, adotar, forcaDe, mascote, mascoteEmUso, nivelDoMascote, nomeDoMascote, redeasDe, somarAmizade, tamanhoDe, temMascote } from './mascotes.js';
 import { ativas, etapaDe } from './missoes.js';
@@ -18,6 +19,8 @@ const { sin, cos, atan2, hypot, min, max, PI, random, abs } = Math, dist = (a, b
 const gira = (de, para, k) => { const d = atan2(sin(para - de), cos(para - de)); return de + d * min(1, k); };
 const el = (h) => { const t = document.createElement('template'); t.innerHTML = h.trim(); return t.content.firstChild; };
 const chaoEm = (x, z) => (dentroDeCasa(x) ? 0 : max(altura(x, z), AGUA - 0.3));
+/** No ceu, fora das ilhas, nao ha chao nenhum. */
+const noVazio = (x, z) => noAlem(x) && altura(x, z) < AGUA - 1;
 const CORACAO = 'M100 141C66 117 56 99 63 82c6-14 25-17 37 0 12-17 31-14 37 0 7 17-3 35-37 59Z', ESTADO = { come: ['Comendo: pode chegar', '#8fe08a'], desconfia: ['Desconfiou…', '#ffd24a'], olha: ['OLHANDO: PARADO!', '#ff6a5a'] };
 
 /** O bicho que anda atras do dono. Vale para o seu e para o dos amigos. */
@@ -27,7 +30,7 @@ class Companheiro {
   get alto() { return (this.y || 0) + (this.m.flutua || 0) + 1.05 * this.esc; }
   /** Lugar dele: do lado e um pouco atras, mais longe quanto maior o bicho. Na conversa ele fica ao lado de quem fala, para nao tapar a camera. */
   _posto(o) { const l = 1 + tamanhoDe(this.m, this.n) * 0.55, q = this.cena; if (q) { const a = atan2(o.x - q.x, o.z - q.z), r = a - this.j.palco.giro * 1.75; return { x: q.x + sin(r) * (l + 0.1), z: q.z + cos(r) * (l + 0.1), r: a }; } const r = o.r + 1.8; return { x: o.x + sin(r) * l, z: o.z + cos(r) * l }; }
-  _chega(o) { const p = this._posto(o); this.x = p.x; this.z = p.z; this.r = p.r ?? o.r; if (this.cena && !dentroDeCasa(p.x)) mover(this, p.x, p.z, 0.28); this.y = chaoEm(this.x, this.z); this.bote = null; }
+  _chega(o) { const p = this._posto(o); this.x = p.x; this.z = p.z; this.r = p.r ?? o.r; if (this.cena && !dentroDeCasa(p.x)) mover(this, p.x, p.z, 0.28); if (noVazio(this.x, this.z)) { this.x = o.x; this.z = o.z; } this.y = noVazio(this.x, this.z) ? this.y || 0 : chaoEm(this.x, this.z); this.bote = null; }
   /** No barco: sentado num banco, balancando junto. */
   _navega(dt, a) {
     const g = this.c.grupo, m = this.m, k = min(1, dt * 9), longe = hypot(a.x - this.x, a.z - this.z) > 9; this.t += dt; this.feliz = max(0, this.feliz - dt); g.visible = true; this.x = longe ? a.x : this.x + (a.x - this.x) * max(k, 0.35); this.z = longe ? a.z : this.z + (a.z - this.z) * max(k, 0.35); this.y += (a.y - this.y) * max(k, 0.35); this.r = gira(this.r, a.r, dt * 6); this.vel = 0; this.anda = 0; this.solta = null;
@@ -35,7 +38,7 @@ class Companheiro {
     g.position.set(this.x, this.y + (m.flutua ? m.flutua * 0.45 + sin(this.t * 2.1) * 0.06 : 0) + (this.feliz > 0 ? abs(sin(this.t * 9)) * 0.16 : 0), this.z); g.rotation.set(0, this.r, 0); g.scale.setScalar(this.esc); this.c.animar(dt, { vel: 0, voa: m.id === 'arara' && !!m.flutua, acao, feliz: this.feliz > 0 });
   }
   quadro(dt, o, visivel, voando = false) {
-    const bordo = visivel ? this.j.mar.bicho(o) : null; if (bordo === false) visivel = false; else if (bordo) return this._navega(dt, bordo);
+    const bordo = visivel ? this.j.mar.bicho(o) : null; if (bordo === false) visivel = false; else if (bordo) return this._navega(dt, bordo); if (visivel && noVazio(o.x, o.z)) visivel = false; // dono voando entre as ilhas do ceu: o bicho espera ele pousar
     const g = this.c.grupo, m = this.m, q = (o === this.j.eu && this.j.palco.ativa?.quem) || null; if (q !== (this.cena || null)) { this.cena = q && dist(q, o) < 7 ? q : null; if (this.cena) this._chega(o); } g.visible = visivel; if (!visivel) { if (dist(this, o) > 6) this._chega(o); return; } this.t += dt; this.feliz = max(0, this.feliz - dt);
     if (dist(this, o) > 24 || dentroDeCasa(this.x) !== dentroDeCasa(o.x)) { this._chega(o); this.esc = 0.01; } const x0 = this.x, z0 = this.z; let acao = null, bola = false, pula = 0;
     if (this.bote) { // sai do lugar, acerta e volta sozinho
@@ -46,7 +49,7 @@ class Companheiro {
       const p = this._posto(o), d = dist(this, p), teto = max(m.vel, (o.vel || 0) * 1.2 + 1), quer = d < 0.45 ? 0 : min(teto, (d - 0.3) * 3.4); this.anda = (this.anda || 0) + (quer - (this.anda || 0)) * (1 - Math.exp(-dt * 7));
       if (this.anda > 0.15) { const a = atan2(p.x - this.x, p.z - this.z), px = this.x + sin(a) * this.anda * dt, pz = this.z + cos(a) * this.anda * dt; if (m.flutua || dentroDeCasa(this.x)) { this.x = px; this.z = pz; } else mover(this, px, pz, 0.28, !!o.nada || !!(o.flags & 256)); this.r = gira(this.r, a, dt * 9); } else this.r = gira(this.r, this.olha ? atan2(this.olha.x - this.x, this.olha.z - this.z) : p.r ?? o.r, dt * 4);
     }
-    this.vel += (hypot(this.x - x0, this.z - z0) / max(dt, 0.004) - this.vel) * min(1, dt * 12); const y = chaoEm(this.x, this.z); this.y += (y - this.y) * min(1, dt * 12); if (abs(y - this.y) > 3) this.y = y;
+    this.vel += (hypot(this.x - x0, this.z - z0) / max(dt, 0.004) - this.vel) * min(1, dt * 12); const y = noVazio(this.x, this.z) ? this.y : chaoEm(this.x, this.z); this.y += (y - this.y) * min(1, dt * 12); if (abs(y - this.y) > 3) this.y = y;
     const alvo = tamanhoDe(m, this.n) * (dentroDeCasa(this.x) ? 0.72 : 1); this.esc += (alvo - this.esc) * (1 - Math.exp(-dt * 5)); const fl = m.flutua ? m.flutua + sin(this.t * 2.1) * 0.1 + (voando ? 0.5 : 0) : 0, alegre = this.feliz > 0 && !this.bote ? abs(sin(this.t * 9)) * 0.22 : 0;
     g.position.set(this.x, this.y + fl + max(-fl * 0.8, pula) + alegre + (bola ? 0 : 0), this.z); g.rotation.y = this.r; g.scale.setScalar(this.esc); this.c.animar(dt, { vel: this.vel, voa: m.id === 'arara', acao, bola, feliz: this.feliz > 0 });
     if (m.id === 'mula' && this.vel > 3 && random() < dt * 14) this.j.ef.jato({ x: this.x, y: this.y + 0.1, z: this.z, n: 1, cor: '#ff8a3c', vel: 0.4, vida: 0.6, tam: 0.22, grav: -1.4 });
@@ -213,7 +216,7 @@ export class Mascotes {
   parar() { this._fecha(); for (const w of [...this.bichos.values()]) this._tira(w); this.meu?.sair(); this.meu = null; this.serra?.c.grupo.removeFromParent(); this.serra = null; }
   quadro(dt) {
     const j = this.j, e = j.eu; if ((this._q = (this._q || 0) + 1) % 20 === 0) this._sincroniza(); this._livres(dt); const f = this.fase;
-    if (this.serra) { const s = this.serra; s.c.grupo.visible = !f?.serra && !noFundo(e.x); if (dist(s, e) < 60) s.c.animar(dt, { vel: 0, olha: null }); }
+    if (this.serra) { const s = this.serra; s.c.grupo.visible = !f?.serra && e.x < 1000; if (dist(s, e) < 60) s.c.animar(dt, { vel: 0, olha: null }); }
     if (f) {
       if (j.palco.ativa || j.ui.aberto || !e.vivo || j.social.duelo) { if (f.rodeio) this._caiu(); else this._fecha(); } else { e.invul = max(e.invul || 0, j.t + 0.4); j.cam.dist += ((f.rodeio ? 8 : 5.4) - j.cam.dist) * min(1, dt * 3);
         if (f.rodeio) this._corre(f, dt); else { const w = f.w, a = atan2(w.x - e.x, w.z - e.z); e.r = gira(e.r, a, dt * 8); j.cam.yaw = gira(j.cam.yaw, a + 1.25, dt * 2.2); f.afago = max(0, (f.afago || 0) - dt); if (!f.fim) { const r = f.carinho.passo(dt); if (r) this._nota(r); } const c = f.carinho, k = c.k, ve = c.t >= 0 && !f.fim; this.anel.style.opacity = ve ? 1 : 0; if (ve) { this.anel.setAttribute('r', (54 + (1 - k) * 42).toFixed(1)); this.anel.classList.toggle('ja', abs(c.t - c.dur) <= ACERTO.bom); } } }

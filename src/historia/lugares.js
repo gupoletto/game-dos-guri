@@ -6,7 +6,7 @@ export const MESA = { x: -14.5, z: -30.5 };
 export const POCO = { x: 0, z: 0 };
 /** Fundo do poco: fica fora do mapa, como o interior das casas. */
 export const FUNDO = { x: 2000, z: 0, raio: 25 };
-export const noFundo = (x) => x > 1800;
+export const noFundo = (x) => x > 1800 && x <= 2400;
 
 const roda = (cx, cz, n, r, f) => Array.from({ length: n }, (_, i) => { const a = (i / n) * Math.PI * 2; return f(cx + Math.sin(a) * r, cz + Math.cos(a) * r, a, i); });
 export const RODA_NEVE = { x: -206, z: -196 };

@@ -4,6 +4,7 @@ import { som } from './audio.js';
 import { CONTAGEM, Conferente, FORA_MAX, NIVEL_DUELO, RODA, barraDuelo, forcaDuelo, nivelDoDuelo, passaDuelo, podeDuelar, vantagemDuelo } from './duelo.js';
 import { config } from './save.js';
 import { noFundo } from './historia/lugares.js';
+import { noAlem } from './zonas.js';
 import { AGUA, altura, colidir, dentroDeCasa } from './terreno.js';
 import { Troca, aplicarTroca } from './troca.js';
 
@@ -46,7 +47,7 @@ export class Social {
   // ================================================================ duelo
   naoDa(o) {
     if (!podeDuelar(this.j.heroi.nivel)) return `Duelo libera no nível ${NIVEL_DUELO}`; if (!podeDuelar(o.info?.nivel)) return `${this.nome(o.id)} ainda não chegou ao nível ${NIVEL_DUELO}`;
-    const j = this.j, e = j.eu, x = (e.x + o.x) / 2, z = (e.z + o.z) / 2; if (dentroDeCasa(e.x) || dentroDeCasa(o.x) || noFundo(e.x) || noFundo(o.x)) return 'Duelo só do lado de fora'; if (!e.vivo || !o.vivo) return 'Os dois precisam estar de pé'; if (hypot(o.x - e.x, o.z - e.z) > 30) return `Chegue mais perto de ${this.nome(o.id)}`;
+    const j = this.j, e = j.eu, x = (e.x + o.x) / 2, z = (e.z + o.z) / 2; if (dentroDeCasa(e.x) || dentroDeCasa(o.x) || noFundo(e.x) || noFundo(o.x)) return 'Duelo só do lado de fora'; if (noAlem(e.x) || noAlem(o.x)) return 'Duelo é no chão firme: aqui não dá'; if (!e.vivo || !o.vivo) return 'Os dois precisam estar de pé'; if (hypot(o.x - e.x, o.z - e.z) > 30) return `Chegue mais perto de ${this.nome(o.id)}`;
     let agua = 0; for (let i = 0; i < 12; i++) if (altura(x + cos(i) * RODA * 0.7, z + sin(i) * RODA * 0.7) < AGUA - 0.2) agua++; return agua > 2 || altura(x, z) < AGUA ? 'Tem água demais aqui. Procurem um lugar aberto' : '';
   }
   _comecar(o, x, z, lado) {
@@ -83,7 +84,7 @@ export class Social {
   pode(o) {
     if (!o?.vivo || !this.j.eu.vivo) return false; if (this.duelo) return this.duelo.id === o.id && this.duelo.fase === 'luta'; if (o.flags & 16) return false; return !!(this.livre() && o.flags & 64) && hypot(o.x, o.z) > 62;
   }
-  livre() { const j = this.j; return !!j.heroi?.pvp && !this.duelo && !dentroDeCasa(j.eu.x) && !noFundo(j.eu.x) && hypot(j.eu.x, j.eu.z) > 62; }
+  livre() { const j = this.j; return !!j.heroi?.pvp && !this.duelo && !dentroDeCasa(j.eu.x) && !noFundo(j.eu.x) && !noAlem(j.eu.x) && hypot(j.eu.x, j.eu.z) > 62; }
   /** O outro jogador visto como alvo, com os mesmos campos dos inimigos. */
   alvoDe(o) { return (o.alvo ||= { id: `j:${o.id}`, jogador: o, tipo: 'jogador', d: { nome: '', sangue: '#a3121c' }, raio: 0.42, topo: 1.35, esc: 1, malhas: [], bravo: true, get x() { return o.x; }, get z() { return o.z; }, get y() { return o.y || 0; }, get r() { return o.r; }, get nivel() { return o.nivel || 1; }, get vida() { return o.vida; }, get vidaMax() { return o.vidaMax; }, morto: false }); }
   alvos() { const l = []; for (const o of this.j.outros.values()) { const p = this.pode(o); if (o.alvo) o.alvo.morto = !p; if (p) { const a = this.alvoDe(o); a.morto = false; l.push(a); } } return l; }

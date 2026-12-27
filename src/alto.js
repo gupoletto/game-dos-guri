@@ -4,6 +4,7 @@ import { ILHAS } from './ilhas.js';
 import { MARCOS, TREINO } from './historia/lugares.js';
 import { limitar } from './regras.js';
 import { ruido } from './ruido.js';
+import { LESTE, SOPROS, ZONAS } from './zonas.js';
 import { AGUA, CONSTRUCOES, NATUREZA, OBRAS_DA_ILHA, altura, colidir, dentroDeCasa, lavaEm } from './terreno.js';
 
 const { sin, cos, atan2, hypot, min, max, abs, PI, floor, round, exp, sqrt } = Math, volta = (a) => atan2(sin(a), cos(a));
@@ -42,6 +43,7 @@ const APOIO = {
   arvore_araucaria: [0, 9.2, 0, 'madeira', 0.5, 1.9], arvore_araucaria2: [0, 7, 0, 'madeira', 0.5, 1.9], arvore_pinheiro2: [0, 7.5, 0, 'madeira', 0.45, 0.9], arvore_pinheiro_neve2: [0, 7.5, 0, 'madeira', 0.45, 0.9], arvore_congelada: [-0.1, 3.5, 0.4, 'madeira', 0.4, 1], arvore_ipe: [-0.6, 4.95, 0.6, 'madeira', 0.5, 1.5], arvore_outono: [0, 4.7, 0, 'madeira', 0.45, 1.2],
   guilda: [0, 10.4, 3.6, 'telhado', 0, 0], moinho: [0, 7.8, 0, 'telhado', 0, 0], farol: [0, 12.9, 0, 'telhado', 0, 0], arvore_oca: [0, 8, 0, 'madeira', 0, 0], casa_torre: [0.35, 9.5, -0.45, 'telhado', 0, 0], casa_arvore: [1, 9.3, -1.9, 'madeira', 0, 0], navio: [0.9, 9.6, -0.3, 'cesto', 0, 0], arco_pedra: [0, 6.05, 0, 'pedra', 0, 0],
   estaleiro: [0, 6.8, 5, 'telhado', 0, 0], torre_treino: [0, 11, 0, 'madeira', 1.6, 0], farol_mares: [0, 16.7, 0, 'cesto', 0, 0], moinho_vela: [0, 8, 0, 'telhado', 0, 0], rocha_caveira: [-1.1, 9.3, -1, 'pedra', 0, 0], proa_naufragada: [1.6, 8.2, -0.2, 'cesto', 0, 0], cabeca_pedra: [1, 4.75, -0.8, 'pedra', 1.7, 0], mastro_caveira: [0, 6.5, 0, 'cesto', 0, 0], arco_coral: [-0.4, 4.9, 0, 'pedra', 0, 0], costela_baleia: [0, 6.4, -0.3, 'pedra', 0, 0], popa_naufragada: [0, 6.6, 0, 'cesto', 0, 0],
+  casa_ceu2: [0, 5.35, 0, 'telhado', 0, 0], casa_ceu: [0, 8.05, 0, 'cesto', 0, 0], pilar_ceu: [0, 4.05, 0, 'pedra', 0, 0], para_raio: [0, 5.75, 0, 'cesto', 0, 0], arvore_nuvem2: [0, 6, 0, 'madeira', 0, 0],
 };
 export const RAIO_POLEIRO = { madeira: 1.05, pedra: 1.05, telhado: 0.95, cesto: 0.85 };
 const COMUM = /^arvore_(arau|pinh|cong|ipe|outo)/, CASA = 52, SEMPRE = new Set(['guilda', 'moinho', 'farol', 'arvore_oca', 'casa_torre', 'casa_arvore', 'navio', 'estaleiro', 'torre_treino', 'arco_pedra']);
@@ -57,6 +59,7 @@ export const POLEIROS = [], POLEIRO_DE = new Map();
   const quadras = new Map(); for (const q of NATUREZA) { if (!APOIO[q.peca] || COMUM.test(q.peca)) continue; const p = apoio(q, `q${floor((q.x + 420) / CASA)}_${floor((q.z + 420) / CASA)}`), o = quadras.get(p.id); if (!o || p.y - p.chao > o.y - o.chao) quadras.set(p.id, p); } for (const p of quadras.values()) poe(p);
   const comuns = new Map(); for (const q of NATUREZA) if (COMUM.test(q.peca) && APOIO[q.peca]) { const p = apoio(q, `a${floor((q.x + 420) / 44)}_${floor((q.z + 420) / 44)}`), o = comuns.get(p.id); if (p.y - p.chao > 6.4 && (!o || p.y - p.chao > o.y - o.chao)) comuns.set(p.id, p); } for (const p of comuns.values()) if (!POLEIROS.some((o) => hypot(o.x - p.x, o.z - p.z) < 36)) poe(p);
   for (const i of ILHAS) { let n = 0; for (const q of OBRAS_DA_ILHA(i)) if (APOIO[q.peca]) { const p = apoio(q, `${i.id}_${n}`), t = POLEIROS.length; poe(p); if (POLEIROS.length > t) n++; } }
+  { let n = 0; for (const q of ZONAS.ceu.coisas) if (APOIO[q.peca]) { const p = apoio(q, `ceu_${n}`), t = POLEIROS.length; poe(p); if (POLEIROS.length > t) n++; } }
 }
 export const TOTAL_PENAS = POLEIROS.filter((p) => p.pena).length;
 
@@ -69,6 +72,7 @@ export const CORRENTES = [{ id: 'sopro', x: TREINO.sopro.x, z: TREINO.sopro.z, r
     if (m && m.d > 4.5 && !CORRENTES.some((c) => hypot(c.x - m.x, c.z - m.z) < 60)) CORRENTES.push({ id: `c${i}_${j}`, x: m.x, z: m.z, raio: 4.5 + ruido(i + 3, j + 9) * 2, base: m.h, topo: m.h + 26 + ruido(i * 2 + 1, j * 3) * 14, forca: 6.5 });
   }
   for (const i of ILHAS) { const v = i.id === 'caldeirao', x = i.x + (v ? 0 : i.raio * 0.45), z = i.z + (v ? 0 : -i.raio * 0.35), h = altura(x, z); CORRENTES.push({ id: `v_${i.id}`, x, z, raio: v ? 11 : 5.5, base: max(h, AGUA), topo: max(h, AGUA) + (v ? 46 : 30), forca: v ? 10 : 7, quente: v }); }
+  const q = ZONAS.ceu.porta, h = altura(q.x, q.z); CORRENTES.push({ id: 'escada', x: q.x, z: q.z, raio: q.raio, base: h, topo: 92, forca: 10, zona: 'ceu' }, ...SOPROS);
 }
 function colideLivre(x, z) { const p = colidir({ x, z }, 1.5); return abs(p.x - x) + abs(p.z - z) < 0.01; }
 /** Quanto o ar sobe neste ponto (m/s). Perto do topo perde a forca. */
@@ -89,12 +93,12 @@ export const AR = { peso: 21, limite: 26, salto: 7.4, abre: -11, seguro: 17.5, d
 export const danoDaQueda = (vy, naAgua) => (naAgua || vy < AR.seguro ? 0 : min(AR.maior, (vy - AR.seguro) * AR.dano));
 /** Golpe do ceu: quanto mais alto comecou, mais forte (ate o dobro e meio da arma). */
 export const forcaDoMergulho = (h) => limitar(1.1 + h * 0.075, 1.1, 2.6);
-/** Um passo no ar. n: { x, y, z, r, vy, vel }. Devolve 'chao', 'agua', 'parede' ou ''. `asas`: nivel (0 = caindo); chao(x, z): altura do piso firme. */
+/** Um passo no ar. n: { x, y, z, r, vy, vel }. `guia` ate `guiaAte`: o sopro do aro leva para a altura do proximo. Devolve 'chao', 'agua', 'parede' ou ''. `asas`: nivel (0 = caindo); chao(x, z): altura do piso firme. */
 export function passoNoAr(n, asas, dx, dz, dt, agora = 0) {
   const forca = min(1, hypot(dx, dz)), A = APARELHOS.asas; let vento = 0;
   if (asas) {
     const alvo = A.vel[asas] * (n.rajada > agora ? 1.85 : 0.72 + 0.28 * forca); n.vel += (alvo - n.vel) * (1 - exp(-dt * (n.rajada > agora ? 5 : 1.8))); const g = forca > 0.12 ? limitar(volta(atan2(dx, dz) - n.r) * 2.6, -2.5, 2.5) : 0; n.giro = (n.giro || 0) + (g - (n.giro || 0)) * (1 - exp(-dt * 6)); n.r = volta(n.r + n.giro * dt);
-    vento = ventoEm(n.x, n.y, n.z); const quer = vento > 0.4 ? vento : -A.desce[asas] - (n.rajada > agora ? 1.4 : 0) - abs(n.giro) * 0.25; n.vy += (quer - n.vy) * (1 - exp(-dt * (n.vy < quer - 4 ? 5.5 : 3)));
+    vento = ventoEm(n.x, n.y, n.z); const quer = n.guiaAte > agora ? limitar((n.guia - n.y) * 1.3, -5, 7) : vento > 0.4 ? vento : -A.desce[asas] - (n.rajada > agora ? 1.4 : 0) - abs(n.giro) * 0.25; n.vy += (quer - n.vy) * (1 - exp(-dt * (n.vy < quer - 4 ? 5.5 : 3)));
   } else { n.vy = max(-AR.limite, n.vy - AR.peso * dt); const v = 6.2; n.vx = (n.vx ?? sin(n.r) * n.vel) + (dx * v - (n.vx ?? 0)) * (1 - exp(-dt * 2.2)) * (forca > 0.1 ? 1 : 0.25); n.vz = (n.vz ?? cos(n.r) * n.vel) + (dz * v - (n.vz ?? 0)) * (1 - exp(-dt * 2.2)) * (forca > 0.1 ? 1 : 0.25); n.vel = hypot(n.vx, n.vz); if (forca > 0.1) n.r = volta(n.r + limitar(volta(atan2(dx, dz) - n.r), -9 * dt, 9 * dt)); n.giro = 0; }
   const vx = asas ? sin(n.r) * n.vel : n.vx, vz = asas ? cos(n.r) * n.vel : n.vz; n.vento = vento; n.y = min(n.y + n.vy * dt, AR.teto); return deslizar(n, vx * dt, vz * dt, dt);
 }
@@ -104,7 +108,7 @@ export function deslizar(n, mx, mz, dt) {
   const chaoDe = (x, z) => max(altura(x, z), AGUA), sobra = (x, z) => n.y - chaoDe(x, z); let x = n.x + mx, z = n.z + mz, bateu = false;
   if (sobra(x, z) < -0.35) { const h = hypot(mx, mz) || 1, rampa = (chaoDe(n.x + (mx / h) * 0.8, n.z + (mz / h) * 0.8) - chaoDe(n.x, n.z)) / 0.8; if (rampa > 1.7) { bateu = true; if (sobra(x, n.z) >= -0.35) z = n.z; else if (sobra(n.x, z) >= -0.35) x = n.x; else { x = n.x; z = n.z; } } }
   const h = sobra(x, z); if (h < 5.5) { _p.x = x; _p.z = z; colidir(_p, 0.4); const ex = _p.x - x, ez = _p.z - z, e = hypot(ex, ez); if (e > 0.01) { const k = min(1, (9 * dt + (h < 1 ? 0.12 : 0)) / e); x += ex * k; z += ez * k; bateu ||= e < 0.6; if (e > 0.5 && h < 2.4) n.y = max(n.y, chaoDe(x, z) + min(2.4, h + 6 * dt)); } }
-  n.x = limitar(x, -945, 945); n.z = limitar(z, -945, 945); const c = chaoDe(n.x, n.z); if (n.y > c) return bateu ? 'parede' : ''; n.y = c; return altura(n.x, n.z) < AGUA - 0.35 ? 'agua' : 'chao';
+  if (n.x > LESTE) { n.x = x; n.z = z; } else { n.x = limitar(x, -945, 945); n.z = limitar(z, -945, 945); } const c = chaoDe(n.x, n.z); if (n.y > c) return bateu ? 'parede' : ''; n.y = c; return altura(n.x, n.z) < AGUA - 0.35 ? 'agua' : 'chao';
 }
 /** Subida do terreno em (x, z), olhando para (dx, dz). */
 export const ladeira = (x, z, dx, dz, d = 0.55) => (max(altura(x + dx * d, z + dz * d), AGUA - 1) - max(altura(x, z), AGUA - 1)) / d;

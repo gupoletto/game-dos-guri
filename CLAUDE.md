@@ -15,14 +15,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar` e `alto`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto` e `zonas`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## História
 - O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
-- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`. Das alturas: `gancho`, `poleiro`, `pena`, `planar` e `escalar`; `alto: 'gancho'` numa etapa entrega o aparelho.
+- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`. Das alturas: `gancho`, `poleiro`, `pena`, `planar` e `escalar`; `alto: 'gancho'` numa etapa entrega o aparelho. Das zonas: `chegar` e `aros`.
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela), `tesouro` e `resgate` (`src/historia/resgates.js`: alguém pede ajuda, a etapa `guiar` leva até o lugar e o `cerco` é a luta).
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
@@ -131,6 +131,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Inimigo de terra esquece quem está no alto (`alto` no `sim.jogador`), e golpe do chão não alcança. Nada disso entra no duelo, que começa sempre com os dois no chão.
 - Na rede vai o sinal 1024 e o décimo campo do estado, que passa por `altoDaRede`; os panos vão na ficha e passam por `asasDaRede`.
 - O gancho não tem botão próprio no celular: aparece no aviso de interagir quando não há outra coisa por perto.
+
+## Varal de Cima e Sereno Velho (zonas fora do mapa)
+- `src/zonas.js` tem tudo sem tela: ilhas de nuvem, pontes, sopros, aros, calçadas, respiros, bichos, baús e as portas. As zonas ficam em x acima de `LESTE` (2400): céu em 3000, lago em 4000. Lugar novo desse tipo entra em `ZONAS` e o resto (altura, colisão, acampamento, portal, minimapa) sai daí.
+- `src/cenaZonas.js` (`jogo.alem`) desenha só a zona onde a pessoa está e cuida de entrar, sair, cair, ar e luz. Peça da zona entra em `mundo.pai(x)`, nunca direto na cena: senão aparece no mundo de fora.
+- A conta "está no mapa de sempre" precisa olhar `noAlem(x)`, além de `dentroDeCasa` (1000 a 1800) e `noFundo` (até 2400).
+- No céu o vazio tem altura `VAZIO` (-40) e quem cai volta para o mapa com `alem.cair()`, sem perder nada. No lago o ar sai de `respirar` e do `capacete`, que vem das missões do Seu Nestor.
+- Cada aro da prova sopra a pessoa para a altura do seguinte (`soprar`). Mudou um aro ou a asa? `testes/zonas.test.js` voa a prova inteira e confere se ninguém passa do recorde do Altino, que é falado e gravado.
+- Sem duelo, PvP nem montaria nas zonas. Modelos em `zonas.py`, missões em `src/historia/alem.js`.
 
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.

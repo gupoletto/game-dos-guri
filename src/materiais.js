@@ -177,6 +177,8 @@ export const matLuz = preparar(new THREE.MeshBasicMaterial({ vertexColors: true 
 /** Obra nova: recorta como o cenario, mas sem musgo por cima. */
 export const matObra = preparar(P(), { recorta: true, contorno: 0.35, limpo: true });
 export const matCenario = preparar(P(), { recorta: true, contorno: 0.35 });
+/** Chao das zonas: nao abre buraco na frente da camera. */
+export const matSolo = preparar(P(), { contorno: 0.3 });
 export const matLuzCenario = preparar(new THREE.MeshBasicMaterial({ vertexColors: true }), { recorta: true, luz: true });
 export const matVento = preparar(P({ side: THREE.DoubleSide }), { vento: true, recorta: true, contorno: 0.45 });
 export const matCapim = preparar(P({ side: THREE.DoubleSide }), { vento: true, recorta: true, contorno: 0.2, capim: true });

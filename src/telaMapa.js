@@ -5,6 +5,7 @@ import { IMOVEIS, temCasa } from './casas.js';
 import { ARENA, LUGARES } from './dados.js';
 import { marcadores } from './diario.js';
 import { MARCOS, noFundo } from './historia/lugares.js';
+import { LISTA_ZONAS, zonaEm } from './zonas.js';
 import { icone } from './icones.js';
 import { GARRAFAS, ILHAS, MAR, PEDRAS_MAR, PORTO, RONDAS, noMar } from './ilhas.js';
 import { ilhasDe } from './missoes.js';
@@ -20,7 +21,7 @@ function pintarNevoa(a) {
   if (pintada === a.m) return nevoa; pintada = a.m; const g = nevoa.getContext('2d'), im = g.createImageData(N, N), v = quadros(a), meio = N / 2;
   for (let k = 0; k < v.length; k++) { const i = k % N, j = Math.floor(k / N), terra = Math.max(Math.abs(i + 0.5 - meio), Math.abs(j + 0.5 - meio)) < 8; im.data.set([19, 28, 43, v[k] ? 0 : terra ? 132 : 236], k * 4); } g.putImageData(im, 0, 0); return nevoa;
 }
-const onde = (j) => (noFundo(j.eu.x) ? { x: 0, z: 0 } : dentroDeCasa(j.eu.x) ? j.foraDaCasa() : j.eu);
+const onde = (j) => (noFundo(j.eu.x) ? { x: 0, z: 0 } : dentroDeCasa(j.eu.x) ? j.foraDaCasa() : zonaEm(j.eu.x)?.porta || j.eu);
 const pct = (v) => `${v > 0 && v < 0.01 ? '<1' : Math.floor(v * 100 + 1e-6)}%`;
 
 export const PAINEL_MAPA = {
@@ -63,11 +64,12 @@ function desenhar(g, ui, j, e, w, a, dpr) {
   for (const l of LUGARES) { if (!cabe(l.x, l.z)) continue; if (l.chefe) B(l.x, l.z, 6.5, '#e0485c'); portal(l.portal.x, l.portal.z, l.id); const baixo = ['ruinas', 'goblins', 'brasa'].includes(l.id), x = X(l.x), y = Z(l.z); if (k > 0.26) T(l.nome, x, y + (baixo ? 21 : -13) * F, '#fff', 14.5); if (l.nivel && perto) nivel(l.nivel, x, y + (baixo ? 35 : 21) * F); }
   portal(PORTO.portal.x, PORTO.portal.z, 'porto'); if (k > 0.26) T(PORTO.nome, X(PORTO.x), Z(PORTO.z) - 13 * F, '#fff', 14.5);
   for (const i of ILHAS) if (achadas.has(i.id) && cabe(i.x, i.z, 120)) { portal(i.px, i.pz, i.id); T(i.nome, X(i.x), Z(i.z) + (k > 0.3 ? 0 : 16 * F), '#fff', k > 0.3 ? 14.5 : 12); if (k > 0.3) nivel(i.nivel, X(i.x), Z(i.z) + 15 * F); }
+  for (const q of LISTA_ZONAS) if (h.hist.achados.includes(`l_${q.id}`)) { const p = q.porta; portal(p.x, p.z, q.id); if (k > 0.26) T(q.nome, X(p.x), Z(p.z) - 13 * F, q.voa ? '#e6f3ff' : '#a9f0ea', 13.5); if (k > 0.5) nivel(q.nivel, X(p.x), Z(p.z) + 20 * F); }
   for (const i of boatos(h, GARRAFAS)) if (cabe(i.x, i.z)) { T('?', X(i.x), Z(i.z) + 9, '#fff', 27, 800); if (k > 0.22) T('dizem que tem ilha', X(i.x), Z(i.z) + 25 * F, '#cfe6f5', 11.5, 600); }
   for (const q of RONDAS) if (q[6] && visto(h.atlas, q[0], q[1])) B(q[0], q[1], 6.5, '#e0485c');
   B(ARENA.x, ARENA.z, 6, '#c98a3a'); if (perto) T('Arena', X(ARENA.x), Z(ARENA.z) - 10 * F, '#ffdca0', 12.5); const c = CASAS[j.eu.lote]; B(c.x, c.z, 5, '#8fe08a'); for (const m of IMOVEIS) if (temCasa(h, m.id)) B(m.x, m.z, 5.5, '#8fe08a');
   for (const m of MARCOS) if (m.nome && h.hist.achados.includes(m.id) && k > 0.3) { const x = X(m.x), y = Z(m.z); g.save(); g.translate(x, y); g.rotate(Math.PI / 4); g.fillStyle = '#e8d6ae'; g.strokeStyle = '#1b1613'; g.lineWidth = 2; g.fillRect(-3.5, -3.5, 7, 7); g.strokeRect(-3.5, -3.5, 7, 7); g.restore(); if (k > 0.85) T(m.nome, x, y + 13 * F, '#e8d6ae', 11.5); }
   for (const m of marcadores(j)) { const x = X(m.x), y = Z(m.z); if (!cabe(m.x, m.z, 200)) continue; if (m.r) { g.beginPath(); g.arc(x, y, Math.max(9, m.r * k), 0, 7); g.fillStyle = `${m.cor}40`; g.fill(); g.lineWidth = 2; g.strokeStyle = m.cor; g.stroke(); } if (m.s) T(m.s, x, y + (m.marca ? 2 : 7), m.cor, m.marca ? 24 : 20, 800); else B(m.x, m.z, m.fraco ? 4.5 : 7, m.cor); }
-  for (const o of j.outros.values()) if (!dentroDeCasa(o.x)) { B(o.x, o.z, 6, '#ffe08a'); T(o.info?.nome || '', X(o.x), Z(o.z) - 10 * F, '#ffe08a', 13); }
+  for (const o of j.outros.values()) if (!dentroDeCasa(o.x)) { const p = zonaEm(o.x)?.porta || o; B(p.x, p.z, 6, '#ffe08a'); T(o.info?.nome || '', X(p.x), Z(p.z) - 10 * F, '#ffe08a', 13); }
   const q = onde(j); g.save(); g.translate(X(q.x), Z(q.z)); g.rotate(Math.PI - j.eu.r); g.scale(0.85, 0.85); g.beginPath(); g.moveTo(0, -15); g.lineTo(10, 11); g.lineTo(0, 5); g.lineTo(-10, 11); g.closePath(); g.fillStyle = '#fff'; g.fill(); g.lineWidth = 3; g.strokeStyle = '#1b1613'; g.stroke(); g.restore(); return falta;
 }

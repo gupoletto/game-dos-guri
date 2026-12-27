@@ -9,7 +9,7 @@ RPG 3D de mundo aberto, com história completa, que roda no navegador, no comput
 Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais compridas, e a mesa da vila tem sete cadeiras onde todo mundo jura que sempre foram seis. A lenda é inspirada no Boitatá e em outras do Sul do Brasil.
 
 - **Prólogo e 7 capítulos**, com escolhas e três finais. As missões ligadas à história também são obrigatórias: são elas que explicam quem era cada chefe.
-- **Estranhos e doidos**: 24 missões de gente esquisita sem nenhuma relação com a história, só por XP, ouro e risada. Procure o `?` roxo no mapa.
+- **Estranhos e doidos**: 52 missões de gente esquisita sem nenhuma relação com a história, só por XP, ouro e risada. Procure o `?` roxo no mapa.
 - **Gente em perigo**: 5 pedidos de socorro pelo mapa. Alguém pede ajuda na beira do caminho, leva você até o lugar, e você luta para salvar quem está cercado. Depois, a recompensa.
 - **Caça ao tesouro**: 5 mapas rasgados. O jogo não marca o lugar: compare o desenho com o mundo e cave.
 - **12 folhas de um caderno** voando pelo mundo. Quem junta metade descobre um final a mais.
@@ -33,13 +33,20 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, serve de ponto de viagem e também sobe de nível.
 - **Gancho, asas e luvas de escalar**: o Altino, um inventor que morre de medo de altura, ensina a usar os três numa
   oficina enterrada a oeste da vila. O gancho puxa até telhado, árvore e pedra; as asas de lona planam e sobem nas
-  correntes de ar; as luvas escalam barranco, tronco e rochedo enquanto o fôlego durar. São 134 poleiros, cada um com
+  correntes de ar; as luvas escalam barranco, tronco e rochedo enquanto o fôlego durar. São 144 poleiros, cada um com
   uma pena dourada que aumenta o fôlego e libera cores para as asas. Lá de cima, o ataque vira um mergulho
 - **Mar aberto com nove ilhas**: o continente virou só o meio do mapa. No Porto dos Guris a Dona Marola dá a
   primeira canoa, que vira jangada, saveiro e navio, com casco, vela e canhão que melhoram, pintura e nome. Dá para
   levar os amigos (e os mascotes) a bordo, brigar com tubarão, pirata, navio fantasma e Kraken, e a história dela
   tem 8 capítulos. Cada ilha tem mato, bicho, baú e perigo próprios: coqueiros, farol, caveira, ventos, corais,
   névoa, ossada, os dentes do Kraken e um vulcão.
+- **Varal de Cima, a cidade no céu**: ao norte da oficina do Altino há uma corrente de ar que não acaba. Quem sobe
+  por ela de asas abertas chega a um punhado de ilhas flutuantes, com casas de balão, pontes de corda e toda a roupa
+  que o vento já roubou. Tem prova de voo com dez aros, para-raios entupidos e o ninho do Urubu-Rei. Quem cai volta
+  planando para o mundo de baixo.
+- **Sereno Velho, a cidade no fundo do lago**: com o capacete do Seu Nestor, dá para descer pelo redemoinho do Lago
+  Sereno e andar pelas ruas de uma cidade inundada. O ar acaba: conchas que sopram bolhas enchem o peito. O prefeito
+  fantasma jura que já, já fecha a torneira.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
 - **Mapa que se descobre**: a névoa some por onde você passa, com prêmio a cada parte explorada. Arraste, aproxime
   com pinça ou roda e toque para fincar uma bandeira. Nove garrafas boiando contam onde ficam as ilhas.
@@ -203,6 +210,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/fortaleza.js`, `src/cenaVila.js`, `src/telaVila.js` | A vila dentro do jogo: doar, defender, consertar, desenho das obras e painel |
 | `src/ilhas.js`, `src/cenaMar.js` | O mar: ilhas, pedras, garrafas e bichos sem tela; e o que aparece quando se chega perto |
 | `src/barcos.js`, `src/cascos.js`, `src/mar.js`, `src/telaBarco.js` | Barcos: números e regras (testados), modelo que balança, nado e navegação, estaleiro |
+| `src/zonas.js`, `src/cenaZonas.js` | A cidade no céu e a do fundo do lago: ilhas, pontes, ar, aros, bichos e portas (testados) e o desenho e a vida de cada uma |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |
 | `src/atlas.js`, `src/telaMapa.js` | Mapa com névoa: quadrículas e prêmios (testados) e a tela de arrastar e aproximar |
 | `src/mundao.js`, `src/mundaoVivo.js`, `src/telaMundao.js`, `api/_mundo.js` | O Mundão: regras sem tela iguais no servidor e no jogo (testadas), ligação com o jogo e painel |
