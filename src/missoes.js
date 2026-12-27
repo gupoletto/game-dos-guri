@@ -6,7 +6,7 @@ import { FORJA, OBRAS_HISTORIA } from './historia/obras.js';
 import { nivelDa, trava, faltaPara } from './vila.js';
 import { LETRAS } from './historia/letras.js';
 import { PEDRAS } from './historia/lugares.js';
-import { MAGIAS, sabe } from './magias.js';
+import { MAGIAS, nivelDaMagia, sabe } from './magias.js';
 import { mascote, temMascote } from './mascotes.js';
 import { HISTORIA } from './historia/principal.js';
 import { PESSOAS } from './historia/pessoas.js';
@@ -139,7 +139,7 @@ export function alvosDe(heroi, id, p) {
     case 'matar': { const c = bichos(lista(e.alvo), p, heroi.nivel); return c ? [{ x: c.x, z: c.z, r: c.raio + 4 }] : []; }
     case 'colher': { const c = planta(e.alvo, p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'beber': { const c = planta('erva_fogo', p); return [c && { x: c.x, z: c.z }, ...onde(h, PESSOAS.alquimista)].filter(Boolean); }
-    case 'aprender': { const l = Object.values(PEDRAS).filter((q) => contem(e.alvo, q.id) && !sabe(heroi, q.id)), pode = l.filter((q) => MAGIAS[q.id].nivel <= heroi.nivel), c = maisPerto(pode.length ? pode : l, p); return c ? [{ x: c.x + 1.8 * Math.sin(c.r), z: c.z + 1.8 * Math.cos(c.r) }] : []; }
+    case 'aprender': { const l = Object.values(PEDRAS).filter((q) => contem(e.alvo, q.id) && !sabe(heroi, q.id)), pode = l.filter((q) => nivelDaMagia(heroi, q.id) <= heroi.nivel), c = maisPerto(pode.length ? pode : l, p); return c ? [{ x: c.x + 1.8 * Math.sin(c.r), z: c.z + 1.8 * Math.cos(c.r) }] : []; }
     case 'domar': { const q = mascote(e.alvo), [k, n] = q.gosta; if ((heroi.materiais[k] || 0) < n) { const pl = COLHEITA.some((c) => c.tipo === k) && planta(k, p), b = fontesDe(k), c = pl || (b.length ? bichos(b, p, heroi.nivel) : null); if (c) return [{ x: c.x, z: c.z, r: 12 }]; } return [{ x: q.x, z: q.z, r: 9 }]; }
     case 'rodeio': return [{ x: e.x, z: e.z }];
     case 'arrancada': case 'encantar': return e.t === 'encantar' ? onde(h, PESSOAS.ferreiro) : [];

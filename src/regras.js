@@ -1,4 +1,5 @@
 // Contas do RPG. Funcoes puras, sem tela e sem rede: da para testar sozinhas.
+import { jeitoDe } from './afinidade.js';
 import { encValido } from './encantos.js';
 import { bonusDoMascote } from './mascotes.js';
 import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
@@ -57,7 +58,7 @@ export function calcularFicha(heroi, ativos = []) {
   soma(RACAS[racaDe(heroi.aparencia)].bonus);
   const ng = nivelGuilda(heroi.guilda?.xp || 0);
   soma({ xp: 2 * (ng - 1), ouro: 2 * (ng - 1) });
-  soma(bonusDoMascote(heroi)); for (const e of ativos) soma(e.bonus);
+  soma(jeitoDe(heroi).dom.bonus); soma(bonusDoMascote(heroi)); for (const e of ativos) soma(e.bonus);
 
   if (b.gigante) soma({ dano: b.gigante, vida: b.gigante });
   const a = {};
@@ -69,7 +70,7 @@ export function calcularFicha(heroi, ativos = []) {
     atributos: a, arma, tipoArma, poderes,
     vidaMax: Math.round((70 + classe.vida * n + a.vitalidade * 7) * pct('vida')),
     manaMax: Math.round((40 + 3 * n + a.inteligencia * 2.5 + a.sabedoria * 3) * pct('mana')),
-    dano: (dano + n) * (1 + principal * 0.02) * pct('dano'),
+    dano: (dano + n * limitar(1.7 / arma.cad, 0.55, 1.7)) * (1 + principal * 0.02) * pct('dano'),   // o que vem do nivel rende igual por segundo em arma leve e pesada
     curaBase: (6 + 2.2 * n) * (1 + a.sabedoria * 0.025),
     defesa: Math.round((defesaBase + a.vitalidade * 0.8) * pct('defesa')),
     critico: limitar(5 + a.destreza * 0.22 + (arma.critico || 0) + (b.critico || 0), 0, 75),

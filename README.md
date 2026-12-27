@@ -19,7 +19,7 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 
 - **Seis guris prontos** para escolher, dar nome e mudar do jeito que quiser: cabelo, rosto, barba, óculos, roupa, cores e altura. Também dá para criar do zero.
 - **Quatro raças**: humano, anão, elfo e orc. Cada uma tem porte, rosto, cores de pele e uma pequena vantagem. Qualquer guri pode ser de qualquer raça, e dá para trocar no guarda-roupa.
-- **Seis classes** e a opção de inventar a sua, com atributos, arma e quatro habilidades à escolha.
+- **Sete classes** (guerreiro, paladino, bárbaro, arqueiro, ladino, mago e clérigo) e a opção de inventar a sua, com atributos, arma e quatro habilidades à escolha. Cada classe tem um jeito: magias que aprende mais cedo e lança mais forte, um embalo quando usa uma delas (dano no guerreiro, crítico no ladino, escudo no paladino, cura para a turma no clérigo) e elementos de arma que saem mais baratos.
 - **Combate com ritmo**: cada arma tem a sua sequência de até cinco golpes. Role e ataque para o arranco, pule e ataque para o mergulho, bloqueie na hora exata para o contra-ataque. Bater sem parar quebra a guarda do inimigo e abre a finalização.
 - **Armas com elemento**: a Dona Brasa acorda qualquer arma com fogo, gelo, raio, veneno, sombra, luz, vento ou terra, em cinco graus. Muda o brilho, o rastro, as flechas e o que acontece em cada golpe; do grau 3 em diante o fim da sequência solta um estouro. Dois elementos no mesmo inimigo se misturam, inclusive com os dos amigos.
 - **20 armas**, de espada, facão e machado a arco, besta, katana, foice e garras. Cada uma tem sequência de golpes e ataque carregado próprios.

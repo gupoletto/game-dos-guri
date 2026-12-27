@@ -368,13 +368,13 @@ export class Jogo {
   }
   _efeito(h, m, al, id) {
     const e = this.eu, mult = (h.mult || 0) * m, longe = al && !al.morto ? { x: al.x, z: al.z } : { x: e.x + sin(e.r) * min(9, h.alcance || 9), z: e.z + cos(e.r) * min(9, h.alcance || 9) }, op = { efeito: h.efeito, critExtra: h.critico, rouba: h.rouba, cor: h.cor, elem: h.elem, arma: h.arma };
-    if (h.tipo === 'corpo') { const arco = (h.arco * PI) / 360; for (const i of this._alvos()) if (dist(i, e) < h.alcance + i.raio && (dist(i, e) < 1 || difAng(atan2(i.x - e.x, i.z - e.z), e.r) < arco + 0.15)) this.ferir(i, mult, { ...op, pesado: !h.golpes }); this._ver('corte', { x: e.x, z: e.z, r: h.alcance, a: e.r, arco: h.arco, cor: h.cor, y: 0.4 + random() * 0.7, inc: (random() - 0.5) * 0.8 }); }
+    if (h.tipo === 'corpo') { const arco = (h.arco * PI) / 360; let n = 0; for (const i of this._alvos()) if (dist(i, e) < h.alcance + i.raio && (dist(i, e) < 1 || difAng(atan2(i.x - e.x, i.z - e.z), e.r) < arco + 0.15)) { this.ferir(i, mult, { ...op, pesado: !h.golpes }); n++; } if (h.curaPorAlvo && n) this.curar(this.ficha.curaBase * h.curaPorAlvo * min(4, n) * m); this._ver('corte', { x: e.x, z: e.z, r: h.alcance, a: e.r, arco: h.arco, cor: h.cor, y: 0.4 + random() * 0.7, inc: (random() - 0.5) * 0.8 }); }
     if (h.tipo === 'area') {
       const c = h.alcance ? longe : { x: e.x + sin(e.r) * (h.frente || 0), z: e.z + cos(e.r) * (h.frente || 0) }, cai = () => { let n = 0; for (const i of this._alvos()) if (dist(i, c) < h.raio + i.raio) { this.ferir(i, mult, { ...op, pesado: true, efeito: h.puxa ? { ...h.efeito, empurra: -h.puxa } : h.efeito }); n++; } if (h.curaPorAlvo && n) this.curar(this.ficha.curaBase * h.curaPorAlvo * n * m); };
       if (h.atraso) { this._ver('meteoro', { x: c.x, z: c.z, r: h.raio, t: h.atraso, cor: h.cor }); this.apos(h.atraso, cai); som('fogo'); } else { cai(); this._ver('area', { x: c.x, z: c.z, r: h.raio, cor: h.cor || '#ffd9a0', id }); }
     }
     if (h.tipo === 'projetil') { const p = this._boca(); this._lancar(h, m, al && !al.morto ? atan2(al.x - p.x, al.z - p.z) : e.r, al, 'eu', p, { hab: true, elem: h.elem || 'neutro', arma: h.arma }); }
-    if (h.tipo === 'chuva') { const z = { h, m, x: h.segue ? e.x : longe.x, z: h.segue ? e.z : longe.z, n: h.golpes, prox: 0, passo: h.dura / h.golpes }; this.zonas.push(z); if (!h.segue) this._ver('zona', { x: z.x, z: z.z, r: h.raio, t: h.dura, cor: h.cor || '#ffd24a' }); }
+    if (h.tipo === 'chuva') { const z = { h, m, x: h.segue || h.aqui ? e.x : longe.x, z: h.segue || h.aqui ? e.z : longe.z, n: h.golpes, prox: 0, passo: h.dura / h.golpes }; this.zonas.push(z); if (!h.segue) this._ver('zona', { x: z.x, z: z.z, r: h.raio, t: h.dura, cor: h.cor || '#ffd24a' }); }
     if (h.tipo === 'apoio') { const d = { cor: h.cor || '#ffd24a', raio: h.raio, cura: h.cura ? this.ficha.curaBase * h.cura * m : 0, escudo: h.escudo ? this.ficha.curaBase * h.escudo * m : 0, bonus: h.bonus && Object.fromEntries(Object.entries(h.bonus).map(([k, v]) => [k, ['furtivo', 'venenoArma'].includes(k) ? v : Math.round(v * m * 10) / 10])), dura: h.dura, nome: h.nome, icone: h.icone }; this._receberApoio(d); if (h.grupo && !this.social.duelo) this.rede.enviar('apoio', d); this._ver('apoio', { x: e.x, z: e.z, r: h.grupo ? 6 : 2.4, cor: d.cor }); }
     if (h.tipo === 'teleporte') { this.ef.jato({ x: e.x, y: e.y + 0.8, z: e.z, n: 24, cor: h.cor, vel: 2.5, vida: 0.5, tam: 0.3 }); for (let k = 0; k < 12; k++) mover(e, e.x + sin(e.r) * (h.dist / 12), e.z + cos(e.r) * (h.dist / 12), 0.35); this.ef.jato({ x: e.x, y: altura(e.x, e.z) + 0.8, z: e.z, n: 24, cor: h.cor, vel: 2.5, vida: 0.5, tam: 0.3 }); e.invul = this.t + 0.3; som('perfeita'); }
   }
@@ -388,7 +388,7 @@ export class Jogo {
     const e = this.eu;
     this.zonas = this.zonas.filter((z) => {
       if (z.h.segue) { z.x = e.x; z.z = e.z; if (!e.vivo) return false; if (!e.acao) { e.acao = { anim: z.h.anim || 'ciclone', t: 0, dur: z.h.dura, g: GOLPES.ciclone, n: 99, bater: () => {}, avanca: 0, cor: z.h.cor }; this.rede.enviar('atq', [z.h.anim, z.h.dura, z.h.cor]); } }
-      z.prox -= dt; if (z.prox > 0) return z.n > 0; z.prox += z.passo; z.n--; for (const i of this._alvos()) if (dist(i, z) < z.h.raio + i.raio) this.ferir(i, z.h.mult * z.m, { efeito: z.h.efeito, cor: z.h.cor, elem: z.h.elem, arma: z.h.arma });
+      z.prox -= dt; if (z.prox > 0) return z.n > 0; z.prox += z.passo; z.n--; for (const i of this._alvos()) if (dist(i, z) < z.h.raio + i.raio) this.ferir(i, z.h.mult * z.m, { efeito: z.h.efeito, cor: z.h.cor, elem: z.h.elem, arma: z.h.arma }); if (z.h.cura && e.vivo && dist(e, z) < z.h.raio + 0.4) this.curar(this.ficha.curaBase * z.h.cura * z.m);
       if (z.h.segue) this._ver('corte', { x: e.x, z: e.z, r: z.h.raio, a: this.t * 9, arco: 280, cor: z.h.cor || '#ffd9a0', y: 0.5 + random() * 0.6, inc: 0 }); return z.n > 0;
     });
   }

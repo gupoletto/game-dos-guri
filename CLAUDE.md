@@ -73,6 +73,11 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - As pedras ficam em `PEDRAS` (`src/historia/lugares.js`) e as missões da Dona Zulmira em `src/historia/letras.js`. O que a pessoa sabe mora em `heroi.magias` (`magiasValidas`).
 - Magia não entra no duelo (`_nao` em `src/magia.js`). O tempo só desacelera ao desenhar fora de sala.
 
+## Jeito das classes
+- `src/afinidade.js`: `DOM` tem, por classe, magias preferidas, elementos de arma, `dom` (bônus de sempre) e `embalo` (bônus ao lançar a magia preferida). Classe nova em `CLASSES` precisa de uma linha ali; toda magia precisa combinar com alguém. Classe própria herda pelo atributo.
+- Nível, mana, usos e dano da magia dependem de quem lança: use `nivelDaMagia`, `manaDaMagia`, `usosPara` e `danoDoJeito`, nunca `MAGIAS[id].nivel` direto.
+- Não entra no duelo. `testes/afinidade.test.js` confere e compara a força das classes.
+
 ## Mascotes
 - `src/mascotes.js` tem os bichos, os números e as três etapas de domar (`Vigia`, `Carinho`, `Rodeio`), sem tela; `src/domar.js` põe tudo na cena; `src/telaMascotes.js` é a aba da mochila. `testes/mascotes.test.js` joga cada etapa com reflexo de gente: rode depois de mexer em qualquer tempo ou força.
 - Os modelos saem de `criaturas.py`, com esqueleto em `RIGS` (`src/criaturas.js`). As missões da Dona Cota ficam em `src/historia/doma.js`.

@@ -1,5 +1,6 @@
 // Magias: o que cada runa faz, quanto custa e como melhora. So numeros e regras, sem tela (os efeitos estao em feitico.js).
 // Qualquer classe aprende. Cada runa dorme numa pedra do mapa: a pessoa copia o desenho e passa a lancar desenhando.
+import { JEITO, jeitoComMagia } from './afinidade.js';
 import { RUNAS } from './runas.js';
 
 export const MAGIAS = {
@@ -18,9 +19,15 @@ export const ORDEM = Object.keys(MAGIAS);
 export const USOS = [0, 12, 35, 80, 160], GRAU_MAX = USOS.length;
 export const sabe = (h, id) => h.magias?.[id] !== undefined;
 export const conhecidas = (h) => ORDEM.filter((id) => sabe(h, id));
-export const grauDe = (h, id) => { const n = h.magias?.[id]; if (n === undefined) return 0; let g = 1; while (g < GRAU_MAX && n >= USOS[g]) g++; return g; };
+/** Usos que esta pessoa precisa para o grau `g`: quem leva jeito com a magia precisa de menos. */
+export const usosPara = (h, id, g) => Math.round(USOS[g] * (jeitoComMagia(h, id) ? JEITO.usos : 1));
+/** Nivel em que a pedra acorda para esta pessoa. */
+export const nivelDaMagia = (h, id) => Math.max(1, MAGIAS[id].nivel - (jeitoComMagia(h, id) ? JEITO.nivel : 0));
+export const manaDaMagia = (h, id) => Math.round(MAGIAS[id].mana * (jeitoComMagia(h, id) ? JEITO.mana : 1));
+export const danoDoJeito = (h, id) => (jeitoComMagia(h, id) ? JEITO.magia : 1);
+export const grauDe = (h, id) => { const n = h.magias?.[id]; if (n === undefined) return 0; let g = 1; while (g < GRAU_MAX && n >= usosPara(h, id, g)) g++; return g; };
 /** Quanto falta para o proximo grau: [usos feitos, usos pedidos], ou nada no maximo. */
-export const proximoGrau = (h, id) => { const g = grauDe(h, id); return g && g < GRAU_MAX ? [h.magias[id], USOS[g]] : null; };
+export const proximoGrau = (h, id) => { const g = grauDe(h, id); return g && g < GRAU_MAX ? [h.magias[id], usosPara(h, id, g)] : null; };
 /** Desenho caprichado rende ate 25% a mais. Pelo atalho (nota nula) vale o normal. */
 export const forcaDesenho = (nota) => 1 + 0.25 * Math.max(0, Math.min(1, nota ?? 0));
 export const forcaMagia = (grau, nota = null) => (1 + 0.1 * (Math.max(1, grau) - 1)) * forcaDesenho(nota);

@@ -5,7 +5,8 @@ import { etiqueta, teclasDe, toque } from './controles.js';
 import { Feiticos, fitaRuna } from './feitico.js';
 import { PEDRAS, noFundo } from './historia/lugares.js';
 import { icone } from './icones.js';
-import { MAGIAS, conhecidas, elogio, forcaMagia, grauDe, recargaMagia, runaSvg, sabe } from './magias.js';
+import { jeitoComMagia, jeitoDe } from './afinidade.js';
+import { MAGIAS, conhecidas, danoDoJeito, elogio, forcaMagia, grauDe, manaDaMagia, nivelDaMagia, recargaMagia, runaSvg, sabe } from './magias.js';
 import { RUNAS, comprimento, reconhecer, repartir } from './runas.js';
 import { config, salvarConfig } from './save.js';
 import { altura, dentroDeCasa } from './terreno.js';
@@ -33,7 +34,7 @@ export class Magia {
   alternar() { if (this.aberta) return this.fechar(); if (!conhecidas(this.h).length) return this.j.ui.aviso('Você ainda não sabe nenhuma magia. Fale com a Dona Zulmira, na tenda a noroeste da vila', 'ruim'); this.abrir(); }
   abrir(aprende = null) {
     const n = this._nao(); if (n) { if (n.trim()) this.j.ui.aviso(n, 'ruim'); return; } const j = this.j; j._paraColeta(); j.ctl.soltarTudo(); j.ctl.destravar(); this.aprende = aprende; this.aberta = true; this.sai = 0; this.traco = []; this.faiscas = []; this.erros = 0; this.dedo = null; this.t = 0; this.tela.hidden = false; this.tela.classList.toggle('aprende', !!aprende); document.body.classList.add('desenhando'); som('magia'); this._tamanho();
-    this.lista.innerHTML = aprende ? '' : conhecidas(this.h).map((id, i) => `<button data-m="${id}" style="--cor:${MAGIAS[id].cor}" aria-label="${MAGIAS[id].nome}">${runaSvg(id)}<span>${MAGIAS[id].nome}</span><u></u>${toque ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('');
+    this.lista.innerHTML = aprende ? '' : conhecidas(this.h).map((id, i) => `<button data-m="${id}" class="${jeitoComMagia(this.h, id) ? 'gosta' : ''}" style="--cor:${MAGIAS[id].cor}" aria-label="${MAGIAS[id].nome}">${runaSvg(id)}<span>${MAGIAS[id].nome}</span><u></u>${toque ? '' : `<kbd>${i + 1}</kbd>`}</button>`).join('');
     this._diga(aprende ? `Copie a ${MAGIAS[aprende].runa} num traço só, seguindo a luz` : toque ? 'Desenhe a runa com o dedo' : 'Segure o botão do mouse e desenhe a runa'); this._chips();
   }
   fechar() { if (!this.aberta) return; this.aberta = false; this.aprende = null; this.tela.hidden = true; document.body.classList.remove('desenhando'); this.j.ctl.soltarTudo(); if (config.travarMouse && this.j.ctl.livre()) this.j.ctl.prender(); }
@@ -48,7 +49,7 @@ export class Magia {
   _guia() { const t = min(innerHeight * 0.62, innerWidth * 0.52, 420); return { t, x: innerWidth / 2 - t / 2, y: innerHeight * 0.5 - t * 0.46 }; }
   _terminou() {
     const p = this.traco; if (p.length < 4 || comprimento(p) < 60) { this.traco = []; return; } const r = reconhecer(p), ap = this.aprende;
-    if (ap) { const ok = (r.id === ap && r.nota > 0.15) || (this.erros >= 2 && (r.id === ap || r.perto === ap)) || this.erros >= 5; if (!ok) { this.erros++; som('erro'); this._some(false); return this._diga(['Quase! Siga a bolinha de luz do começo ao fim', 'De novo, sem tirar o dedo no meio', 'Com calma: a pedra tem trezentos anos de paciência'][this.erros % 3], 'ruim'); } this._some(true, ap); this._diga(elogio(r.id === ap ? r.nota : 0), 'bom'); return this._aprendeu(ap); }
+    if (ap) { const leva = jeitoComMagia(this.h, ap), ok = (r.id === ap && r.nota > (leva ? 0 : 0.15)) || (this.erros >= (leva ? 1 : 2) && (r.id === ap || r.perto === ap)) || this.erros >= (leva ? 3 : 5); if (!ok) { this.erros++; som('erro'); this._some(false); return this._diga(['Quase! Siga a bolinha de luz do começo ao fim', 'De novo, sem tirar o dedo no meio', 'Com calma: a pedra tem trezentos anos de paciência'][this.erros % 3], 'ruim'); } this._some(true, ap); this._diga(elogio(r.id === ap ? r.nota : 0), 'bom'); return this._aprendeu(ap); }
     if (!r.id) { som('erro'); this._some(false); return this._diga('Não reconheci esse desenho. Tente de novo, num traço só', 'ruim'); }
     if (!sabe(this.h, r.id)) { som('erro'); this._some(false); return this._diga(`Essa é a ${MAGIAS[r.id].runa}. Ache a pedra dela para aprender`, 'ruim'); }
     if (!this.lancar(r.id, r.nota)) return this._some(false); this._some(true, r.id); this._diga(`${MAGIAS[r.id].nome}: ${elogio(r.nota)}`, 'bom'); this.sai = performance.now() + (this.j.rede.online ? 180 : 320);
@@ -65,12 +66,12 @@ export class Magia {
     if (this.fim) { const k = (agora - this.fim.t) / (this.fim.ok ? 380 : 420); if (k >= 1) this.fim = null; else this._risca(this.fim.p, this.fim.cor, 1 - k, this.fim.ok ? 1 + k * 1.2 : 1 - k * 0.4); } if (this.traco.length) this._risca(this.traco, this.aprende ? MAGIAS[this.aprende].cor : '#ffd98a', 1);
     this.faiscas = this.faiscas.filter((f) => (f.t += dt) < f.d); for (const f of this.faiscas) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += 160 * dt; const k = 1 - f.t / f.d; g.globalAlpha = k; g.fillStyle = f.cor; g.beginPath(); g.arc(f.x, f.y, 3.4 * k, 0, 7); g.fill(); } g.globalAlpha = 1;
   }
-  _chips() { const j = this.j; for (const b of this.lista.children) { const id = b.dataset.m, r = (j.eu.recargas[`m_${id}`] || 0) - j.t, tot = recargaMagia(id, grauDe(this.h, id)); b.style.setProperty('--cd', r > 0 ? r / tot : 0); b.querySelector('u').textContent = r > 0 ? Math.ceil(r) : ''; b.classList.toggle('semmana', j.eu.mana < MAGIAS[id].mana); } }
+  _chips() { const j = this.j; for (const b of this.lista.children) { const id = b.dataset.m, r = (j.eu.recargas[`m_${id}`] || 0) - j.t, tot = recargaMagia(id, grauDe(this.h, id)); b.style.setProperty('--cd', r > 0 ? r / tot : 0); b.querySelector('u').textContent = r > 0 ? Math.ceil(r) : ''; b.classList.toggle('semmana', j.eu.mana < manaDaMagia(this.h, id)); } }
 
   // ================================================================ aprender nas pedras
   /** O que da para fazer perto de uma pedra. */
   perto(por) { for (const p of Object.values(PEDRAS)) por({ x: p.x + sin(p.r) * 1.6, z: p.z + cos(p.r) * 1.6 }, 2.8, sabe(this.h, p.id) ? `Rever a ${MAGIAS[p.id].runa}` : `Copiar a ${MAGIAS[p.id].runa}`, () => this.tocar(p.id)); }
-  tocar(id) { const M = MAGIAS[id], j = this.j; if (this.h.nivel < M.nivel) { som('erro'); return j.ui.aviso(`A ${M.runa} ainda dorme. Volte no nível ${M.nivel}`, 'ruim'); } if (sabe(this.h, id)) { this.pedras.find((p) => p.id === id).brilho = 1; som('runa'); return j.ui.abrir('habilidades', { aba: 'magias' }); } const p = PEDRAS[id]; j.eu.r = p.r + PI; j.cam.yaw = p.r + 0.35; this.abrir(id); }
+  tocar(id) { const M = MAGIAS[id], j = this.j; if (this.h.nivel < nivelDaMagia(this.h, id)) { som('erro'); return j.ui.aviso(`A ${M.runa} ainda dorme. Volte no nível ${nivelDaMagia(this.h, id)}`, 'ruim'); } if (sabe(this.h, id)) { this.pedras.find((p) => p.id === id).brilho = 1; som('runa'); return j.ui.abrir('habilidades', { aba: 'magias' }); } const p = PEDRAS[id]; j.eu.r = p.r + PI; j.cam.yaw = p.r + 0.35; this.abrir(id); }
   _aprendeu(id) {
     const j = this.j, p = PEDRAS[id], M = MAGIAS[id]; (this.h.magias ||= {})[id] = 0; this.ultima = id; this.sai = performance.now() + 420; j.apos(0.12, () => { this.fe.aprende(p, id, j.eu); som('raro'); j._agir('magiaG', 1.1, () => {}, { cor: M.cor }); }); j.apos(2, () => { som('nivel'); j.ui.banner(M.nome, `${M.runa} aprendida`); }); j.ui.marcar(); j.salvar(); j.apos(0.3, () => j.aventura.evento('aprender', id)); // ja conta: quem sair lancando na hora nao perde o lancamento
     j.apos(3.6, () => { if (!config.sabeMagia) j.ui.aviso(toque ? 'Toque no botão da runa e desenhe para lançar' : `Aperte ${etiqueta('magia') || 'a tecla de magia'} e desenhe a runa para lançar`, 'bom'); });
@@ -79,11 +80,16 @@ export class Magia {
   // ================================================================ lancar
   lancar(id, nota = null) {
     const j = this.j, e = j.eu, M = MAGIAS[id], g = grauDe(this.h, id), n = this._nao(), nega = (t) => { som('erro'); if (this.aberta) this._diga(t, 'ruim'); else j.ui.aviso(t, 'ruim'); return false; }; if (!g || (n && n !== ' ') || !e.vivo || e.dash || e.rola) return n && n !== ' ' ? nega(n) : false;
-    const espera = (e.recargas[`m_${id}`] || 0) - j.t; if (espera > 0) return nega(`${M.nome}: espere ${Math.ceil(espera)} s`); if (e.mana < M.mana) return nega(`Mana insuficiente: ${M.nome} pede ${M.mana}`);
-    j._paraColeta(); if (!(j.ficha.poderes.has('eco') && random() < 0.2)) e.mana -= M.mana; e.recargas[`m_${id}`] = j.t + recargaMagia(id, g); this.ultima = id;
-    const m = forcaMagia(g, nota), dir = j.cam.yaw + PI, al = j._melhorAlvo(M.alcance || 12, dir), f = 1 + 0.07 * (g - 1); if (al) j.alvo = al; e.r = al ? atan2(al.x - e.x, al.z - e.z) : dir; som('runa'); this.fe.circulo(e, id, 0.95, 1.5 * f); if (j.rede.online) j.rede.enviar('fx', { k: 'mg', d: { m: 'circulo', id } });
+    const espera = (e.recargas[`m_${id}`] || 0) - j.t; if (espera > 0) return nega(`${M.nome}: espere ${Math.ceil(espera)} s`); const mana = manaDaMagia(this.h, id); if (e.mana < mana) return nega(`Mana insuficiente: ${M.nome} pede ${mana}`);
+    j._paraColeta(); if (!(j.ficha.poderes.has('eco') && random() < 0.2)) e.mana -= mana; e.recargas[`m_${id}`] = j.t + recargaMagia(id, g); this.ultima = id;
+    const m = forcaMagia(g, nota) * danoDoJeito(this.h, id), dir = j.cam.yaw + PI, al = j._melhorAlvo(M.alcance || 12, dir), f = 1 + 0.07 * (g - 1); if (al) j.alvo = al; e.r = al ? atan2(al.x - e.x, al.z - e.z) : dir; som('runa'); this.fe.circulo(e, id, 0.95, 1.5 * f); if (j.rede.online) j.rede.enviar('fx', { k: 'mg', d: { m: 'circulo', id } });
     let feito = false; j._agir(M.puxa || id === 'estrela' || id === 'luz' ? 'magiaG' : 'magia2', 0.72, () => { if (!feito) { feito = true; this[`_${id}`](m, f, g, al && !al.morto ? al : null); } }, { cor: M.cor }); j._quebraFurtivo();
-    const antes = g; this.h.magias[id]++; const agora = grauDe(this.h, id); if (agora > antes) j.apos(1.2, () => { som('nivel'); j.ui.banner(`${M.nome} ${'●'.repeat(agora)}`, 'Sua magia ficou mais forte'); }); if (nota >= 0.92) j.pontuar(1); if (!config.sabeMagia) { config.sabeMagia = true; } j.ui.marcar(); j.aventura.evento('magia', id); return true;
+    const antes = g; this.h.magias[id]++; const agora = grauDe(this.h, id); if (agora > antes) j.apos(1.2, () => { som('nivel'); j.ui.banner(`${M.nome} ${'●'.repeat(agora)}`, 'Sua magia ficou mais forte'); }); if (nota >= 0.92) j.pontuar(1); if (!config.sabeMagia) { config.sabeMagia = true; } j.ui.marcar(); j.aventura.evento('magia', id); if (jeitoComMagia(this.h, id)) j.apos(0.4, () => this._embalo()); return true;
+  }
+  /** A magia preferida da classe deixa quem lancou embalado: dano no guerreiro, critico no ladino, cura na turma do clerigo. */
+  _embalo() {
+    const j = this.j, e = j.eu, E = jeitoDe(this.h).embalo; if (!e.vivo || j.social.duelo) return; const novo = !e.ativos.some((a) => a.nome === E.nome), d = { nome: E.nome, bonus: E.bonus, dura: E.dura, cor: E.cor, icone: E.icone, raio: E.raio, escudo: E.escudo ? j.ficha.curaBase * E.escudo : 0 };
+    j._receberApoio(d); if (E.grupo && j.rede.online) j.rede.enviar('apoio', d); j._ver('apoio', { x: e.x, z: e.z, r: E.grupo ? 5 : 2.2, cor: E.cor }); if (novo) { som('posto', 0, 6); j.ui.numero(e.x, e.y + 2.3, e.z, `${E.nome}!`, 'frase', E.cor); }
   }
   _ver(d) { this.j.magia.fe.ver(d); if (this.j.rede.online) this.j.rede.enviar('fx', { k: 'mg', d }); return d; }
   /** Fere todos no raio. Devolve quantos. */
@@ -142,7 +148,7 @@ export class Magia {
   quadro(dt, real) {
     const j = this.j; if (this.aberta) { if (!j.rede.online) j.lentaAte = performance.now() + 60; this._desenha(real); if (this.sai && performance.now() > this.sai) { this.sai = 0; this.fechar(); } else if (!j.eu.vivo || j.ui.aberto || j.emCena || j.social.duelo) this.fechar(); else if ((this._q = (this._q || 0) + 1) % 8 === 0) this._chips(); }
     this.vivas = this.vivas.filter((f) => f(dt) !== false); if (this.vagos.length || this.vela > 0) this._voam(dt);
-    if (noFundo(j.eu.x)) return; for (const p of this.pedras) { const d = dist(p, j.eu); p.o.visible = d < 90; if (d > 60) continue; const s = sabe(this.h, p.id), pode = this.h.nivel >= MAGIAS[p.id].nivel; p.brilho = max(0, p.brilho - dt); p.o.material.opacity = (s ? 0.85 : pode ? 0.6 + 0.4 * sin(j.t * 2.6) : 0.16) + p.brilho * 0.15; if (pode && random() < dt * (s ? 3 : 9)) { const a = random() * 6.28; j.ef.jato({ x: p.x + sin(a) * 1.7, y: p.y + 0.2, z: p.z + cos(a) * 1.7, n: 1, cor: MAGIAS[p.id].cor, vel: 0.3, sobe: 3, vida: 1.6, tam: 0.15, grav: -0.9, freio: 0.2 }); } }
+    if (noFundo(j.eu.x)) return; for (const p of this.pedras) { const d = dist(p, j.eu); p.o.visible = d < 90; if (d > 60) continue; const s = sabe(this.h, p.id), pode = this.h.nivel >= nivelDaMagia(this.h, p.id); p.brilho = max(0, p.brilho - dt); p.o.material.opacity = (s ? 0.85 : pode ? 0.6 + 0.4 * sin(j.t * 2.6) : 0.16) + p.brilho * 0.15; if (pode && random() < dt * (s ? 3 : 9)) { const a = random() * 6.28; j.ef.jato({ x: p.x + sin(a) * 1.7, y: p.y + 0.2, z: p.z + cos(a) * 1.7, n: 1, cor: MAGIAS[p.id].cor, vel: 0.3, sobe: 3, vida: 1.6, tam: 0.15, grav: -0.9, freio: 0.2 }); } }
   }
   /** Magia de outro jogador: so imagem, com numeros conferidos. */
   remoto(d, o) {
