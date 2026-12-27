@@ -1,6 +1,7 @@
 // O Mundao dentro do jogo: busca e guarda o mundo, conta o que a pessoa faz, traz a vila, as casas e os premios. Regras em mundao.js.
 import { som } from './audio.js';
 import { MATERIAIS } from './dados.js';
+import { PEIXES } from './pesca.js';
 import { CODIGO, Caixa, SINAL, bonusDo, codigoDoCanal, canalDe, ehMundao, frase, memoriaValida, premioDo, tituloDo, trazer } from './mundao.js';
 import { criarItem, sortearRaridade, xpPara } from './regras.js';
 import { visualDe } from './personagem.js';
@@ -77,7 +78,7 @@ export class Mundao {
 
   // ---------------------------------------------------------------- o que a pessoa faz
   conta(tipo, alvo = null, n = 1) {
-    if (!this.ativo || !(n > 0)) return; const t = Date.now(); if (tipo === 'matar') this.cx.contar('matar', alvo, n); else if (tipo === 'colher' || tipo === 'missao' || tipo === 'nivel') this.cx.contar(tipo, null, n); else if (tipo === 'chefe' || tipo === 'defender' || tipo === 'ilha') { this.cx.por([tipo, alvo, 1], t); this._logo(); } else return; this._guardarCaixa();
+    if (!this.ativo || !(n > 0)) return; const t = Date.now(); if (tipo === 'matar') this.cx.contar('matar', alvo, n); else if (tipo === 'colher' || tipo === 'missao' || tipo === 'nivel' || tipo === 'brincar') this.cx.contar(tipo, null, n); else if (tipo === 'colheita') this.cx.contar('colher', null, n); else if (tipo === 'pescar' && Object.hasOwn(PEIXES, alvo)) this.cx.contar('pescar', null, n); else if (tipo === 'chefe' || tipo === 'defender' || tipo === 'ilha') { this.cx.por([tipo, alvo, 1], t); this._logo(); } else return; this._guardarCaixa();
   }
   capitulo(c) { const m = (this.h.mundao = memoriaValida(this.h.mundao)); if (c <= m.cap) return; m.cap = c; if (this.ativo) { this.cx.por(['cap', c], Date.now()); this._logo(); this._guardarCaixa(); } }
   doou(obra, usou) { if (!this.ativo) return; this.cx.por(['obra', obra, usou], Date.now()); this._lembrar(); this._guardarCaixa(); this._logo(); }

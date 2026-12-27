@@ -101,7 +101,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Mundão (o "monoserver")
 - Um mundo só para todos (pedido do usuário). `src/mundao.js` tem as regras sem tela, iguais no servidor (`api/_mundo.js`) e no jogo (`src/mundaoVivo.js`); painel em `src/telaMundao.js`, dentro de Grupo. Rode `testes/mundao.test.js`: ele atropela gravações de duas máquinas de propósito.
 - Tudo no mundo só cresce e é somado, nunca substituído. O que a pessoa faz vai em lotes com número (`Caixa`) e só sai da caixa quando um pedido seguinte confirma. Acontecimento novo que deva contar para todos: um tipo em `aplicar` e uma chamada em `conta`.
-- Meta nova em `METAS` precisa ser sempre possível, mesmo com vila completa e todo mundo no nível máximo (`metasDe`).
+- Meta nova em `METAS` precisa ser sempre possível, mesmo com vila completa e todo mundo no nível máximo (`metasDe`). Colheita da horta conta como `colher`; `pescar` e `brincar` têm meta própria.
 - No Mundão a vila do herói é a do mundo; `heroi.mundao.base` lembra como ela estava, para levar só o que foi feito fora (`trazer`).
 - O bônus do nível do mundo não entra no duelo. Teste em produção só com `?mundo=teste`, nunca no mundo de verdade.
 

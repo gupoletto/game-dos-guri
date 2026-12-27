@@ -24,10 +24,12 @@ export const METAS = {
   colher: { nome: 'Encher o celeiro', icone: 'Sprout', base: 60, texto: (n) => `Colher ${n} plantas e pedras`, conta: (t) => t === 'colher' },
   missao: { nome: 'Ajudar quem precisa', icone: 'ScrollText', base: 8, cresce: 0.2, texto: (n) => `Terminar ${n} missões da história ou da guilda`, conta: (t) => t === 'missao' },
   subir: { nome: 'Crescer juntos', icone: 'Star', base: 6, cresce: 0.2, texto: (n) => `Subir ${n} níveis, somando todo mundo`, conta: (t) => t === 'nivel' },
+  pescar: { nome: 'Peixe para todo mundo', icone: 'Fish', base: 14, cresce: 0.3, texto: (n) => `Pescar ${n} peixes, em qualquer água`, conta: (t) => t === 'pescar' },
+  brincar: { nome: 'Animar o largo', icone: 'Ribbon', base: 5, cresce: 0.2, texto: (n) => `Brincar ${n} vezes na chuva do Largo da Festa`, conta: (t) => t === 'brincar' },
   doar: { nome: 'Levantar a vila', icone: 'Hammer', base: 70, texto: (n) => `Doar ${n} materiais para as obras`, conta: (t) => t === 'doar' },
   defender: { nome: 'Segurar os portões', icone: 'Shield', base: 2, cresce: 0.2, junto: true, texto: (n) => `Vencer ${n} ataques à vila`, conta: (t) => t === 'defender' },
 };
-const RODAS = [['matar', 'cacar', 'chefe'], ['colher', 'missao', 'subir'], ['doar', 'defender']];
+const RODAS = [['matar', 'cacar', 'chefe'], ['colher', 'missao', 'subir', 'pescar', 'brincar'], ['doar', 'defender']];
 export const pedeDa = (id, nivel) => { const m = METAS[id]; return round(m.base * min(9, 1 + (m.cresce ?? 0.35) * (nivel - 1))); };
 export const alvoDaMeta = (id, nivel) => (id === 'cacar' ? CACA[(nivel - 1) % CACA.length] : null);
 /** Tres metas por nivel do mundo: uma de luta, uma de cuidar e uma da vila. Nunca uma que ninguem consiga cumprir: vila pronta nao pede doacao, e quem ja esta no nivel maximo nao sobe mais. */
@@ -69,7 +71,7 @@ export function oi(w, eu, d, agora) {
   return novo || velho || tchau || antes !== JSON.stringify([g.nome, g.nivel, g.c, g.lote, g.classe, g.ap, g.visual, g.casa]);
 }
 
-const TETO = { matar: 600, colher: 300, missao: 20, nivel: 12, chefe: 1, defender: 1 };
+const TETO = { matar: 600, colher: 300, missao: 20, nivel: 12, pescar: 40, brincar: 6, chefe: 1, defender: 1 };
 function somar(w, eu, t, alvo, n, agora) {
   for (const m of w.metas) { const M = METAS[m.id]; if (m.n >= m.de || !M.conta(t, alvo, m.alvo)) continue; let k = n; if (M.junto) { const u = m.ult; if (u && u[0] === (alvo ?? '') && u[1] !== eu && agora - u[2] < 150e3) k = 0; else m.ult = [alvo ?? '', eu, agora]; } m.n = min(m.de, m.n + k); m.q[eu] = (m.q[eu] || 0) + n; }
 }
