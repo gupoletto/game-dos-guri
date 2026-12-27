@@ -43,8 +43,8 @@ export class Magia {
   _tamanho() { const r = min(2, devicePixelRatio || 1); if (this.cv.width !== Math.round(innerWidth * r) || this.cv.height !== Math.round(innerHeight * r)) { this.cv.width = Math.round(innerWidth * r); this.cv.height = Math.round(innerHeight * r); } this.esc = r; }
   /** Atalho sem desenho: sai com a forca normal, sem o bonus do capricho. */
   rapida(id) { if (this.sai || this.aprende) return; if (this.lancar(id, null)) { this.fechar(); } }
-  /** Repete a ultima magia sem abrir a tela. */
-  repetir() { const id = this.ultima && sabe(this.h, this.ultima) ? this.ultima : conhecidas(this.h)[0]; if (!id) return this.alternar(); const n = this._nao(); if (n) { if (n.trim()) this.j.ui.aviso(n, 'ruim'); return; } this.lancar(id, null); }
+  /** Repete a ultima magia (ou lanca a runa pedida) sem abrir a tela. */
+  repetir(qual) { const id = qual && sabe(this.h, qual) ? qual : this.ultima && sabe(this.h, this.ultima) ? this.ultima : conhecidas(this.h)[0]; if (!id) return this.alternar(); const n = this._nao(); if (n) { if (n.trim()) this.j.ui.aviso(n, 'ruim'); return; } this.lancar(id, null); }
   /** Onde o desenho de guia fica na tela, e de que tamanho. */
   _guia() { const t = min(innerHeight * 0.62, innerWidth * 0.52, 420); return { t, x: innerWidth / 2 - t / 2, y: innerHeight * 0.5 - t * 0.46 }; }
   _terminou() {

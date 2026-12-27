@@ -30,4 +30,5 @@ export const config = { qualidade: 'auto', sangue: 'muito', efeitos: 0.7, musica
 if (!(config.v >= 2)) { config.v = 2; config.flutua = true; } // a alavanca solta virou a de fabrica no celular; quem preferir a fixa muda em Ajustes
 config.distancia = config.distancia >= 3 && config.distancia <= 15 ? +config.distancia : null;
 config.teclas = Object.fromEntries(Object.entries(config.teclas || {}).filter(([, l]) => Array.isArray(l)).map(([k, l]) => [k, l.filter((c) => typeof c === 'string').slice(0, 2)])); config.macros = (Array.isArray(config.macros) ? config.macros : []).filter((m) => Array.isArray(m?.passos)).slice(0, 6); config.botoes = { pe: { ...config.botoes?.pe }, deitado: { ...config.botoes?.deitado } };
+config.modelo = config.modelo === 'pequenos' ? 'pequenos' : null; if (!config.botoesAntes?.l || !['pe', 'deitado'].includes(config.botoesAntes.m)) config.botoesAntes = null; if (!Array.isArray(config.pedidos)) config.pedidos = [];
 export const salvarConfig = () => por(KC, config);

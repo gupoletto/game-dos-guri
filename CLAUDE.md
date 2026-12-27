@@ -117,6 +117,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Celular
 - O foco é **deitado**: ninguém joga em pé. Tudo de `.toque.deitado` fica no fim de `src/estilo.css`; em pé só precisa funcionar.
 - Medidas para conferir: 852x393 com entalhe, 734x343, 667x331 e 800x360. Nenhum botão pode cobrir outro, nem com macros, montaria e sala abertas.
+- Lugar dos botões: `aplicarBotoes` (`src/ajusteControles.js`). Para soltar um botão, tire `inset` junto com `left`/`top`: o navegador junta os quatro lados nele, e sobrar um jogou tudo para fora da tela. `config.modelo` escolhe entre o de fábrica e o "pequenos" (`lugaresPequenos`, com um botão por runa); `testes/botoes.test.js` confere. Trocar o jeito sempre guarda o anterior em `botoesAntes`, para o "Desfazer".
 - O iPhone ignora `user-scalable=no`: dois dedos em botões viram zoom da página. `segurarZoom` (`src/celular.js`) impede; `touch-action` é `none` em tudo e só as listas rolam.
 - Arquivo de `public/modelos` se abre com `arquivo('modelos/x.glb')` (`src/arquivos.js`), para levar a versão no endereço.
 - O aplicativo é testado no `npm run build` + `npx vite preview`; em `npm run dev` o `sw.js` não liga.
