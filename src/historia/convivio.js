@@ -1,4 +1,4 @@
-// Missoes do convivio: a Roda da Berenice. As regras estao em ../semanal.js.
+// Missoes do convivio: a Roda da Berenice (../semanal.js) e as corridas da Dona Cota (../corrida.js).
 export const CONVIVIO = [
   {
     id: 'm_arena1', tipo: 'estranho', arco: 'A Roda da Berenice', nome: 'Respeitável público', de: 'berenice', nivel: 7, minimo: 5, peso: 0.9, ouro: 120,
@@ -63,5 +63,62 @@ berenice: Na próxima semana tem mais. Com ou sem sopa.
 ` },
     ],
     item: { slot: 'cabeca', base: 'coroa', raridade: 3, nome: 'Coroa de Papelão do Público', bonus: { ouro: 8, critico: 4 } },
+  },
+  {
+    id: 'm_corrida1', tipo: 'estranho', arco: 'As corridas da Dona Cota', nome: 'Gente calma demais', de: 'cota', nivel: 6, minimo: 5, peso: 0.8, ouro: 110,
+    abre: `
+cota: {nome}! Você está com pressa?
+eu: Não muito.
+cota: Que pena. Abri cinco pistas de corrida e só me aparece gente calma.
+eu: Corrida de quê?
+cota: De bicho! Cavalo, galinha, javali, o que aguentar você em cima. Na minha pista todo bicho corre igual. O que muda é quem segura a rédea.
+cota: Cerca se pula. Cenoura se pega. Lama se evita. Quem troca a ordem vira assunto no jantar.
+eu: E se eu não tiver bicho?
+cota: Empresto uma capivara. Ela não corre por prêmio, corre por fofoca. Quer chegar antes para contar primeiro.
+`,
+    etapas: [
+      { t: 'correr', alvo: 'muro', o: 'Fique entre os três primeiros na Volta do Muro' },
+      { t: 'falar', com: 'cota', o: 'Conte para a Dona Cota', d: `
+cota: Eu vi a poeira daqui! Até fechei a janela!
+> O bicho fez tudo. | corrida=bicho
+  cota: Fez nada. Bicho sozinho para no primeiro capim. Quem não deixou parar foi você.
+> Eu comi lama. | corrida=lama
+  cota: Faz bem para a pele. É o que diz quem perde.
+> Quero ir de novo. | corrida=denovo
+  cota: Isso não é pressa, é doença. Eu tenho faz quarenta anos.
+cota: São cinco pistas: muro, lago, mata, brasa e gelo. Ouro nas cinco, e a sela dourada é sua.
+eu: Alguém já ganhou?
+cota: Ninguém. Está virando abajur.
+` },
+    ],
+    item: { slot: 'pes', base: 'botas', raridade: 2, nome: 'Botas de Estribo', bonus: { velocidade: 3, vida: 8 } },
+  },
+  {
+    id: 'm_corrida2', tipo: 'estranho', arco: 'As corridas da Dona Cota', nome: 'Por um bigode', de: 'cota', nivel: 18, minimo: 16, peso: 0.9, ouro: 320, requer: ['m_corrida1'],
+    abre: `
+: A Dona Cota escova um cavalo com força demais. O cavalo olha para você pedindo socorro.
+cota: O Barão do Coice passou aqui. Disse que a minha sela dourada já é dele. Mandou até gravar o bigode!
+eu: Gravar o bigode?
+cota: Na sela! Trinta e duas vitórias na Pista Quente, {nome}. Todas por um bigode. O bigode cruza a linha antes dele!
+eu: Isso vale?
+cota: Fui olhar no regulamento. Eu escrevi o regulamento! Não tem uma linha sobre bigode.
+cota: Então só tem um jeito. Você chega antes do bigode.
+`,
+    etapas: [
+      { t: 'vencer', alvo: 'brasa', o: 'Vença o Barão do Coice na Pista Quente' },
+      { t: 'falar', com: 'cota', o: 'Leve a notícia para a Dona Cota', d: `
+: A Dona Cota está com uma fita métrica na mão e um sorriso que não cabe na fita.
+cota: Eu medi! Você chegou dois palmos antes do bigode!
+> Põe no regulamento: bigode não vale. | barao=regra
+  cota: Já pus. Página um. Com desenho.
+> Ele correu bem. | barao=bem
+  cota: Correu mesmo. Mas não conta para ele. Quando ele sorri, o bigode estica.
+> E se eu deixar crescer um? | barao=bigode
+  cota: Com essa pressa? Vai crescer para trás.
+cota: Ele já pediu revanche. Diz que agora vai usar cera.
+cota: Toma, leva isto. Era do bicho mais rápido que eu já tive. Ele fugiu. Por isso eu sei que era o mais rápido.
+` },
+    ],
+    item: { slot: 'amuleto', base: 'amuleto', raridade: 3, nome: 'Ferradura do Fujão', bonus: { velocidade: 5, critico: 4, ouro: 6 } },
   },
 ];

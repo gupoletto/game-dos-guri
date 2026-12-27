@@ -9,14 +9,14 @@ import { AGUA, altura, colidir, dentroDeCasa } from './terreno.js';
 import { Troca, aplicarTroca } from './troca.js';
 
 const { sin, cos, atan2, hypot, min, max, random, PI } = Math, ESPERA = 25;
-export const TEXTO_CONVITE = { troca: 'quer trocar itens com você', duelo: 'chamou você para um duelo' };
+export const TEXTO_CONVITE = { troca: 'quer trocar itens com você', duelo: 'chamou você para um duelo', corrida: 'chamou para uma corrida' };
 export class Social {
   constructor(jogo) { this.j = jogo; this.limpar(); }
   limpar() { this.convite = null; this.nega = null; this.pedido = null; this.troca = null; this.fecharDuelo(); this.conf = new Conferente(); this.ultimoGolpe = null; this.j.ui?.convite(null); }
   nome(id) { return this.j.outros.get(id)?.info?.nome || 'Alguém'; }
   /** Saindo do mundo: avisa o outro lado antes de a conexao cair. */
   encerrar() { this.recusar(); this.largarTroca(); if (this.duelo) { this.j.rede.enviar('du', ['desiste'], this.duelo.id); } this.limpar(); }
-  ocupado() { return !!(this.troca || this.duelo); }
+  ocupado() { return !!(this.troca || this.duelo || this.j.corre?.ativa); }
 
   // ================================================================ convites
   convidar(tipo, id) {
@@ -24,10 +24,10 @@ export class Social {
     if (tipo === 'duelo') { const nao = this.naoDa(o); if (nao) return j.ui.aviso(nao, 'ruim'); }
     this.pedido = { tipo, id, t: j.t }; j.rede.enviar('conv', ['pede', tipo], id); j.ui.aviso(`Convite enviado para ${this.nome(id)}`, 'bom'); som('missao');
   }
-  aceitar() { const c = this.convite; if (!c) return; this.convite = null; this.j.ui.convite(null); if (this.ocupado()) return; this.j.rede.enviar('conv', ['sim', c.tipo], c.id); if (c.tipo === 'troca') this._abrirTroca(c.id); else this.esperaDuelo = { id: c.id, t: this.j.t }; }
-  recusar(quieto = false) { const c = this.convite; if (!c) return; this.convite = null; this.nega = { id: c.id, t: this.j.t }; this.j.ui.convite(null); if (!quieto) this.j.rede.enviar('conv', ['nao', c.tipo], c.id); }
+  aceitar() { const c = this.convite; if (!c) return; this.convite = null; this.j.ui.convite(null); if (this.ocupado()) return; if (c.tipo === 'corrida') return this.j.corre.aceitar(c); this.j.rede.enviar('conv', ['sim', c.tipo], c.id); if (c.tipo === 'troca') this._abrirTroca(c.id); else this.esperaDuelo = { id: c.id, t: this.j.t }; }
+  recusar(quieto = false) { const c = this.convite; if (!c) return; this.convite = null; this.nega = { id: c.id, t: this.j.t }; this.j.ui.convite(null); if (!quieto && c.tipo !== 'corrida') this.j.rede.enviar('conv', ['nao', c.tipo], c.id); }
   _conv([a, tipo], o) {
-    const j = this.j; if (!Object.hasOwn(TEXTO_CONVITE, tipo)) return;
+    const j = this.j; if (!Object.hasOwn(TEXTO_CONVITE, tipo) || tipo === 'corrida') return;
     if (a === 'pede') { if (tipo === 'duelo' && !podeDuelar(j.heroi.nivel)) return j.rede.enviar('conv', ['nao', tipo], o.id); if (this.nega?.id === o.id && j.t - this.nega.t < 10) return j.rede.enviar('conv', ['nao', tipo], o.id); if (this.ocupado() || this.convite || !j.eu.vivo || j.emCena || j.palco.ativa) return j.rede.enviar('conv', ['ocupado', tipo], o.id); this.convite = { tipo, id: o.id, t: j.t }; j.ui.convite({ nome: this.nome(o.id), texto: TEXTO_CONVITE[tipo], tipo }); som('sino'); return; }
     const p = this.pedido; if (!p || p.id !== o.id || p.tipo !== tipo || j.t - p.t > ESPERA + 6) return; this.pedido = null;
     if (a === 'nao') return j.ui.aviso(`${this.nome(o.id)} não quis agora`, ''); if (a === 'ocupado') return j.ui.aviso(`${this.nome(o.id)} está ocupado(a) agora`, ''); if (a !== 'sim' || this.ocupado()) return;

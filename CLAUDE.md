@@ -168,6 +168,12 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - O prêmio grande sai só na primeira vitória da semana de cada pessoa (`heroi.arena`). `testes/semanal.test.js` confere se cada chefe usa os golpes dele e se o tempo de luta é justo.
 - Modelos em `convivio.py`; missões da Berenice em `src/historia/convivio.js`; etapa `cartaz`.
 
+## Corrida de montarias
+- `src/corrida.js` tem as pistas, os rivais, a prova, as medalhas e a sela dourada, sem tela; `src/correr.js` (`jogo.corre`) arma a pista, a câmera, o placar e a corrida com amigos; `src/telaCorrida.js` é o painel. Modelos `pista_*` em `convivio.py`; missões da Dona Cota no fim de `src/historia/convivio.js`; etapas `correr` (ficar entre os três) e `vencer`.
+- Toda montaria corre igual: a velocidade é a da prova (`c.vel`), não a do bicho nem a da ficha. O arco da largada é um marco de `LARGADAS`; o resto só existe durante a prova.
+- O traçado vem de `node ferramentas/pistas.mjs`, que procura caminho livre. Mudou relevo, árvore, casa ou marco perto de uma pista? `testes/corrida.test.js` corre cada uma com a colisão de verdade e confere se quem capricha ganha e quem só anda perde.
+- Quem corre não apanha, não bate e os bichos esquecem (sinal 2048 na rede). Mensagens da corrida em `fx` `cr`, conferidas em `remoto`; com amigos não há rivais do jogo nem medalha.
+
 ## Conquistas e títulos
 - `src/conquistas.js`: uma linha por conquista em `L`, com o que contar a partir do próprio herói; quem já jogava recebe o que já fez. Número que o herói não guarda vira contador em `CONTAS` e sobe com `somar`. No Mundão `heroi.vila` é a do mundo: vitória de defesa conta por `defesas`.
 - Título é só enfeite, sem gênero ("Braço Quente", não "Guerreiro Bravo"), com até 28 letras. Na rede vai só o nome da conquista (`tituloDaRede`), nunca o texto, e não vai para o ranking da internet.

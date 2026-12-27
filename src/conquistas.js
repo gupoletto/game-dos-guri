@@ -12,6 +12,7 @@ import { TOTAL_PENAS, penasDe } from './alto.js';
 import { ANDAR_MAX } from './masmorra.js';
 import { ORDEM_PEIXES, ORDEM_RECEITAS, especies, estrelasDoTam } from './pesca.js';
 import { gemasDe } from './gemas.js';
+import { medalhas } from './corrida.js';
 import { N as CARTAZES, cartazesVencidos } from './semanal.js';
 const { floor, min, max } = Math, chaves = (o) => Object.keys(o || {}).length;
 
@@ -31,6 +32,9 @@ const L = [
   ['chefe3', 'luta', 'Não sobrou nenhum', `Derrote os ${CHEFES.length} chefes do jogo`, CHEFES.length, (h) => CHEFES.filter((k) => h.chefes[k]).length, 'Pesadelo dos Pesadelos'],
   ['horda1', 'luta', 'Toca o sino', 'Vença 5 ondas da horda', 5, (h) => h.recordeHorda, ''],
   ['horda2', 'luta', 'Toca de novo', 'Vença 15 ondas da horda', 15, (h) => h.recordeHorda, 'Muralha de Gente'],
+  ['corrida1', 'mundo', 'Poeira nos outros', 'Vença uma corrida de montarias', 1, (h) => h.corridas.v, ''],
+  ['corrida2', 'mundo', 'Cinco vezes ouro', 'Ganhe medalha de ouro nas cinco pistas', 5, (h) => medalhas(h, 1), 'Rédea Solta'],
+  ['corrida3', 'turma', 'Come poeira', 'Vença 3 corridas com amigos', 3, (h) => h.corridas.a, 'Come Poeira'],
   ['cartaz1', 'luta', 'Casa cheia', 'Vença um chefe da semana', 1, cartazesVencidos, ''],
   ['cartaz2', 'luta', 'Nome no cartaz', 'Vença 4 chefes da semana diferentes', 4, cartazesVencidos, 'Nome no Cartaz'],
   ['cartaz3', 'luta', 'Coleção de cartazes', `Vença os ${CARTAZES} chefes da semana`, CARTAZES, cartazesVencidos, 'Casa Lotada'],

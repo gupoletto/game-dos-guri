@@ -1,4 +1,5 @@
 // Motor das missoes: puro, sem tela. O progresso mora em heroi.hist; o que cada missao pede mora em historia/.
+import { LARGADAS } from './corrida.js';
 import { CORRENTES, POLEIROS, POLEIRO_DE, penasDe } from './alto.js';
 import { INIMIGOS, MATERIAIS, ehPlanta } from './dados.js';
 import { ESTRANHOS } from './historia/estranhos.js';
@@ -175,7 +176,7 @@ export function alvosDe(heroi, id, p) {
     case 'escalar': { const q = maisPerto(POLEIROS.filter((o) => o.pe), p); return q ? [{ x: q.x, z: q.z }] : []; }
     case 'garrafa': { const g = maisPerto(GARRAFAS.filter((q) => !h.achados.includes(`g_${q.id}`)), p); return g ? [{ x: g.x, z: g.z, r: 30 }] : []; }
     case 'pescar': { const q = e.alvo ? BEIRAS[PEIXES[e.alvo]?.agua] : BEIRAS.lago; return q ? [{ x: q.x, z: q.z, r: 14 }] : []; }
-    case 'cozinhar': return onde(h, PESSOAS.pipoca); case 'comer': return []; case 'cartaz': return [{ x: 44, z: 78.6, r: 5 }];
+    case 'cozinhar': return onde(h, PESSOAS.pipoca); case 'comer': return []; case 'cartaz': return [{ x: 44, z: 78.6, r: 5 }]; case 'correr': case 'vencer': { const l = LARGADAS.find((q) => q.id === e.alvo); return l ? [{ x: l.x, z: l.z, r: 7 }] : []; }
     case 'gema': { const c = maisPerto(COLHEITA.filter((q) => NA_PEDRA[q.tipo] && q.x < 1000), p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'encaixar': case 'costurar': return onde(h, PESSOAS.ferreiro);
     case 'arrancada': case 'encantar': return e.t === 'encantar' ? onde(h, PESSOAS.ferreiro) : [];

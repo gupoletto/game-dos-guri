@@ -39,5 +39,5 @@ export function escolherMontaria(h, id, pelo = null) { const m = montaria(id); i
 /** Do jogo salvo: so bichos que existem, com pelagem que existe. */
 export function montariasValidas(l) { const tem = {}; for (const m of TODAS) if (l?.tem && Object.hasOwn(l.tem, m.id)) tem[m.id] = limitar(Math.floor(+l.tem[m.id]) || 0, 0, m.pelos.length - 1); return { usa: typeof l?.usa === 'string' && Object.hasOwn(tem, l.usa) ? l.usa : Object.keys(tem)[0] || null, tem, andou: limitar(Math.floor(+l?.andou) || 0, 0, 1e7) }; }
 /** Como a montaria vai para os amigos: [bicho, pelagem]. */
-export const montariaParaRede = (h) => { const m = montariaEmUso(h); return m ? [m.id, h.montarias.tem[m.id]] : null; };
-export function montariaDaRede(v) { const m = Array.isArray(v) && typeof v[0] === 'string' ? montaria(v[0]) : null; return m ? { m, pelo: limitar(Math.floor(+v[1]) || 0, 0, m.pelos.length - 1) } : null; }
+export const montariaParaRede = (h) => { const m = montariaEmUso(h); return m ? [m.id, h.montarias.tem[m.id], h.corridas?.sela ? 1 : 0] : null; };
+export function montariaDaRede(v) { const m = Array.isArray(v) && typeof v[0] === 'string' ? montaria(v[0]) : null; return m ? { m, pelo: limitar(Math.floor(+v[1]) || 0, 0, m.pelos.length - 1), sela: v[2] === 1 ? 'ouro' : true } : null; }

@@ -85,7 +85,7 @@ export class Mascotes {
   _livres(dt) {
     const j = this.j, e = j.eu, fora = dentroDeCasa(e.x) || noFundo(e.x) || !!j.social.duelo; for (const m of MASCOTES) { let w = this.bichos.get(m.id); const d = hypot(m.x - e.x, m.z - e.z); if (w && (fora || d > 95 || temMascote(this.h, m.id)) && this.fase?.w !== w) { this._tira(w); w = null; } if (!w && !fora && d < 78 && !temMascote(this.h, m.id) && !(this.volta[m.id] > j.t)) w = this._solta(m); if (w) this._livre(w, dt); }
   }
-  _foge(w, porque) { const j = this.j; if (w.modo === 'foge') return; w.modo = 'foge'; w.t = 0; w.r = atan2(w.x - j.eu.x, w.z - j.eu.z); som('esquiva', dist(w, j.eu)); som(w.m.som, dist(w, j.eu)); if (porque) j.ui.aviso(porque, 'ruim'); }
+  _foge(w, porque) { const j = this.j; if (w.modo === 'foge') return; w.modo = 'foge'; w.t = 0; w.r = atan2(w.x - j.eu.x, w.z - j.eu.z); som('esquiva', dist(w, j.eu)); som(w.m.som, dist(w, j.eu)); if (porque && !j.corre.ativa) j.ui.aviso(porque, 'ruim'); }
   _livre(w, dt) {
     const j = this.j, e = j.eu, m = w.m, d = dist(w, e), g = w.c.grupo, para = atan2(e.x - w.x, e.z - w.z); let vel = 0, come = false, feliz = false, bola = false, cor = null; w.t = (w.t || 0) + dt;
     if (w.modo === 'livre') {

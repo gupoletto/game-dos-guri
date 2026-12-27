@@ -10,7 +10,7 @@ const v = new THREE.Vector3(), QUADRIL = 0.55;
 /** So o bicho, com ou sem sela (as fotos do painel e o estabulo usam sem dono). */
 export function criarMontaria(m, pelo = 0, sela = true) {
   const { cores } = m.pelos[pelo] || m.pelos[0], c = new Criatura(m.rig, cores); c.ritmo = RITMO[m.id] || 1; c.grupo.scale.setScalar(m.escala);
-  if (sela) { const s = criarObjeto('sela', { manta: cores.manta }, { material: matFosco }); s.position.set(0, m.sela[0], m.sela[1]); s.scale.setScalar(m.tamSela); c.partes[0].g.add(s); } return c;
+  if (sela) { const s = criarObjeto('sela', sela === 'ouro' ? { manta: '#ffcf3a', sela: '#c8402f' } : { manta: cores.manta }, { material: matFosco }); s.position.set(0, m.sela[0], m.sela[1]); s.scale.setScalar(m.tamSela); c.partes[0].g.add(s); } return c;
 }
 export class Cavalgada {
   constructor(cena, m, pelo = 0, sela = true) { this.m = m; this.tomba = 0; this.pelo = pelo; this.cena = cena; this.c = criarMontaria(m, pelo, sela); this.grupo = this.c.grupo; cena.add(this.grupo); this.t = 0; this.pulo = 0; this.salto = null; this.y = null; }

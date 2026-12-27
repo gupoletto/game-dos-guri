@@ -3,7 +3,8 @@
 import { marco } from './lugares.js';
 import { LOCAIS, fase } from './resgates.js';
 
-const ap = (pele, cabelo, corCabelo, x = {}) => ({ pele, cabelo, corCabelo, olhos: 'redondos', corOlhos: '#3b2a20', sobrancelha: 'normal', boca: 'neutra', nariz: 'botao', barba: 'nenhum', corBarba: null, corSobrancelha: null, rosto: 'nenhum', extras: [], estampa: 'nenhuma', corEstampa: ['#1f2027', '#c8452f'], altura: 1, largura: 1, cabeca: 1, ...x, cores: roupas(...(x.cores || ['#6b4428', '#a8743f', '#d8c49a'])) });
+export const aparencia = (pele, cabelo, corCabelo, x = {}) => ({ pele, cabelo, corCabelo, olhos: 'redondos', corOlhos: '#3b2a20', sobrancelha: 'normal', boca: 'neutra', nariz: 'botao', barba: 'nenhum', corBarba: null, corSobrancelha: null, rosto: 'nenhum', extras: [], estampa: 'nenhuma', corEstampa: ['#1f2027', '#c8452f'], altura: 1, largura: 1, cabeca: 1, ...x, cores: roupas(...(x.cores || ['#6b4428', '#a8743f', '#d8c49a'])) });
+const ap = aparencia;
 const roupas = (a, b, c, calca = '#4b4f5a') => ({ peito: [a, b, c], cabeca: [a, b, c], costas: [b, a, c], pernas: [calca, calca, c], pes: ['#4a3323', c, c], mao2: [a, b, c] });
 const perto = (id, dx, dz) => { const m = marco(id); return { x: m.x + dx, z: m.z + dz }; };
 const olha = (x, z, ax, az) => Math.atan2(ax - x, az - z);

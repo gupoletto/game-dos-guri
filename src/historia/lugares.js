@@ -1,5 +1,6 @@
 // Marcos do mapa que a historia usa. Entram no relevo, na colisao e no mapa como qualquer construcao.
 // limpa: raio sem arvores nem pedras em volta. nome: aparece no mapa grande.
+import { LARGADAS, PISTAS } from '../corrida.js';
 import { LOCAIS } from './resgates.js';
 
 export const MESA = { x: -14.5, z: -30.5 };
@@ -25,6 +26,7 @@ export const MARCOS = [
   { id: 'moinho', nome: 'Moinho Parado', peca: 'moinho', x: -62, z: 116, r: 0.6, circulo: 2.3, limpa: 9 },
   { id: 'espantalho', nome: 'Roça do Nonô', peca: 'espantalho', x: -28, z: 90, r: 0.3, circulo: 0.3, limpa: 9 },
   { id: 'pesqueiro', nome: 'Canto do Seu Lorota', peca: 'pesqueiro', x: 78.6, z: 120.4, r: -1.45, furos: [[0, 0, 0.3], [0.7, 0.2, 0.3], [-0.72, 0.34, 0.12], [1.45, 0.55, 0.3], [0.15, 0.75, 0.3]], limpa: 9 },
+  ...LARGADAS.map((l) => ({ id: `largada_${l.id}`, nome: PISTAS[l.id].nome, peca: 'pista_largada', x: l.x, z: l.z, r: l.r, furos: [[-4.3, 0, 0.4], [4.3, 0, 0.4]] })),
   { id: 'roda', nome: 'Roda da Berenice', peca: 'arena_roda', x: 44, z: 96, r: 0, limpa: 24 },
   { id: 'gongo', peca: 'gongo', x: 44, z: 78.6, r: 3.14, furos: [[-1.35, 0, 0.3], [1.35, 0, 0.3]] }, { peca: 'megafone', x: 42.3, z: 75.3, r: -2.6, circulo: 0.5 }, { id: 'cartaz', peca: 'arena_cartaz', x: 37.4, z: 76.4, r: -2.69, circulo: 1.5 },
   ...[[0.62, 0], [2.52, 1], [3.68, 2], [5.76, 3]].map(([a, i]) => ({ id: `banco_arena${i}`, peca: 'arena_banco', x: 44 + Math.sin(a) * 19.4, z: 96 + Math.cos(a) * 19.4, r: a + Math.PI, furos: [-2.4, -1.2, 0, 1.2, 2.4].map((x) => [x, -0.3, 1.1]) })),
