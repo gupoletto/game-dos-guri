@@ -77,7 +77,7 @@ test('casas ficam em chao firme, com a porta livre, e cada uma tem o seu lote', 
   IMOVEIS.forEach((m, i) => { const p = portaDe(m, 4.4); assert.ok(altura(m.x, m.z) > AGUA && altura(p.x, p.z) > AGUA, m.id); const q = colidir({ ...p }, 0.4); assert.ok(Math.hypot(q.x - p.x, q.z - p.z) < 0.3, `${m.id}: porta bloqueada`); assert.equal(loteDoImovel(m.id), 8 + i); assert.equal(imovelDoLote(8 + i), m); assert.ok(1100 + (8 + i) * 60 < 1800, m.id); assert.ok(MARCOS.some((c) => c.id === `casa_${m.id}` && c.casa)); });
 });
 test('casa que vem de outro jogador passa pela conferencia', () => {
-  const c = casaValida({ parede: 'url(x)', telhado: '#112233', moveis: [{ t: 'cama', x: 99, z: 'a', r: 1 }, { t: '__proto__' }, { t: 'bomba' }, null, ...Array(50).fill({ t: 'mesa', x: 0, z: 0, r: 0 })] }); assert.equal(c.parede, '#e6d9bd'); assert.equal(c.telhado, '#112233'); assert.deepEqual(c.moveis[0], { t: 'cama', x: 4.6, z: 0, r: 1 }); assert.equal(c.moveis.length, 24);
+  const c = casaValida({ parede: 'url(x)', telhado: '#112233', moveis: [{ t: 'cama', x: 99, z: 'a', r: 1 }, { t: '__proto__' }, { t: 'bomba' }, null, ...Array(50).fill({ t: 'mesa', x: 0, z: 0, r: 0 })] }); assert.equal(c.parede, '#e6d9bd'); assert.equal(c.telhado, '#112233'); assert.deepEqual(c.moveis[0], { t: 'cama', x: 4.95, z: 0, r: 1 }); assert.equal(c.moveis.length, 24);
   assert.deepEqual(Object.keys(casasValidas({ lago: {}, castelo: {}, __proto__: { torre: {} } })), ['lago']); assert.deepEqual(casasValidas(null), {});
 });
 

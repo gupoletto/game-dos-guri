@@ -59,7 +59,7 @@ export class Mundo {
       const o = criarObjeto(c.peca); o.position.set(c.x, altura(c.x, c.z), c.z); o.rotation.y = c.r || 0; o.scale.setScalar(c.esc || 1); this.fora.add(o); return o;
     }); this.porId = new Map(CONSTRUCOES.map((c, i) => [c.id, this.predios[i]]).filter(([k]) => k));
     this.casas = CASAS.map((c, i) => { const g = new THREE.Group(); g.position.set(c.x, 0, c.z); g.rotation.y = c.r; this.fora.add(g); this.predios.push(g); return { g, i }; });
-    CASAS.forEach((_, i) => this.pintarCasa(i, null));
+    CASAS.forEach((c, i) => this.casas[i].g.add(...criarObjeto('casa_n1', { parede: '#b9ad95', telhado: '#7a7468' }).children.map((q) => { q.userData.guarda = true; return q; })));
     this.objBaus = BAUS.map((b) => { const o = criarObjeto('movel_bau'); o.position.set(b.x, altura(b.x, b.z), b.z); o.rotation.y = b.r; this.fora.add(o); this.predios.push(o); return o; });
     this._perto(); this.vida = new Vida(this.fora); yield 1;
   }
@@ -146,23 +146,11 @@ export class Mundo {
   colher(id, ms = 240e3) { this.colhidos.set(id, Date.now() + ms); this.colheitaMudou = true; setTimeout(() => { this.colheitaMudou = true; }, ms + 500); }
 
   // ---------------------------------------------------------------- casas
-  pintarCasa(i, dono) {
-    const g = this.casas[i].g; g.clear(); this.casas[i].dono = dono;
-    g.add(criarObjeto('casa', dono ? { parede: dono.parede, telhado: dono.telhado } : { parede: '#b9ad95', telhado: '#7a7468' }));
-  }
-  /** Casa a venda: com as cores de quem comprou, ou sem cor e com a placa na frente. */
-  pintarImovel(m, casa) {
-    const g = this.porId.get(`casa_${m.id}`); if (!g) return; g.clear(); const o = criarObjeto(`casa_${m.id}`, casa ? { parede: casa.parede, telhado: casa.telhado } : { parede: m.padrao.parede, telhado: m.padrao.telhado }); g.add(...o.children.slice()); if (casa) return;
-    const p = criarObjeto('placa_venda'), l = m.id === 'arvore' ? 1.7 : 2.2, f = m.id === 'lago' ? 4.6 : 3.9; p.position.set(-l, altura(m.x + Math.sin(m.r) * f - Math.cos(m.r) * l, m.z + Math.cos(m.r) * f + Math.sin(m.r) * l) - altura(m.x, m.z), f); p.rotation.y = 0.25; g.add(p);
-  }
-  abrirInterior(lote, casa) {
-    this.fecharInterior();
-    const g = (this.interior = new THREE.Group()); g.position.set(interiorX(lote), 0, 0);
-    const im = imovelDoLote(lote); g.add(criarObjeto('sala', { parede: casa.parede, ...im?.sala })); if (im) g.add(criarObjeto(`decor_${im.id}`));
-    for (const m of casa.moveis) { const o = criarObjeto(`movel_${m.t}`); o.position.set(m.x, m.t === 'tapete' ? 0.01 : 0, m.z); o.rotation.y = m.r; g.add(o); }
-    this.cena.add(g);
-  }
-  fecharInterior() { this.interior?.removeFromParent(); this.interior = null; }
+  /** Placa na frente de uma casa a venda. O desenho das casas fica em cenaCasas.js. */
+  placaDeVenda(g, m) { const p = criarObjeto('placa_venda'), l = m.id === 'arvore' ? 1.7 : 2.2, f = m.id === 'lago' ? 4.6 : 3.9; p.traverse((o) => { o.userData.guarda = true; }); p.position.set(-l, altura(m.x + Math.sin(m.r) * f - Math.cos(m.r) * l, m.z + Math.cos(m.r) * f + Math.sin(m.r) * l) - altura(m.x, m.z), f); p.rotation.y = 0.25; g.add(p); }
+  /** `pinta` enche o grupo com a sala e os moveis. */
+  abrirInterior(lote, pinta) { this.fecharInterior(); const g = (this.interior = new THREE.Group()); g.position.set(interiorX(lote), 0, 0); pinta(g); this.cena.add(g); }
+  fecharInterior() { if (!this.interior) return; this.interior.traverse((m) => { if (m.isMesh && !m.userData.guarda) m.geometry.dispose(); }); this.interior.removeFromParent(); this.interior = null; }
 
   // ---------------------------------------------------------------- ceu e luz
   _ceu() {
@@ -251,7 +239,7 @@ export class Mundo {
     if (dentro) return;
     const u = this.uNeve; u.centro.value.copy(camera.position); u.centro.value.y = p.y + 2; u.neve.value = neve > 0.05 ? neve : 0; u.noite.value = Math.max(noite, this.ar.poros * 0.75); u.sopro.value = (u.sopro.value + dt * this.ar.sopro * 0.22) % 100; u.vento.value = this.ar.sopro; u.brasa.value = brasa > 0.1 ? brasa : 0; u.escala.value = alturaTela;
     this._atualizarPerto(p); this.vida?.atualizar(dt, p, noite, neve, brasa, this.q.imagem, this.regiao); for (const a of this.aguas) a.visible = Math.hypot(a.position.x - p.x, a.position.z - p.z) < longe + a.userData.raio;
-    for (const o of this.predios) o.visible = Math.hypot(o.position.x - p.x, o.position.z - p.z) < longe;
+    for (const o of this.predios) o.visible = !o.userData.some && Math.hypot(o.position.x - p.x, o.position.z - p.z) < longe;
     for (const m of this.matas) { const s = m.boundingSphere, d = Math.hypot(s.center.x - p.x, s.center.z - p.z) - s.radius, u = m.userData; m.visible = d < (u.miudo ? longe * 0.42 : longe); if (u.longe) { const l = m.visible && d > this.q.perto; u.longe.visible = l; if (l) m.visible = false; } }
     U.uHeroi.value.set(p.x, p.y, p.z);
   }

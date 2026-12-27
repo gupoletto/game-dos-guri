@@ -28,9 +28,12 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Magia desenhada**: nove runas dormem em pedras pelo mapa. Você copia o desenho da pedra e, a partir daí, lança a magia riscando a runa na tela, com o dedo ou o mouse: vaga-lumes, trovoada, furacão, onda, fênix, buraco negro, muralha, jardim de gelo e chuva de estrelas. Traço caprichado bate até 25% mais forte, e usar bastante sobe o grau.
 - **Mascotes para domar**: seis bichos encantados vivem soltos pelo mapa (Tatu-Estrela, Boto Voador, Arara-de-Brasa, Raposa-Aurora, Onça-Lua e Mula-sem-Cabeça). Ande enquanto ele come, pare quando ele olha, leve a comida preferida e faça carinho no ritmo da respiração dele; os dois últimos ainda exigem um rodeio. Domado, ele segue você, luta do seu lado, ganha nome e cresce com a amizade.
 - **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria. Outras duas, a onça e a mula, só anda nelas quem domou e fez crescer. Quanto mais você cavalga, mais mestre das rédeas fica: arrancada, mais velocidade e sela firme.
-- **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, e serve de ponto de viagem.
+- **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, serve de ponto de viagem e também sobe de nível.
+- **A vila que vocês constroem**: com o Mestre Bira, na praça, dá para doar ouro e material e erguer sete obras em até cinco níveis. A praça vira fortaleza, com muralha, portões, torres que atiram, guardas, estacas, oficina e horta. Numa sala, vale o melhor nível de cada obra entre quem está junto, e a doação de um conta para todos.
+- **Ataques à vila**: toque a corneta (ou espere a surpresa) e defenda os portões em ondas, com aríete, goblin-bomba e chefe no fim. Dá para consertar portão no meio da briga. Se a praça cair, nada é perdido.
+- **Casa que cresce e se decora em 3D**: cinco níveis, da casinha ao castelinho, com sala maior por dentro. Arraste, gire, guarde e venda 25 móveis e 31 enfeites de quintal, pinte parede, telhado, porta e piso, e ponha um enfeite no telhado. Muita coisa funciona: piano, fogão, churrasqueira, hortinha, cama elástica, poço dos desejos e canhão de fogos.
 - **Aparência separada da armadura**: use a melhor peça e mostre só a roupa que preferir.
-- **Casa própria** para mobiliar, **guilda** com missões, ferreiro, loja, baú e viagem por portais.
+- **Guilda** com missões, ferreiro, loja, baú e viagem por portais.
 - **Vozes gravadas** em português para a história inteira, com sete vozes para o seu herói e a boca acompanhando a fala. Em *Ajustes* dá para trocar o idioma das falas para inglês e fazer as falas passarem sozinhas.
 - **Ranking online** semanal, com divisões, vantagens e pódio na praça da vila.
 - Sangue ajustável em *Ajustes*: muito, pouco ou desligado.
@@ -161,7 +164,10 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/social.js`, `src/troca.js`, `src/duelo.js` | Convites, troca e PvP entre jogadores. As regras da troca e do duelo não têm tela e são testadas |
 | `src/coletar.js`, `src/desenhos.js` | Jeito de colher cada recurso e o desenho de cada material |
 | `src/montarias.js`, `src/cavalgar.js` | Preço, nível e pelagem das montarias; bicho, pulo e estábulo |
-| `src/casas.js` | Casas à venda, móveis delas e tamanho do baú |
+| `src/casas.js` | Casas, sem tela: níveis, preços, o que cabe na sala e no quintal, tintas e baú (testado) |
+| `src/cenaCasas.js`, `src/lar.js`, `src/decorar.js`, `src/telaCasa.js` | Desenho das casas, o que cada móvel faz, o modo de decorar em 3D e o painel |
+| `src/vila.js`, `src/cerco.js` | Obras da vila e ataques, sem tela: preços, ondas, portões, torres e guardas (testados) |
+| `src/fortaleza.js`, `src/cenaVila.js`, `src/telaVila.js` | A vila dentro do jogo: doar, defender, consertar, desenho das obras e painel |
 | `api/`, `src/conta.js`, `src/telaConta.js`, `src/juntar.js` | Contas com senha: servidor, telas e a regra (testada) que junta os aparelhos |
 | `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |
 | `src/voz.js`, `src/falas.js`, `src/audio.js` | Vozes gravadas, efeitos e música |

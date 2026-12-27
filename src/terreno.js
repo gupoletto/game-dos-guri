@@ -125,7 +125,7 @@ export const CONSTRUCOES = [
   { peca: 'loja_alquimia', x: -18, z: -13, r: olharCentro(-18, -13), caixa: [1.7, 1.4] },
   { peca: 'loja_ferreiro', x: 19, z: -15, r: olharCentro(19, -15), caixa: [1.8, 1.4] },
   { peca: 'loja_mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), caixa: [1.7, 1.4] },
-  { peca: 'poco', x: 0, z: 0, r: 0, circulo: 1.1 }, { peca: 'podio', ...PODIO, caixa: [2, 0.75] },
+  { peca: 'poco', id: 'poco', x: 0, z: 0, r: 0, circulo: 1.1 }, { peca: 'podio', ...PODIO, caixa: [2, 0.75] },
   ...[[-5, -14], [5, -14], [-9, 6], [9, 3], [-4, 20], [5, 20], [-26, 12], [24, -6]].map(([x, z]) => ({ peca: 'lampiao', x, z, r: olharCentro(x, z), circulo: 0.2 })),
   ...LUGARES.map((l) => ({ peca: 'portal', x: l.portal.x, z: l.portal.z, r: olharCentro(l.portal.x - l.x, l.portal.z - l.z), circulo: 0.6 })),
   { peca: 'placa', x: -10, z: 11, r: 0.4 }, { peca: 'placa', x: 4, z: 26, r: 0 },
@@ -145,25 +145,66 @@ export const NPCS = [
   { id: 'mercador', nome: 'Zé do Saco', papel: 'Mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), painel: 'loja', recuo: 0.1 },
   { id: 'cota', nome: 'Dona Cota', papel: 'Montarias', ...noEstabulo(-1.7, 4), painel: 'montarias' },
   { id: 'treinador', nome: 'Capitão Tonho', papel: 'Treinador', x: 8, z: -8, r: -0.6, painel: 'treinador' },
+  { id: 'bira', nome: 'Mestre Bira', papel: 'Mestre de obras', x: 10.3, z: 13.4, r: olharCentro(10.3, 13.4), painel: 'obras' },
 ];
+/** Fortaleza em volta da vila. Os portoes ficam onde cada estrada cruza a muralha: `a` e o angulo visto do centro, `r` o giro de quem olha para fora. */
+export const MURO = { raio: 47, meio: 0.75, vao: 2.7 };
+const NOME_PORTAO = (a) => { const g = ((a * 180) / Math.PI + 360) % 360; return g < 45 || g >= 315 ? ['leste', 'Portão Leste'] : g < 135 ? ['sul', 'Portão Sul'] : g < 225 ? ['oeste', 'Portão Oeste'] : ['norte', 'Portão Norte']; };
+export const PORTOES = ESTRADAS.flatMap((e) => e.slice(1).flatMap(([bx, bz], i) => {
+  const [ax, az] = e[i], dentro = Math.hypot(ax, az) < MURO.raio; if (dentro === Math.hypot(bx, bz) < MURO.raio) return [];
+  let k0 = 0, k1 = 1; for (let n = 0; n < 40; n++) { const k = (k0 + k1) / 2; if (Math.hypot(ax + (bx - ax) * k, az + (bz - az) * k) < MURO.raio === dentro) k0 = k; else k1 = k; }
+  const x = ax + (bx - ax) * k0, z = az + (bz - az) * k0, a = Math.atan2(z, x), [id, nome] = NOME_PORTAO(a); return [{ id, nome, x, z, a, r: Math.atan2(x, z) }];
+})).filter((g, i, l) => l.findIndex((q) => q.id === g.id) === i);
+/** Lugar perto de um portao: `fora` metros para fora da muralha (negativo = para dentro) e `lado` metros para o lado. */
+export const noPortao = (g, fora = 0, lado = 0) => { const c = Math.cos(g.a), s = Math.sin(g.a), r = MURO.raio + fora; return { x: c * r - s * lado, z: s * r + c * lado }; };
+/** Torres: duas em cada portao e as do meio dos lances. */
+export const TORRES = [];
+/** Pedacos de muro entre as torres: centro, giro e comprimento. */
+export const LANCES = [];
+{
+  const gs = [...PORTOES].sort((p, q) => p.a - q.a), folga = (MURO.vao + 1.5) / MURO.raio, por = (a, porta) => TORRES.push({ x: Math.cos(a) * MURO.raio, z: Math.sin(a) * MURO.raio, a, r: Math.PI / 2 - a, porta });
+  gs.forEach((g, i) => {
+    const n = PORTOES.indexOf(g), prox = gs[(i + 1) % gs.length], de = g.a + folga, ate = prox.a + (i + 1 === gs.length ? Math.PI * 2 : 0) - folga, meios = Math.max(1, Math.round(((ate - de) * MURO.raio) / 42)); por(g.a - folga, n); por(g.a + folga, n);
+    for (let m = 0; m < meios; m++) {
+      const a0 = de + ((ate - de) * m) / meios, a1 = de + ((ate - de) * (m + 1)) / meios, q = Math.max(1, Math.round(((a1 - a0) * MURO.raio) / 7.4)); if (m) por(a0, -1);
+      for (let k = 0; k < q; k++) { const b0 = a0 + ((a1 - a0) * k) / q, b1 = a0 + ((a1 - a0) * (k + 1)) / q, a = (b0 + b1) / 2, c = Math.cos((b1 - b0) / 2); LANCES.push({ x: Math.cos(a) * MURO.raio * c, z: Math.sin(a) * MURO.raio * c, a, r: Math.PI / 2 - a, comp: 2 * MURO.raio * Math.sin((b1 - b0) / 2) }); }
+    }
+  });
+}
+/** Onde fica cada obra que e um predio, e a mesa de desenho do mestre de obras. */
+export const OBRA_EM = { quartel: { x: 24, z: -27, caixa: [3.2, 2.2] }, oficina: { x: 35, z: -19, caixa: [3, 2] }, horta: { x: -16.5, z: 38.7, caixa: [4.2, 2.8] } }, PRANCHETA = { x: 8.6, z: 14.2, r: olharCentro(8.6, 14.2) };
 // Quem trabalha na vila tambem conta historia: o lugar de cada um vale para as missoes.
 for (const n of NPCS) Object.assign(PESSOAS[n.id], n);
 
 // ------------------------------------------------------------------ colisao
-const CB = 6, grade = new Map();
-function registrar(c) {
-  const r = c.hw ? Math.hypot(c.hw, c.hd) : c.raio;
+const CB = 6, grade = new Map(), soltos = new Map(), grupos = new Map(), VAZIO = [];
+function registrar(c, grade_ = grade) {
+  const grade = grade_, r = c.hw ? Math.hypot(c.hw, c.hd) : c.raio;
   for (let i = Math.floor((c.x - r) / CB); i <= Math.floor((c.x + r) / CB); i++) for (let j = Math.floor((c.z - r) / CB); j <= Math.floor((c.z + r) / CB); j++) {
     const k = i * 10007 + j;
     grade.has(k) ? grade.get(k).push(c) : grade.set(k, [c]);
   }
+}
+/** Coisas que mudam durante o jogo (obras, casas ampliadas, enfeites do quintal). Cada grupo troca a sua lista inteira de uma vez. */
+export function solidos(grupo, lista) { if (!lista.length && !grupos.has(grupo)) return; grupos.set(grupo, lista); soltos.clear(); for (const l of grupos.values()) for (const c of l) registrar(c, soltos); }
+/** Muralha de pe: nivel 0 = nao existe. */
+export const muro = { nivel: 0, torres: 0 };
+/** Quanto o ponto esta de lado em relacao ao portao mais perto, ou null longe de todos. */
+function ladoDoPortao(x, z) { for (const g of PORTOES) { const c = Math.cos(g.a), s = Math.sin(g.a); if (x * c + z * s > 0) { const l = -x * s + z * c; if (Math.abs(l) < MURO.vao + 3) return [l, c, s]; } } return null; }
+function barrarMuro(p, raio) {
+  const r = Math.hypot(p.x, p.z), d = r - MURO.raio, m = MURO.meio + raio; if (Math.abs(d) > 4 + raio) return;
+  if (muro.torres) for (const t of TORRES) { const dx = p.x - t.x, dz = p.z - t.z, q = Math.hypot(dx, dz), k = 1.35 + raio; if (q < k && q > 1e-4) { p.x = t.x + (dx / q) * k; p.z = t.z + (dz / q) * k; } }
+  if (Math.abs(d) >= m) return; const g = ladoDoPortao(p.x, p.z);
+  if (g) { const [l, c, s] = g, passa = MURO.vao - raio; if (Math.abs(l) < passa) return; const falta = Math.abs(l) - passa; if (falta < m - Math.abs(d)) { const k = -Math.sign(l) * falta; p.x += -s * k; p.z += c * k; return; } }
+  const k = (MURO.raio + (d < 0 ? -m : m)) / (r || 1); p.x *= k; p.z *= k;
 }
 /** Empurra o ponto para fora de tudo que e solido. Altera e devolve `p`. */
 export function colidir(p, raio) {
   if (noFundo(p.x)) { const dx = p.x - FUNDO.x, dz = p.z - FUNDO.z, d = Math.hypot(dx, dz), m = FUNDO.raio - raio; if (d > m) { p.x = FUNDO.x + (dx / d) * m; p.z = FUNDO.z + (dz / d) * m; } return p; }
   if (dentroDeCasa(p.x)) return p;
   for (let volta = 0; volta < 2; volta++) {
-    for (const c of grade.get(Math.floor(p.x / CB) * 10007 + Math.floor(p.z / CB)) || []) {
+    if (muro.nivel) barrarMuro(p, raio);
+    const casa = Math.floor(p.x / CB) * 10007 + Math.floor(p.z / CB); for (const l of [grade.get(casa) || VAZIO, soltos.get(casa) || VAZIO]) for (const c of l) {
       let dx = p.x - c.x, dz = p.z - c.z;
       if (c.hw) {
         const s = Math.sin(c.r), co = Math.cos(c.r);
@@ -186,6 +227,9 @@ export function colidir(p, raio) {
 /** Anda de `p` ate (nx, nz) respeitando agua funda, barranco e obstaculos. */
 export function mover(p, nx, nz, raio) {
   const passa = (x, z) => dentroDeCasa(x) || (altura(x, z) > AGUA - 1.0 && altura(x, z) - altura(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.7 + 0.02);
+  if (muro.nivel && Math.abs(Math.hypot(p.x, p.z) - MURO.raio) < 9) { // passo comprido (arrancada, salto) nao atravessa a muralha
+    const d0 = Math.hypot(p.x, p.z) - MURO.raio, r1 = Math.hypot(nx, nz), d1 = r1 - MURO.raio; if (d0 * d1 < 0 && r1 < 400) { const k = Math.abs(d0) / (Math.abs(d0) + Math.abs(d1)), g = ladoDoPortao(p.x + (nx - p.x) * k, p.z + (nz - p.z) * k); if (!g || Math.abs(g[0]) > MURO.vao - raio * 0.5) { const m = (MURO.raio + Math.sign(d0) * (MURO.meio + raio)) / r1; nx *= m; nz *= m; } }
+  }
   if (passa(nx, nz)) { p.x = nx; p.z = nz; } else if (passa(nx, p.z)) p.x = nx; else if (passa(p.x, nz)) p.z = nz;
   return colidir(p, raio);
 }
@@ -196,7 +240,9 @@ for (const c of [...CONSTRUCOES, ...CASAS.map((c) => ({ ...c, caixa: [2.95, 2.45
 for (const x of [-5.9, 5.9]) registrar({ x, z: -27.4, raio: 1.3 });
 
 // ------------------------------------------------------------------ natureza, colheita e acampamentos
-const livre = (x, z, folga) => Math.hypot(x, z) > VILA.raio - 2 + folga && Math.hypot(x - ARENA.x, z - ARENA.z) > ARENA.raio + 2 + folga
+/** Frente dos portoes sempre limpa: e por ali que a gente chega, e que a tropa vem. */
+const naFrente = (x, z, folga) => PORTOES.some((g) => { const c = Math.cos(g.a), s = Math.sin(g.a), f = x * c + z * s - MURO.raio; return f > 0 && f < 24 && Math.abs(-x * s + z * c) < 7 + folga; });
+const livre = (x, z, folga) => Math.hypot(x, z) > VILA.raio + 3.5 + folga && !naFrente(x, z, folga) && Math.hypot(x - ARENA.x, z - ARENA.z) > ARENA.raio + 2 + folga
   && LUGARES.every((l) => !l.raio || Math.hypot(x - l.x, z - l.z) > l.raio + folga) && LUGARES.every((l) => Math.hypot(x - l.portal.x, z - l.portal.z) > 5);
 
 /** Clareiras: lugares da historia que ficam sem mato, e gente que nao quer lobo na conversa. */
@@ -287,7 +333,7 @@ export const COLHEITA = [];
   const rng = semente(77);
   for (let gz = -390; gz < 390; gz += 17) for (let gx = -390; gx < 390; gx += 17) {
     const x = gx + rng() * 15, z = gz + rng() * 15, q = rng(), t = rng(), y = altura(x, z), neve = neveEm(x, z) > 0.5;
-    if (q > 0.5 || y < AGUA + 0.4 || Math.hypot(x, z) < VILA.raio - 4 || distEstrada(x, z) < 2) continue;
+    if (q > 0.5 || y < AGUA + 0.4 || Math.hypot(x, z) < VILA.raio + 4 || distEstrada(x, z) < 2) continue;
     if (lavaEm(x, z) > 0.05) continue;
     const tipo = t < 0.13 ? 'minerio' : cinzaEm(x, z) > 0.3 ? 'erva_fogo' : !neve && t > 0.95 ? 'raiz_tita' : neve ? (t < 0.75 ? 'erva_gelida' : 'erva_mana') : t < 0.42 ? 'erva_vida' : t < 0.62 ? 'erva_mana' : t < 0.8 ? 'cogumelo' : 'erva_vento';
     const p = colidir({ x, z }, 0.6);
@@ -297,7 +343,7 @@ export const COLHEITA = [];
   const r2 = semente(1907), perto = (x, z) => COLHEITA.some((c) => Math.abs(c.x - x) < 5 && Math.abs(c.z - z) < 5);
   for (let gz = -388; gz < 388; gz += 23) for (let gx = -388; gx < 388; gx += 23) {
     const x = gx + r2() * 21, z = gz + r2() * 21, q = r2(), t = r2(), neve = neveEm(x, z) > 0.5, cinza = cinzaEm(x, z) > 0.3;
-    if (q > 0.52 || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio - 2 || distEstrada(x, z) < 2.4 || lavaEm(x, z) > 0.05 || naClareira(x, z) || !livre(x, z, 1.1)) continue; const p = colidir({ x, z }, 1.1); if (Math.hypot(p.x - x, p.z - z) > 0.05) continue;
+    if (q > 0.52 || altura(x, z) < AGUA + 0.5 || Math.hypot(x, z) < VILA.raio + 4 || distEstrada(x, z) < 2.4 || lavaEm(x, z) > 0.05 || naClareira(x, z) || !livre(x, z, 1.1)) continue; const p = colidir({ x, z }, 1.1); if (Math.hypot(p.x - x, p.z - z) > 0.05) continue;
     const tipo = neve ? (t < 0.42 ? 'cristal' : t < 0.7 ? 'pedra' : 'madeira') : cinza ? (t < 0.45 ? 'cristal' : 'pedra') : t < 0.5 ? 'madeira' : t < 0.92 ? 'pedra' : 'cristal';
     if (!perto(x, z)) COLHEITA.push({ id: COLHEITA.length, tipo, x, z, y: altura(x, z) });
   }

@@ -15,7 +15,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza` e `historia`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila` e `casas`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
@@ -81,6 +81,17 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - O conteúdo fica cifrado em pontos públicos do Nostr com a chave `CONTAS_SEGREDO` (variável secreta na Vercel). Trocar ou perder essa chave apaga todas as contas. Não use o Vercel Blob: o limite grátis é dividido com outro site da mesma equipe.
 - Ajuste do aparelho (qualidade, botões, teclas) não vai para a conta: celular e computador são diferentes.
 - Para testar: `node testes/contas.mjs` e `npm run dev`.
+
+## Vila e ataques
+- `src/vila.js` tem as obras, os preços e o que cada nível faz; `src/cerco.js`, o ataque (roda em quem manda na sala); os dois sem tela. `src/fortaleza.js` liga tudo ao jogo e `src/cenaVila.js` desenha. Modelos em `vila.py` (`construir.py` tem parede e telhado).
+- O nível que aparece na sala é o melhor de cada obra entre quem está junto (`vilaDaSala`); o que é salvo é de cada pessoa. Doação da rede passa por `doacaoDaRede`.
+- Nada de vila é perdido num ataque: o usuário quer defender, não refazer. Mexeu em número de obra, onda ou torre? Rode `testes/vila.test.js`.
+- A muralha é sólida só com o portão fechado; a frente dos portões fica sem árvore (`naFrente` em `terreno.js`).
+
+## Casas e decoração
+- Regras em `src/casas.js` (sem tela): nível, sala, quintal, o que cabe e quanto custa. `casaValida` e `depositoValido` conferem o que vem de fora. Peças em `MOVEIS` e `JARDIM` (`src/dados.js`), modelos `movel_*` e `jardim_*` em `casas.py`.
+- Peça nova com `uso` precisa de uma linha em `usar` e em `_dica` (`src/lar.js`). Os bônus dos móveis não entram no duelo.
+- `src/decorar.js` é uma tela cheia por cima da cena: a classe `decorando` esconde o resto. Teste com o dedo em 667x331.
 
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.

@@ -234,7 +234,15 @@ export const INIMIGOS = {
   sem_nome: { nome: 'Sem-Nome', sangue: '#5a3f7a', rig: 'humano', especie: 'sem_nome', vida: 0.8, dano: 1, vel: 4.4, alcance: 2, cad: 1.5, xp: 1.15, fraco: ['luz', 'fogo'], forte: ['sombra', 'veneno'], solta: { po_sombra: 0.45, essencia: 0.1 } },
   sem_rosto: { nome: 'Sem-Rosto', sangue: '#5a3f7a', rig: 'humano', especie: 'sem_nome', arma: 'foice', escala: 1.35, vida: 1.7, dano: 1.3, vel: 4.8, alcance: 3, cad: 1.8, xp: 1.9, fraco: ['luz', 'fogo'], forte: ['sombra', 'veneno'], solta: { po_sombra: 0.7, essencia: 0.3 } },
   mboitata: { nome: "M'Boitatá", sangue: '#ff8a2c', chefe: true, rig: 'serpente', escala: 1.6, vida: 118, dano: 1.7, vel: 6, alcance: 5.2, cad: 1.7, xp: 45, fogo: true, fraco: ['gelo', 'luz'], forte: ['fogo', 'sombra'], solta: { nucleo_fogo: 1, essencia: 1, escama: 1 }, golpes: ['sopro', 'radial', 'anel', 'investida', 'raizes', 'invocar'], invoca: 'sem_nome', tiro: 'fogo' },
+  // do ataque a vila: o barril explode no portao (e em quem estiver junto), o ariete so quer saber de porta
+  goblin_bomba: { nome: 'Goblin Bombinha', cerco: true, rig: 'humano', especie: 'goblin', leva: 'barril_bomba', escala: 0.82, vida: 0.6, dano: 1, vel: 5, alcance: 1.7, cad: 1.4, xp: 1.2, bomba: 26, fraco: ['fogo', 'perfura'], solta: { minerio: 0.4 } },
+  ariete: { nome: 'Aríete', cerco: true, sangue: '#8a5c38', rig: 'ariete', vida: 3.6, dano: 1, vel: 2.1, alcance: 2.2, cad: 2.6, xp: 3, quebra: 9, soObra: true, fraco: ['fogo', 'pancada'], forte: ['perfura', 'veneno'], solta: { madeira: 1, minerio: 0.6 } },
 };
+/** Bandos que atacam juntos, na horda e na vila, e quais aparecem em cada nivel. */
+export const BANDOS = {
+  goblins: ['goblin', 'goblin', 'goblin_arqueiro', 'goblin_xama'], mortos: ['esqueleto', 'esqueleto', 'esqueleto_mago'], mata: ['lobo', 'javali', 'aranha'], neve: ['lobo_neve', 'slime_gelo', 'yeti', 'golem'], bosque: ['ent', 'urso', 'aranha'], brasa: ['cao_brasa', 'goblin_fogo', 'slime_magma'],
+};
+export const bandosDoNivel = (n) => (n < 7 ? ['mata', 'goblins'] : n < 13 ? ['goblins', 'mortos', 'mata'] : n < 20 ? ['mortos', 'bosque', 'neve'] : ['neve', 'bosque', 'mortos', 'brasa']);
 export const ELEMENTOS = { fogo: { nome: 'fogo', cor: '#ff8a3c' }, gelo: { nome: 'gelo', cor: '#9be0ff' }, raio: { nome: 'raio', cor: '#c9b6ff' }, luz: { nome: 'luz', cor: '#ffe28a' }, veneno: { nome: 'veneno', cor: '#8ad14f' }, sombra: { nome: 'sombra', cor: '#b06bff' }, corte: { nome: 'corte', cor: '#dfe9ff' }, pancada: { nome: 'pancada', cor: '#d8b98a' }, perfura: { nome: 'perfuração', cor: '#cfd6e0' } };
 /** Que tipo de ferida cada arma faz no golpe comum. Cajado e varinha nao tem tipo. */
 export const TIPO_ARMA = { martelo: 'pancada', clava: 'pancada', maca: 'pancada', mangual: 'pancada', lanca: 'perfura', arco: 'perfura', besta: 'perfura', rapieira: 'perfura', adaga: 'perfura', tridente: 'perfura', espada: 'corte', facao: 'corte', katana: 'corte', montante: 'corte', machado: 'corte', alabarda: 'corte', foice: 'corte', garras: 'corte' };
@@ -267,12 +275,30 @@ export const DIFICULDADES = {
 };
 
 // ------------------------------------------------------------------ casa e guilda
+/** `uso`: o que da para fazer com ele. `parede`: fica pendurado. `raio` 0 = da para pisar em cima. `pede`: o que libera a compra. */
 export const MOVEIS = {
   cama: { nome: 'Cama', preco: 0, raio: 1, uso: 'descansar' }, bau: { nome: 'Baú', preco: 60, raio: 0.6, uso: 'bau' },
   caldeirao: { nome: 'Caldeirão', preco: 120, raio: 0.6, uso: 'alquimia' }, armario: { nome: 'Guarda-roupa', preco: 80, raio: 0.7, uso: 'visual' },
   mesa: { nome: 'Mesa', preco: 40, raio: 0.7 }, cadeira: { nome: 'Cadeira', preco: 15, raio: 0.3 }, estante: { nome: 'Estante', preco: 70, raio: 0.6 },
   tapete: { nome: 'Tapete', preco: 35, raio: 0 }, lareira: { nome: 'Lareira', preco: 150, raio: 0.9 }, planta: { nome: 'Planta', preco: 20, raio: 0.3 },
   lustre: { nome: 'Candelabro', preco: 45, raio: 0.25 }, trofeu: { nome: 'Troféu', preco: 250, raio: 0.35 }, estatua: { nome: 'Estátua', preco: 400, raio: 0.55 },
+  cama_casal: { nome: 'Cama de casal', preco: 180, raio: 1.15, uso: 'descansar' }, beliche: { nome: 'Beliche', preco: 140, raio: 0.95, uso: 'descansar' }, sofa: { nome: 'Sofá', preco: 90, raio: 0.85 }, poltrona: { nome: 'Poltrona', preco: 60, raio: 0.5 },
+  mesa_jantar: { nome: 'Mesa de jantar', preco: 160, raio: 1.1 }, fogao: { nome: 'Fogão a lenha', preco: 130, raio: 0.7, uso: 'cozinhar' }, violao: { nome: 'Violão', preco: 110, raio: 0.3, uso: 'tocar' }, piano: { nome: 'Piano', preco: 420, raio: 0.95, uso: 'tocar' },
+  aquario: { nome: 'Aquário', preco: 260, raio: 0.65 }, banheira: { nome: 'Banheira', preco: 220, raio: 0.85, uso: 'banho' }, relogio: { nome: 'Relógio de pé', preco: 150, raio: 0.4 }, abajur: { nome: 'Abajur', preco: 45, raio: 0.25 },
+  tapete_redondo: { nome: 'Tapete redondo', preco: 50, raio: 0 }, tapete_urso: { nome: 'Tapete de urso', preco: 160, raio: 0, pede: { bicho: 'urso' } }, manequim: { nome: 'Manequim', preco: 130, raio: 0.35, uso: 'visual' }, barril: { nome: 'Barril', preco: 25, raio: 0.35 },
+  biombo: { nome: 'Biombo', preco: 70, raio: 0.6 }, cama_pet: { nome: 'Caminha de bicho', preco: 80, raio: 0 }, globo: { nome: 'Globo', preco: 140, raio: 0.35 }, fliperama: { nome: 'Fliperama', preco: 900, raio: 0.5, uso: 'tocar' },
+  quadro: { nome: 'Quadro da vila', preco: 55, raio: 0, parede: 1.75 }, quadro2: { nome: 'Quadro da montanha', preco: 55, raio: 0, parede: 1.75 }, brasao: { nome: 'Brasão da guilda', preco: 120, raio: 0, parede: 1.9 }, prateleira: { nome: 'Prateleira', preco: 40, raio: 0, parede: 1.6 },
+  cabeca_dragao: { nome: 'Cabeça de dragão', preco: 300, raio: 0, parede: 2, pede: { bicho: 'dragao' } },
+};
+/** O que vai no quintal, do lado de fora. Mesmas marcas dos moveis. */
+export const JARDIM = {
+  cerquinha: { nome: 'Cerquinha', preco: 12, raio: 0.35 }, cerca_viva: { nome: 'Cerca viva', preco: 25, raio: 0.45 }, flores: { nome: 'Canteiro de flores', preco: 20, raio: 0 }, tulipas: { nome: 'Canteiro de tulipas', preco: 25, raio: 0 }, roseira: { nome: 'Roseira', preco: 45, raio: 0.45 },
+  ipe: { nome: 'Ipê-amarelo', preco: 160, raio: 0.35 }, cerejeira: { nome: 'Cerejeira', preco: 160, raio: 0.35 }, jabuticabeira: { nome: 'Jabuticabeira', preco: 140, raio: 0.35 }, banco_jardim: { nome: 'Banco', preco: 40, raio: 0.55 }, luz_jardim: { nome: 'Lampião', preco: 70, raio: 0.2 },
+  caixa_correio: { nome: 'Caixa de correio', preco: 35, raio: 0.2 }, gnomo: { nome: 'Gnomo de jardim', preco: 55, raio: 0.25 }, espantalho: { nome: 'Espantalho', preco: 60, raio: 0.3 }, varal_roupa: { nome: 'Varal de roupa', preco: 40, raio: 0 }, barraca: { nome: 'Barraca de feira', preco: 180, raio: 0.9 },
+  hortinha: { nome: 'Hortinha', preco: 150, raio: 0, uso: 'hortinha' }, churrasqueira: { nome: 'Churrasqueira', preco: 200, raio: 0.6, uso: 'churrasco' }, mesa_picnic: { nome: 'Mesa de piquenique', preco: 90, raio: 0.9 }, rede: { nome: 'Rede', preco: 120, raio: 0.3, uso: 'descansar' }, balanco: { nome: 'Balanço', preco: 140, raio: 0.3 },
+  cama_elastica: { nome: 'Cama elástica', preco: 260, raio: 0, uso: 'pular' }, casinha_pet: { nome: 'Casinha de bicho', preco: 130, raio: 0.7 }, fogueira_jardim: { nome: 'Fogueira', preco: 60, raio: 0.5 }, boneco_neve: { nome: 'Boneco de neve', preco: 50, raio: 0.45 }, estandarte: { nome: 'Estandarte da guilda', preco: 90, raio: 0.2 },
+  poco_desejos: { nome: 'Poço dos desejos', preco: 300, raio: 0.8, uso: 'desejo' }, fonte_jardim: { nome: 'Fonte', preco: 480, raio: 1.1 }, piscina: { nome: 'Piscina', preco: 900, raio: 0, pede: { casa: 3 } }, minha_estatua: { nome: 'Sua estátua', preco: 1200, raio: 0.6, pede: { casa: 4 } },
+  canhao: { nome: 'Canhão', preco: 350, raio: 0.7, pede: { defesas: 3 }, uso: 'canhao' }, arco_vitoria: { nome: 'Arco da vitória', preco: 800, raio: 0, pede: { defesas: 8 } },
 };
 
 // ------------------------------------------------------------------ aparencia

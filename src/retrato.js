@@ -34,7 +34,7 @@ export function miniatura(slot, base, raridade = 0, cores = null) {
   const caixa = new THREE.Box3().setFromObject(w), m = caixa.getCenter(new THREE.Vector3()), t = caixa.getSize(new THREE.Vector3()), d = Math.max(t.x, t.y) * 2.6 + t.z * 0.5; cena.add(w); cam.position.set(m.x, m.y + d * 0.08, m.z + d); cam.lookAt(m); const u = foto(112); w.removeFromParent(); w.traverse((x) => x.isMesh && x.geometry.dispose?.()); cache.set(k, u); return u;
 }
 /** Foto de uma peca qualquer do cenario ou de um bicho, para o diario. */
-export function fotoDe(chave, criar, { lado = 220, giro = 0.6, alto = 0.25 } = {}) {
+export function fotoDe(chave, criar, { lado = 220, giro = 0.6, alto = 0.25, perto = 1 } = {}) {
   const k = `foto|${chave}|${lado}`; if (cache.has(k)) return cache.get(k); if (!R) return ''; const o = criar(); if (!o) return ''; const w = new THREE.Group(); w.add(o); w.rotation.y = giro; w.updateMatrixWorld(true);
-  const caixa = new THREE.Box3().setFromObject(w), m = caixa.getCenter(new THREE.Vector3()), t = caixa.getSize(new THREE.Vector3()), d = Math.max(t.x, t.y, t.z * 0.8) * 2.5 + t.z * 0.5; cena.add(w); cam.far = d * 3 + 10; cam.updateProjectionMatrix(); cam.position.set(m.x, m.y + d * alto, m.z + d); cam.lookAt(m); const u = foto(lado); cam.far = 40; cam.updateProjectionMatrix(); w.removeFromParent(); cache.set(k, u); return u;
+  const caixa = new THREE.Box3().setFromObject(w), m = caixa.getCenter(new THREE.Vector3()), t = caixa.getSize(new THREE.Vector3()), d = Math.max(t.x, t.y, t.z * 0.8) * 2.5 * perto + t.z * 0.5; cena.add(w); cam.far = d * 3 + 10; cam.updateProjectionMatrix(); cam.position.set(m.x, m.y + d * alto, m.z + d); cam.lookAt(m); const u = foto(lado); cam.far = 40; cam.updateProjectionMatrix(); w.removeFromParent(); cache.set(k, u); return u;
 }

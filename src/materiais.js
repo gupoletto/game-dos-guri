@@ -53,8 +53,8 @@ const COMUM = /* glsl */`
     return mix(c, n, a); }
 `;
 /** opcoes: vento, recorta, chao, contorno (0..1), folha */
-export function preparar(mat, { vento = false, recorta = false, chao = false, contorno = 0.5, luz = false, capim = false } = {}) {
-  const cobre = recorta && !capim && !luz;
+export function preparar(mat, { vento = false, recorta = false, chao = false, contorno = 0.5, luz = false, capim = false, limpo = false } = {}) {
+  const cobre = recorta && !capim && !luz && !limpo;
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U, { uForcaContorno: { value: contorno } });
     s.vertexShader = `uniform float uTempo; uniform vec3 uHeroi; attribute vec3 aMat; varying vec3 vMat, vPosO, vPosM; varying float vAltura, vTom;
@@ -173,6 +173,8 @@ const CHAO = /* glsl */`
 const P = (o) => new THREE.MeshStandardMaterial({ vertexColors: true, envMapIntensity: 1, ...o });
 export const matFosco = preparar(P(), { contorno: 1 });
 export const matLuz = preparar(new THREE.MeshBasicMaterial({ vertexColors: true }), { luz: true });
+/** Obra nova: recorta como o cenario, mas sem musgo por cima. */
+export const matObra = preparar(P(), { recorta: true, contorno: 0.35, limpo: true });
 export const matCenario = preparar(P(), { recorta: true, contorno: 0.35 });
 export const matLuzCenario = preparar(new THREE.MeshBasicMaterial({ vertexColors: true }), { recorta: true, luz: true });
 export const matVento = preparar(P({ side: THREE.DoubleSide }), { vento: true, recorta: true, contorno: 0.45 });

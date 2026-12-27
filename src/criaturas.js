@@ -1,7 +1,7 @@
 // Corpo e animacao dos inimigos que nao sao humanoides, com a mesma interface do Boneco.
 import * as THREE from 'three';
 import { INIMIGOS } from './dados.js';
-import { geometrias, matFosco, matLuz } from './modelos.js';
+import { criarObjeto, geometrias, matFosco, matLuz } from './modelos.js';
 import { Boneco } from './personagem.js';
 
 // Articulacoes: [parte, x, y, z, espelha]. Precisam bater com ferramentas/modelos/criaturas.py.
@@ -111,9 +111,19 @@ export class Serpente {
 }
 /** Bicho manso, com os mesmos movimentos dos inimigos. */
 export const criarAnimal = (rig) => new Criatura(rig);
+/** Ariete: um carro coberto empurrado por ninguem visivel, com o tronco que balanca para bater. */
+class Ariete {
+  constructor() { this.rig = 'ariete'; this.grupo = new THREE.Group(); this.corpo = new THREE.Group(); this.grupo.add(this.corpo); const G = (n) => criarObjeto(n, null, { material: matFosco }); this.tronco = G('ariete_tronco'); this.tronco.position.y = 1.78; this.rodas = [[0.86, 0.95], [-0.86, 0.95], [0.86, -0.95], [-0.86, -0.95]].map(([x, z]) => { const r = G('ariete_roda'); r.position.set(x, 0.46, z); return r; }); this.corpo.add(G('ariete_carro'), this.tronco, ...this.rodas); this.t = Math.random() * 9; this.b = 0; this.v = 0; }
+  animar(dt, s) {
+    const d = Math.min(dt, 0.05); this.t += dt; for (const r of this.rodas) r.rotation.x += (s.vel || 0) * dt * 2.2; const a = s.acao, k = a ? (a.t < 0.45 ? -0.62 * Math.sin((a.t / 0.45) * Math.PI / 2) : a.t < 0.6 ? -0.62 + ((a.t - 0.45) / 0.15) * 1.35 : 0.73 * (1 - (a.t - 0.6) / 0.4)) : Math.sin(this.t * 2.4) * 0.05 * (1 + (s.vel || 0));
+    this.v += ((k - this.b) * 420 - this.v * 26) * d; this.b += this.v * d; this.tronco.position.z = this.b * 1.1; this.tronco.rotation.x = -this.b * 0.28; this.corpo.rotation.z = Math.sin(this.t * 7) * 0.012 * (s.vel || 0); this.corpo.position.z = a && a.t > 0.55 && a.t < 0.75 ? 0.08 : 0;
+    if (s.morto) { this.morre = Math.min(1, (this.morre || 0) + dt * 1.6); this.corpo.rotation.z = this.morre * this.morre * 1.15; this.corpo.position.y = -this.morre * 0.25; }
+  }
+}
 export function criarInimigo(tipo) {
   const d = INIMIGOS[tipo];
-  const c = d.rig === 'humano' ? new Boneco().montar(null, { arma: d.arma }, d.especie, d.cores && { ...d.cores, _texturas: d.texturas }) : d.rig === 'serpente' ? new Serpente(tipo) : new Criatura(tipo);
+  const c = d.rig === 'humano' ? new Boneco().montar(null, { arma: d.arma }, d.especie, d.cores && { ...d.cores, _texturas: d.texturas }) : d.rig === 'serpente' ? new Serpente(tipo) : d.rig === 'ariete' ? new Ariete() : new Criatura(tipo);
+  if (d.leva) { const o = criarObjeto(d.leva, null, { material: matFosco }); o.position.set(0, 0.02, -0.42); o.rotation.x = -0.12; o.scale.setScalar(1.05); c.j.tronco.add(o); c.carga = o; }
   c.grupo.scale.setScalar(d.escala || 1);
   c.animAtaque = d.rig !== 'humano' ? 'golpe' : d.arma === 'arco' ? 'arco' : d.arma === 'cajado' ? 'magia' : d.arma ? 'corte' : 'pisao';
   return c;
