@@ -192,6 +192,7 @@ export class Simulacao {
       const d = dist(j, e), odio = e.odio.get(j.id) || 0;
       if (!e.horda && Math.hypot(j.x - e.casaX, j.z - e.casaZ) > limite) continue;
       let ve = e.horda || e.cria || e.luta ? 80 : e.d.chefe ? 17 : e.d.barco ? 30 : e.d.agua ? 16 : 11;
+      if (j.alto && !e.d.voa && !e.d.barco) continue; // quem esta no alto some da vista de quem anda
       if (e.d.agua && d > e.d.alcance + 4 && profundidade(j.x, j.z) < 0.5) continue; // quem esta em terra firme nao interessa ao mar
       if (j.furtivo) ve = e.horda ? 6 : 2.5;
       else if (!e.d.chefe && !e.horda && !e.luta && j.nivel > e.nivel + 8) ve = 0;  // bicho fraco nao procura briga
@@ -215,7 +216,7 @@ export class Simulacao {
       if (this.t >= a.fim) e.acao = null;
       return;
     }
-    const alvo = e.cerco ? this.cerco?.alvo(e, js) : this._alvo(e, js);
+    const alvo = e.cerco ? this.cerco?.alvo(e, js.some((j) => j.alto) ? js.filter((j) => !j.alto) : js) : this._alvo(e, js);
     if (!alvo) {
       e.odio.clear();
       const longe = Math.hypot(e.x - e.casaX, e.z - e.casaZ);

@@ -31,6 +31,10 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Mascotes para domar**: seis bichos encantados vivem soltos pelo mapa (Tatu-Estrela, Boto Voador, Arara-de-Brasa, Raposa-Aurora, Onça-Lua e Mula-sem-Cabeça). Ande enquanto ele come, pare quando ele olha, leve a comida preferida e faça carinho no ritmo da respiração dele; os dois últimos ainda exigem um rodeio. Domado, ele segue você, luta do seu lado, ganha nome e cresce com a amizade.
 - **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria. Outras duas, a onça e a mula, só anda nelas quem domou e fez crescer. Quanto mais você cavalga, mais mestre das rédeas fica: arrancada, mais velocidade e sela firme.
 - **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, serve de ponto de viagem e também sobe de nível.
+- **Gancho, asas e luvas de escalar**: o Altino, um inventor que morre de medo de altura, ensina a usar os três numa
+  oficina enterrada a oeste da vila. O gancho puxa até telhado, árvore e pedra; as asas de lona planam e sobem nas
+  correntes de ar; as luvas escalam barranco, tronco e rochedo enquanto o fôlego durar. São 134 poleiros, cada um com
+  uma pena dourada que aumenta o fôlego e libera cores para as asas. Lá de cima, o ataque vira um mergulho
 - **Mar aberto com nove ilhas**: o continente virou só o meio do mapa. No Porto dos Guris a Dona Marola dá a
   primeira canoa, que vira jangada, saveiro e navio, com casco, vela e canhão que melhoram, pintura e nome. Dá para
   levar os amigos (e os mascotes) a bordo, brigar com tubarão, pirata, navio fantasma e Kraken, e a história dela
@@ -139,6 +143,9 @@ O ranking não tem servidor próprio: cada placar é assinado e guardado em pont
 | Desenhar magia / repetir a última | 5 ou Y / 6 ou U | botão da runa |
 | Interagir e conversar | F | tocar no aviso |
 | Montar e descer | H | botão da pata |
+| Lançar o gancho | O, F ou botão lateral do mouse | tocar no aviso |
+| Abrir as asas | espaço, duas vezes | pular duas vezes |
+| Escalar | empurrar o corpo contra a parede | empurrar com a alavanca |
 | Arrancada (montado, a partir de Peão) | Shift | botão do vento |
 | Travar o mouse na câmera | X | não precisa |
 | Diário / mapa / mochila / ranking | J / M / I / L | botões |
@@ -196,6 +203,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/fortaleza.js`, `src/cenaVila.js`, `src/telaVila.js` | A vila dentro do jogo: doar, defender, consertar, desenho das obras e painel |
 | `src/ilhas.js`, `src/cenaMar.js` | O mar: ilhas, pedras, garrafas e bichos sem tela; e o que aparece quando se chega perto |
 | `src/barcos.js`, `src/cascos.js`, `src/mar.js`, `src/telaBarco.js` | Barcos: números e regras (testados), modelo que balança, nado e navegação, estaleiro |
+| `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |
 | `src/atlas.js`, `src/telaMapa.js` | Mapa com névoa: quadrículas e prêmios (testados) e a tela de arrastar e aproximar |
 | `src/mundao.js`, `src/mundaoVivo.js`, `src/telaMundao.js`, `api/_mundo.js` | O Mundão: regras sem tela iguais no servidor e no jogo (testadas), ligação com o jogo e painel |
 | `api/`, `src/conta.js`, `src/telaConta.js`, `src/juntar.js` | Contas com senha: servidor, telas e a regra (testada) que junta os aparelhos |

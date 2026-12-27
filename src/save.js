@@ -1,5 +1,6 @@
 // Herois e opcoes ficam no proprio navegador. Da para exportar e importar como texto.
 import { atlasValido } from './atlas.js';
+import { altoValido } from './alto.js';
 import { barcoValido } from './barcos.js';
 import { casaValida, casasValidas, depositoValido } from './casas.js';
 import { duelosValidos } from './duelo.js';
@@ -17,7 +18,7 @@ const por = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return
 export function completar(h) {
   if (!h || typeof h !== 'object' || !h.nome || !h.equip || !h.aparencia) return null;
   const base = novoHeroi({ nome: h.nome, classe: h.classe === 'propria' && !h.classePropria ? 'guerreiro' : h.classe, classePropria: h.classePropria, aparencia: h.aparencia });
-  return { ...base, ...h, casa: { ...base.casa, ...h.casa, ...(h.casa ? casaValida(h.casa) : {}) }, casas: casasValidas(h.casas), deposito: depositoValido(h.deposito), vila: vilaValida(h.vila), mundao: memoriaValida(h.mundao), montarias: montariasValidas(h.montarias), barco: barcoValido(h.barco), atlas: atlasValido(h.atlas), magias: magiasValidas(h.magias), mascotes: mascotesValidos(h.mascotes), duelos: duelosValidos(h.duelos), pvp: h.pvp === true, guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
+  return { ...base, ...h, casa: { ...base.casa, ...h.casa, ...(h.casa ? casaValida(h.casa) : {}) }, casas: casasValidas(h.casas), deposito: depositoValido(h.deposito), vila: vilaValida(h.vila), mundao: memoriaValida(h.mundao), montarias: montariasValidas(h.montarias), barco: barcoValido(h.barco), alto: altoValido(h.alto), atlas: atlasValido(h.atlas), magias: magiasValidas(h.magias), mascotes: mascotesValidos(h.mascotes), duelos: duelosValidos(h.duelos), pvp: h.pvp === true, guilda: { ...base.guilda, ...h.guilda }, hist: consertarHist(h.hist), bestiario: { ...h.bestiario }, aparencia: { extras: [], estampa: 'nenhuma', visual: {}, ...h.aparencia } };
 }
 /** Cada conta tem a propria lista no aparelho. Sem conta, vale a de sempre. */
 export const usarConta = (nome) => { K = nome ? `${SOLTOS}@${nome}` : SOLTOS; };

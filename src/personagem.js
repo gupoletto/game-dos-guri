@@ -219,12 +219,12 @@ export class Boneco {
     if (s.bloqueia && !s.acao) this._bloqueia(t, s.baque || 0); else if (g > 0.01 && !s.acao) this._guarda(g, t); else if (this.duas && !s.acao) { j.maoD.rotation.x = -0.75; j.antebracoD.rotation.x = -0.55 - corre * 0.5; j.bracoD.rotation.z = -0.24; }
     if (s.noAr) { const cai = limite((s.sobe ?? 0) * 0.14, -1, 1); this._dobrar('D', 0.13, alto - 0.36 - cai * 0.04, alto, 0.35); this._dobrar('E', -0.12, alto - 0.42 - cai * 0.05, alto, 0.6); j.bracoD.rotation.set(-0.3 - max(0, cai) * 0.7, 0, -1.05 + cai * 0.35); j.bracoE.rotation.set(-0.3 - max(0, cai) * 0.7, 0, 1.05 - cai * 0.35); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.6; j.tronco.rotation.x += 0.12 - cai * 0.12; j.cabeca.rotation.x -= 0.1 - cai * 0.1; }
     // ---- gestos de quem espera, de quem conversa e dancinhas
-    const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto && !s.monta && !s.nada && !(s.barco && s.barco.modo !== 'pe');
+    const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto && !s.monta && !s.nada && !(s.barco && s.barco.modo !== 'pe') && !(s.alto && s.alto.modo !== 'poleiro');
     if (!livre || s.emote || s.falando || g > 0.5) { this.ocio = null; this.espera = max(this.espera, 4); }
     else if (this.ocio) { this.ocio.t += dt / (GOLPES[this.ocio.nome].dura || 3); if (this.ocio.t >= 1) { this.ocio = null; this.espera = 7 + Math.random() * 10; } else aplicarGolpe(this, this.ocio.nome, this.ocio.t, false, 0.12); }
     else if ((this.espera -= dt) < 0) this.ocio = { nome: GESTOS[Math.floor(Math.random() * GESTOS.length)], t: 0 };
     if (s.falando && livre) this._gesticular(t);
-    if (s.monta) this._montado(s.monta, t); else if (s.barco) this._embarcado(s.barco, t); else if (s.emote && anda < 0.1) this._emote(s.emote);
+    if (s.monta) this._montado(s.monta, t); else if (s.barco) this._embarcado(s.barco, t); else if (s.alto && !s.acao) this._noAlto(s.alto, t); else if (s.emote && anda < 0.1) this._emote(s.emote);
     let golpe = null; this._ferramenta(s.acao && GOLPES[s.acao.anim]?.ferr || null);
     if (s.acao) {
       golpe = aplicarGolpe(this, s.acao.anim, min(1, s.acao.t), GOLPES[s.acao.anim]?.ferr ? GOLPES[s.acao.anim].duas : this.duas);
@@ -242,7 +242,7 @@ export class Boneco {
     { const G = s.acao && GOLPES[s.acao.anim], n = G ? G.bate.filter((b) => s.acao.t >= b).length : 0; if (G && !G.ferr && G.avanca && n > (this.bateu || 0)) M.amassa[1] -= G.impacto ? 2.6 : 1.1; this.bateu = n; }
     const am = limite(mola(M.amassa, 0, 260, 17, d), -0.2, 0.16); this.corpo.scale.set(this.base.x * (1 - am * 0.55), this.base.y * (1 + am), this.base.z * (1 - am * 0.55));
     // ---- troca de pose sem tranco
-    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.bloqueia ? 'b' : s.monta ? 'mt' : s.nada ? 'nd' : s.barco ? `bc${s.barco.modo}` : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
+    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.bloqueia ? 'b' : s.monta ? 'mt' : s.nada ? 'nd' : s.barco ? `bc${s.barco.modo}` : s.alto ? `al${s.alto.modo}` : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
     if (novo) this.modo = modo; else if (modo !== this.modo || volta) { this.modo = modo; this.de.set(this.pose); this.mistura = 0; this.dura = s.acao ? 0.09 : s.rola ? 0.06 : s.bloqueia ? 0.08 : s.noAr ? 0.12 : 0.2; }
     if (s.morto) this._cair(dt); else if (this.queda) { this.queda = 0; this.mistura = 1; }
     this._misturar(dt); this._rosto(dt, s);
@@ -298,6 +298,22 @@ export class Boneco {
       P(`coxa${l}`, m(-0.35 + sin(f * 1.4 + d) * 0.4, sin(pe) * 0.3), 0, g * m(0.16, 0.05)); P(`canela${l}`, m(0.6 + cos(f * 1.4 + d) * 0.35, 0.22 + max(0, -sin(pe)) * 0.35), 0, 0); P(`pe${l}`, m(0.35, 0.95), 0, 0);
     }
     P('tronco', m(0.05, 0.06), sin(f) * 0.34 * k, 0); P('cabeca', m(-0.12, -0.95), sin(f) * -0.3 * k + this.m.olhaY[0] * 0.5 * (1 - k), sin(f) * 0.22 * k); if (this.pano) j.costas.rotation.set(m(0.5, 0.12) * w, 0, 0);
+  }
+  /** No gancho, no poleiro, caindo, de asas abertas, na parede ou no mergulho. a: { modo, giro, vy, anda, k, forte, t } */
+  _noAlto(a, t) {
+    const j = this.j, { sin, cos, max, min } = Math; if (a.modo === 'poleiro') return; const B = (x, y, z, ax = 0, az = 0) => { for (const [l, d] of [['D', -1], ['E', 1]]) { j[`braco${l}`].rotation.set(x, y * d, z * d); j[`antebraco${l}`].rotation.set(ax, 0, az * d); } }, P = (l, x, k, z = 0) => { j[`coxa${l}`].rotation.set(x, 0, l === 'D' ? -z : z); j[`canela${l}`].rotation.x = k; j[`pe${l}`].rotation.x = 0.5; };
+    j.quadril.rotation.set(0, 0, 0); j.quadril.position.set(0, QUADRIL, 0); j.tronco.rotation.set(0, 0, 0); if (this.pano) j.costas.rotation.x = 0.5 + sin(t * 9) * 0.12;
+    if (a.modo === 'plana') { // deitado no vento, bracos abertos segurando as asas, pernas para tras
+      const g = limite(a.giro, -2.6, 2.6), sobe = limite(a.vy * 0.045, -0.3, 0.3), on = sin(t * 2.1) * 0.04; this.corpo.rotation.set(1.12 - sobe * 1.4 + (a.forte ? 0.28 : 0), 0, -g * 0.24); this.corpo.position.y = 0.42; B(-0.12 + on, 0, 1.42 + on - Math.abs(g) * 0.05, -0.12, 0.1); P('D', 0.1 + sin(t * 2.6) * 0.09, 0.3 + sin(t * 2.6) * 0.12, 0.08); P('E', 0.14 - sin(t * 2.6) * 0.09, 0.42 - sin(t * 2.6) * 0.12, 0.08); j.cabeca.rotation.set(-0.72 + sobe, -g * 0.12, g * 0.1); return;
+    }
+    if (a.modo === 'puxa') { // um braco no cabo, o corpo vai atras dele
+      const v = a.sem ? 0 : 1; this.corpo.rotation.x = 0.35 * v; j.bracoD.rotation.set(-2.75, 0, -0.1); j.antebracoD.rotation.x = -0.12; j.bracoE.rotation.set(-1.9 + a.k * 1.1, 0, 0.5); j.antebracoE.rotation.x = -0.7; P('D', -0.5 + a.k * 0.4, 1.15 - a.k * 0.5); P('E', 0.2, 0.85, 0.05); j.cabeca.rotation.set(-0.5, 0, 0); return;
+    }
+    if (a.modo === 'escala') { // mao e pe trocados, sempre tres apoios
+      const f = t * (a.forte ? 13 : 6.5) * (a.anda > 0.1 ? 1 : 0), s = a.anda > 0.1 ? sin(f) : 0.35; this.corpo.position.z = 0.02; this.corpo.rotation.x = 0.1; for (const [l, q] of [['D', s], ['E', -s]]) { j[`braco${l}`].rotation.set(-2.35 + q * 0.5, 0, l === 'D' ? -0.28 : 0.28); j[`antebraco${l}`].rotation.set(-0.55 - q * 0.45, 0, 0); P(l, -0.75 + q * 0.5, 1.15 - q * 0.45, 0.34); } j.tronco.rotation.set(0.08, 0, s * 0.07); j.cabeca.rotation.set(-0.35, 0, 0); return;
+    }
+    if (a.modo === 'mergulho') { const k = min(1, a.t / 0.2); if (k < 1) { this.corpo.rotation.x = -k * 6.283; this.corpo.position.y = 0.55 * sin(k * Math.PI); B(-1.2, 0, 0.3, -1.4); P('D', -1.6, 1.9); P('E', -1.6, 1.9); return; } this.corpo.rotation.x = 0.55; B(-2.9, 0, 0.22, -0.25); P('D', 0.35, 0.25, 0.05); P('E', -0.7, 1.35, 0.05); j.cabeca.rotation.x = 0.1; return; }
+    const c = limite(-a.vy / 16, -0.5, 1), z = sin(t * 11) * 0.12 * max(0, c); this.corpo.rotation.x = 0.1 + c * 0.12; B(-0.35 - c * 0.5, 0, 1.15 + c * 0.6 + z, -0.35); P('D', -0.55 + c * 0.35 + z, 0.95 - c * 0.3, 0.1); P('E', 0.12 - z, 0.75, 0.1); j.cabeca.rotation.set(0.12 + c * 0.2, 0, 0);
   }
   /** Dentro do barco. b: { modo: 'rema' | 'senta' | 'leme' | 'pe', p: passada do remo, lado, giro } */
   _embarcado(b, t) {

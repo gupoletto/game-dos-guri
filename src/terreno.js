@@ -2,7 +2,7 @@
 // Nao usa three.js e e deterministico: cada jogador gera exatamente o mesmo mapa.
 import { ARENA, INIMIGOS, LAGO, LUGARES, VILA } from './dados.js';
 import { ABERTURAS, COISAS, ILHAS, LEITO, MAR, PEDRAS_MAR, PORTO, TAMPO, TAMPOS, noPier, alturaNoMar, cinzaDaIlha, ilhaEm, lavaDaIlha, neveNoMar, noMar, nomeDoMar, RONDAS } from './ilhas.js';
-import { FUNDO, MARCOS, noFundo } from './historia/lugares.js';
+import { FUNDO, MARCOS, noFundo, TREINO } from './historia/lugares.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { BAIA, BREJO, RAIO, REGIOES, ROCHEDOS, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
 import { faunaDe, nivelDoLugar, semente } from './regras.js';
@@ -170,6 +170,7 @@ export const NPCS = [
   { id: 'mercador', nome: 'Zé do Saco', papel: 'Mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), painel: 'loja', recuo: 0.1 },
   { id: 'cota', nome: 'Dona Cota', papel: 'Montarias', ...noEstabulo(-1.7, 4), painel: 'montarias' },
   { id: 'marola', nome: 'Dona Marola', papel: 'Barqueira', x: -371.4, z: 3.9, r: 1.45, painel: 'barco' },
+  { id: 'altino', nome: 'Altino', papel: 'Inventor', ...TREINO.altino, r: 0.35, painel: 'alto' },
   { id: 'treinador', nome: 'Capitão Tonho', papel: 'Treinador', x: 8, z: -8, r: -0.6, painel: 'treinador' },
   { id: 'bira', nome: 'Mestre Bira', papel: 'Mestre de obras', x: 10.3, z: 13.4, r: olharCentro(10.3, 13.4), painel: 'obras' },
 ];

@@ -10,6 +10,7 @@ import { CAPITULOS, HISTORIA, PROLOGO } from '../src/historia/principal.js';
 import { ESTRANHOS } from '../src/historia/estranhos.js';
 import { PORTO, noMar } from '../src/ilhas.js';
 import { MARE } from '../src/historia/mar.js';
+import { ALTURAS } from '../src/historia/alto.js';
 import { DOMA } from '../src/historia/doma.js';
 import { FORJA, OBRAS_HISTORIA } from '../src/historia/obras.js';
 import { OBRAS, doar, nivelDa, trava as travaDa } from '../src/vila.js';
@@ -23,7 +24,7 @@ import { AGUA, altura, mover, nomeDoLugar } from '../src/terreno.js';
 import { Simulacao } from '../src/simulacao.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
-const TIPOS = new Set(['falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada', 'obra', 'defender', 'casa', 'decorar', 'encantar', 'ilha', 'garrafa', 'barco', 'velejar']);
+const TIPOS = new Set(['falar', 'matar', 'luta', 'colher', 'mexer', 'cavar', 'pocao', 'beber', 'emote', 'seguir', 'pegar', 'corrida', 'chefe', 'horda', 'ir', 'guiar', 'aprender', 'magia', 'domar', 'rodeio', 'arrancada', 'obra', 'defender', 'casa', 'decorar', 'encantar', 'ilha', 'garrafa', 'gancho', 'poleiro', 'pena', 'planar', 'escalar', 'barco', 'velejar']);
 const textos = (m) => [['abre', m.abre], ...m.etapas.flatMap((e, i) => [[`${i}.d`, e.d], [`${i}.depois`, e.depois], [`${i}.achou`, e.achou], [`${i}.sobra`, e.sobra?.fala], ...(e.pontos || []).map((p, k) => [`${i}.p${k}`, p?.fala])])].filter(([, t]) => t);
 
 test('todo dialogo tem fala de gente que existe e termina, qualquer que seja a escolha', () => {
@@ -40,7 +41,7 @@ test('resposta errada volta para a pergunta; marca muda falas de depois', () => 
   n = c.proximo(); assert.equal(n.op.length, 1); c.escolher(n.op[0]); assert.equal(c.proximo().t, 'Isso.'); assert.equal(c.proximo().t, 'Lembrei.'); assert.equal(c.proximo(), null);
 });
 test('dados das missoes: tipos, inimigos, materiais, premios e ligacoes certos', () => {
-  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + MARE.length + OBRAS_HISTORIA.length + FORJA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
+  assert.equal(MISSOES.size, HISTORIA.length + ESTRANHOS.length + LETRAS.length + DOMA.length + MARE.length + ALTURAS.length + OBRAS_HISTORIA.length + FORJA.length + TESOUROS.length + RESGATES.length); assert.equal(CAPITULOS.length, 8);
   for (const m of LISTA) {
     assert.ok(m.nome && m.peso > 0 && m.nivel >= m.minimo && m.etapas.length, m.id); for (const r of m.requer || []) assert.ok(MISSOES.has(r), `${m.id} pede ${r}`);
     assert.ok(m.de ? PESSOAS[m.de] : m.auto || m.acha, `${m.id}: ninguem entrega`); if (m.de) assert.ok(m.abre, m.id);

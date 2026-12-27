@@ -16,6 +16,8 @@ export const LAMPIOES = [[-4, 56], [-47, 20], [54, -13], [24, -64]].map(([x, z])
 /** Pedras das runas: cada uma ensina uma magia (magias.js). A face lisa olha para a vila. */
 export const PEDRAS = Object.fromEntries(Object.entries({ luz: ['Pedra da Luz', -91, -67], raio: ['Pedra do Raio', -60, 70], vento: ['Pedra do Vento', -202, 54], agua: ['Pedra da Água', 136, 166], fogo: ['Pedra do Fogo', 264, -62], vazio: ['Pedra do Vazio', 28, 284], terra: ['Pedra da Terra', -300, 20], gelo: ['Pedra do Gelo', 172, -222], estrela: ['Pedra da Estrela', -44, -326] }).map(([id, [nome, x, z]]) => [id, { id, nome, x, z, r: Math.atan2(-x, -z) }]));
 
+/** Onde o Altino ensina a subir, a oeste da vila. */
+export const TREINO = { torre: { x: -114, z: 10 }, sopro: { x: -88, z: 14 }, oficina: { x: -101, z: -8 }, altino: { x: -98.4, z: -0.4 } };
 export const MARCOS = [
   { id: 'mesa', peca: 'mesa_sete', x: MESA.x, z: MESA.z, r: 0, circulo: 1.5 },
   ...LAMPIOES.map((l, i) => ({ id: `lampiao${i}`, peca: 'lampiao', ...l, r: Math.atan2(-l.x, -l.z), circulo: 0.2, limpa: 3 })),
@@ -47,6 +49,8 @@ export const MARCOS = [
   ...[[238, 34], [-214, 130], [150, 262], [-52, -128], [-262, -176], [170, -238]].map(([x, z], i) => ({ id: `totem${i}`, peca: 'totem_cobra', x, z, r: i * 1.3, circulo: 0.6, limpa: 5 })),
   ...roda(RODA_NEVE.x, RODA_NEVE.z, 7, 4.6, (x, z, a) => ({ peca: 'boneco_neve', x, z, r: a + Math.PI, circulo: 0.42, limpa: 4 })),
   ...FAROIS_PICO.map((p, i) => ({ id: `farol${i}`, peca: 'fogueira', ...p, r: 0, circulo: 0.8, limpa: 5 })),
+  // alturas: a oficina enterrada, a torre de treino e o ventilador que sopra para cima
+  { id: 'oficina_alto', nome: 'Oficina do Altino', peca: 'oficina_altino', ...TREINO.oficina, r: 0.2, circulo: 3.9, limpa: 26 }, { id: 'treino', peca: 'torre_treino', ...TREINO.torre, r: 0.5, furos: [[-1.9, -1.9, 0.4], [1.9, -1.9, 0.4], [1.9, 1.9, 0.4], [-1.9, 1.9, 0.4]], limpa: 6 }, { id: 'ventilador', peca: 'ventilador', ...TREINO.sopro, r: 2.4, circulo: 2.3, limpa: 6 },
   // magia
   ...Object.values(PEDRAS).map((p) => ({ id: `runa_${p.id}`, nome: p.nome, peca: 'pedra_runa', x: p.x, z: p.z, r: p.r, circulo: 1.05, limpa: 7 })),
 ];
