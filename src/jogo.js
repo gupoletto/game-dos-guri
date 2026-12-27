@@ -15,6 +15,9 @@ import { IMOVEIS, casaValida, casasValidas, imovelDoLote, loteDoImovel, portaDe,
 import { Cavalgada, Estabulo } from './cavalgar.js';
 import { montariaDaRede, montariaEmUso, montariaParaRede } from './montarias.js';
 import { Magia } from './magia.js';
+import { barcoDaRede, barcoParaRede } from './barcos.js';
+import { PORTO, noMar } from './ilhas.js';
+import { Navegacao } from './mar.js';
 import { Mascotes } from './domar.js';
 import { mascoteDaRede, mascoteParaRede } from './mascotes.js';
 import { Social } from './social.js';
@@ -37,20 +40,22 @@ import { ENCANTOS, acordada } from './encantos.js';
 import { abriuEspaco, apoioDaRede, bloquear, calcularFicha, criarItem, danoRecebido, ganharXp, itemValido, limitar, multElemento, multHabilidade, ouroInimigo, rolarGolpe, semente, sortear, sortearRaridade, vantagem, xpInimigo } from './regras.js';
 import { config, salvar, salvarConfig } from './save.js';
 import { Simulacao, lerLinha, raioDe } from './simulacao.js';
-import { AGUA, CASAS, altura, cinzaEm, colidir, dentroDeCasa, lavaEm, mover, neveEm, DITOS, nomeDoLugar, rampaDe, PODIO } from './terreno.js';
+import { AGUA, CASAS, PODIO, PORTAIS, altura as fundo, cinzaEm, colidir, dentroDeCasa, lavaEm, mover as andar, neveEm, DITOS, nomeDoLugar, piso as altura, rampaDe } from './terreno.js'; // altura: onde as coisas aparecem (a tona da agua conta como chao); fundo: o chao de verdade
 
 const { sin, cos, atan2, hypot, min, max, abs, PI, random } = Math;
 const dist = (a, b) => hypot(a.x - b.x, a.z - b.z), difAng = (a, b) => abs(((a - b + PI * 3) % (PI * 2)) - PI), v1 = new THREE.Vector3(), v2 = new THREE.Vector3();
 const giraPara = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
 const FRENTE_CASA = (c) => portaDe(c);
+/** Gente sabe nadar: nao para na beira do fundo. */
+const mover = (p, x, z, raio) => andar(p, x, z, raio, true);
 export const MOCHILA_MAX = 48;
-const ehBaixo = (t) => t.startsWith('erva') || t === 'cogumelo';
+const ehBaixo = (t) => t.startsWith('erva') || t === 'cogumelo' || t === 'concha';
 const CONTATO = { fogo: '#ff8a3c', veneno: '#8ad14f', gelo: '#9be0ff' };
 
 export class Jogo {
   constructor({ cena, camera, renderer, mundo, ef, imagem, ctl }) {
     Object.assign(this, { cena, camera, renderer, mundo, ef, imagem, ctl, ui: null, rede: new Rede(), ligado: false, t: 0, vistos: {}, chegou: 0, ritmo: 1, congela: 0, ranking: new Ranking(), vantagem: vantagens() }); this.podio = new Podio(cena);
-    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.decorar = new Decorar(this);
+    this.cam = { yaw: 0, alt: 0.36, dist: 8, x: 0, y: 0, z: 0 }; this.inimigos = new Map(); this.outros = new Map(); this.tiros = []; this.zonas = []; this.saques = []; this.agenda = []; this.soltos = []; this.estabulo = new Estabulo(cena); this.social = new Social(this); this.magia = new Magia(this); this.mascotes = new Mascotes(this); this.forte = new Fortaleza(this); this.lar = new Lar(this); this.mar = new Navegacao(this); this.mundao = new Mundao(this); this.briga = new Briga(this); this.decorar = new Decorar(this);
     this.mira = new THREE.Mesh(new THREE.RingGeometry(0.86, 1, 40).rotateX(-PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd24a', transparent: true, opacity: 0.8, depthWrite: false })); this.mira.visible = false; cena.add(this.mira);
     this.rede.ouvir = (t, d, de) => this._rede(t, d, de);
     this.ranking.mudou = () => { this._topo = null; if (this.ligado) this.ui?.marcar(); };
@@ -65,12 +70,12 @@ export class Jogo {
     this.cena.add(this.eu.b.grupo); this.mudou(true); this.eu.vida = this.ficha.vidaMax; this.eu.mana = this.ficha.manaMax; this.cam.yaw = novo ? 0 : c.r; this.cam.dist = this.cam.zoom = config.distancia || this.distPadrao(); this.cam.x = this.eu.x; this.cam.z = this.eu.z; this.cam.y = altura(this.eu.x, this.eu.z);
     if (codigo) await this.rede.conectar(codigo, () => this._ficha()); this.mundo.irParaHora(codigo ? null : 0.37);
     this.eu.id = this.rede.eu; this._novaSim(); this.forte.iniciar(); this._casas(); this.ligado = true; this.ui.entrar();
-    this.mundao.comecou(); this.aventura.iniciar(novo); this.magia.iniciar(); this.mascotes.iniciar(); if (!config.viuGuarda) this.apos(novo ? 14 : 5, () => this._novidade());
+    this.mundao.comecou(); this.aventura.iniciar(novo); this.magia.iniciar(); this.mascotes.iniciar(); this.mar.lembrar(); if (!config.viuGuarda) this.apos(novo ? 14 : 5, () => this._novidade()); if (!config.viuMar && heroi.nivel >= 4) this.apos(config.viuGuarda ? 6 : 13, () => this._mareNova());
     clearInterval(this._salva); this._salva = setInterval(() => { this.salvar(); this._placar(); }, 12000); const pr = premioDaSemana(fechou, heroi.nivel); if (pr) this.apos(4, () => { this.dar({ ouro: pr.ouro, item: acordada(criarItem({ nivel: heroi.nivel, raridade: pr.raridade })) }); som('raro'); this.ui.banner(`Divisão ${divisaoDe(fechou).nome}`, `A semana fechou com ${fechou} pontos · +${pr.ouro} de ouro e um item`); });
     if (this.ranking.dentro) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); this._placar(); });
   }
   async parar() {
-    if (!this.ligado) return; this.mundao.sair(); this.social.encerrar(); this.magia.parar(); this.briga.parar(); this.mascotes.parar(); this.forte.parar(); this.desmontar(true); this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
+    if (!this.ligado) return; this.mundao.sair(); this.social.encerrar(); this.magia.parar(); this.briga.parar(); this.mascotes.parar(); this.forte.parar(); this.mar.parar(); this.desmontar(true); this.salvar(); this.ligado = false; this.aventura.parar(); this.podio.limpar(); clearInterval(this._salva); await this.rede.sair();
     for (const i of this.inimigos.values()) this._tirar(i); for (const o of this.outros.values()) this._tirarOutro(o); this.inimigos.clear(); this.outros.clear();
     for (const t of this.tiros) this.ef.soltar(t.o); for (const s of this.saques) s.o.removeFromParent(); this.tiros = []; this.saques = []; this.zonas = []; this.eu.b.limpar(); this.eu.b.grupo.removeFromParent(); this.ef.esquecer(this.eu.b); this.mundo.fecharInterior(); this.sim = null; this.horda = null;
   }
@@ -101,7 +106,7 @@ export class Jogo {
   async entrarNoRanking() { const ok = await this.ranking.entrar(this.fichaRanking()); if (ok) { await this.ranking.buscar(true); this.mudou(); this.rede.anunciar(); } return ok; }
   _placar() { if (!this.ligado || !this.ranking.dentro) return; this.ranking.publicar(this.fichaRanking()); if (Date.now() - this.ranking.quando > 6e5) this.ranking.buscar().then((ok) => { if (ok && this.ligado) this.mudou(); }); }
   get topo() { const s = temporada(); if (!this._topo || this._topo.s !== s) { let l = this.ranking.lista(); if (l.length < 2) { const a = ordenar([...this.ranking.gente.values()], s - 1); if (a.length > l.length) l = a; } this._topo = { s, l: l.slice(0, 3) }; } return this._topo.l; }
-  _ficha() { const h = this.heroi; return { vila: h.vila.n, pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { ...h.casa, bau: undefined }, casas: h.casas, montaria: montariaParaRede(h), mascote: mascoteParaRede(h), duelos: h.duelos, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
+  _ficha() { const h = this.heroi; return { vila: h.vila.n, pk: this.ranking.pk, lugar: this.vantagem.lugar?.ate || 0, nome: h.nome.slice(0, 18), nivel: h.nivel, classe: h.classe === 'propria' ? h.classePropria.nome : h.classe, ap: h.aparencia, visual: visualDe(h), casa: { ...h.casa, bau: undefined }, casas: h.casas, montaria: montariaParaRede(h), barco: barcoParaRede(h), mascote: mascoteParaRede(h), duelos: h.duelos, lote: this.eu.lote, guilda: { nome: h.guilda.nome, cor: h.guilda.cor } }; }
 
   // ================================================================ rede
   _rede(t, d, de) {
@@ -109,14 +114,14 @@ export class Jogo {
     const o = this.outros.get(de);
     if (t === 'entrou' || t === 'mudou') {
       let n = o; if (!n) { n = { id: de, x: 0, z: 12, r: 0, vel: 0, y: 0, tx: 0, tz: 12, tr: 0, vida: 1, vidaMax: 1, vivo: true, b: new Boneco() }; this.outros.set(de, n); this.cena.add(n.b.grupo); this.ui.mensagem(null, `${d.nome} entrou ${this.mundao.ativo ? 'no Mundão' : 'na sala'}`); som('missao'); }
-      n.info = d; d.vila = niveisValidos(d.vila); d.casa = casaValida(d.casa); d.casas = casasValidas(d.casas); d.montaria = montariaDaRede(d.montaria); d.mascote = mascoteDaRede(d.mascote); d.duelos = duelosValidos(d.duelos); n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
+      n.info = d; d.vila = niveisValidos(d.vila); d.casa = casaValida(d.casa); d.casas = casasValidas(d.casas); d.montaria = montariaDaRede(d.montaria); d.barco = barcoDaRede(d.barco); d.mascote = mascoteDaRede(d.mascote); d.duelos = duelosValidos(d.duelos); n.lugar = [1, 2, 3].includes(d.lugar) ? d.lugar : 0; if (d.pk) this.ranking.amigo(d.pk, d.nome); try { n.b.montar(d.ap, d.visual); } catch { n.b.montar(aparenciaAleatoria(semente(1)), { peito: 'tunica', pernas: 'calca', pes: 'botas' }); } n.gigante = null;
       if (d.lote === this.eu.lote && d.entrei < this.rede.entrei && !(this.mundao.ativo && this.mundao.eu?.lote >= 0)) { const uso = new Set([...this.outros.values()].map((x) => x.info?.lote)); this.eu.lote = [0, 1, 2, 3, 4, 5, 6, 7].find((i) => !uso.has(i)) ?? 0; this.rede.anunciar(); }
       this.forte.recalcular(); this._casas(); this.ui.marcar(); return;
     }
     if (t === 'saiu') { this.social.saiu(de); if (o) { this.ui.mensagem(null, `${o.info?.nome || 'Alguém'} saiu`); this._tirarOutro(o); this.outros.delete(de); } this.forte.recalcular(); this.sim?.sair(de); this._casas(); this.ui.marcar(); return; }
     if (t === 'anfitriao') { if (this.ligado && this.rede.mando && this.sim) { this.sim.jogador(this.eu.id, this._estadoSim()); this.sim.adotar([...this.inimigos.values()].filter((i) => !i.morto).map((i) => ({ id: i.id, tipo: i.tipo, nivel: i.nivel, x: i.x, z: i.z, vida: i.vida, vidaMax: i.vidaMax, elite: i.elite, bravo: i.bravo })), this.forte.bruto); if (!this.forte.bruto && this.forte.v) this.sim.defesa = { praca: this.forte.v[0] / 100, portoes: this.forte.v[1].map((p) => p / 100) }; } else if (this.ligado) { this._limparInimigos(); this._novaSim(); } this.ui?.marcar(); return; }
     if (!o) return; if (t === 'conv' || t === 'tr' || t === 'du') return this.social.receber(t, d, o);
-    if (t === 'st') { [o.tx, o.tz, o.tr, o.vel, o.vida, o.vidaMax, o.flags, o.nivel] = d; o.vivo = !!(o.flags & 1); if (dist({ x: o.x, z: o.z }, { x: o.tx, z: o.tz }) > 14) { o.x = o.tx; o.z = o.tz; } if (this.mando) this.sim.jogador(de, { x: o.tx, z: o.tz, vivo: o.vivo, nivel: o.nivel, furtivo: !!(o.flags & 2), cena: !!(o.flags & 16) }); }
+    if (t === 'st') { [o.tx, o.tz, o.tr, o.vel, o.vida, o.vidaMax, o.flags, o.nivel] = d; o.vivo = !!(o.flags & 1); this.mar.receber(o, d[8]); if (dist({ x: o.x, z: o.z }, { x: o.tx, z: o.tz }) > 14) { o.x = o.tx; o.z = o.tz; } if (this.mando) this.sim.jogador(de, { x: o.tx, z: o.tz, vivo: o.vivo, nivel: o.nivel, furtivo: !!(o.flags & 2), cena: !!(o.flags & 16), ...this.mar.alvoDe(o) }); }
     else if (t === 'vl') this.forte.receber(d, o);
     else if (t === 'mu') this.mundao.chamado();
     else if (t === 'cs') { if (this.mando && Number.isInteger(d)) this.sim.consertar(de, d); }
@@ -139,7 +144,7 @@ export class Jogo {
     else if (t === 'reviver') { if (!this.eu.vivo) this.reviver(0.4); }
     else if (t === 'presente') { const it = d?.item && itemValido(d.item); if (it) { this.heroi.mochila.push(it); this.ui.aviso(`${o.info?.nome} te deu ${it.nome}`, 'bom'); som('item'); this.ui.marcar(); } else if (d?.ouro > 0) { const q = min(1e6, Math.floor(+d.ouro) || 0); this.heroi.ouro += q; this.ui.aviso(`${o.info?.nome} te deu ${q} de ouro`, 'bom'); som('moeda'); this.ui.marcar(); } }
   }
-  _tirarOutro(o) { o.monta?.sair(); o.pet?.sair(); o.pet = null; o.b.limpar(); o.b.grupo.removeFromParent(); this.ef.esquecer(o.b); }
+  _tirarOutro(o) { this.mar.tirar(o); o.monta?.sair(); o.pet?.sair(); o.pet = null; o.b.limpar(); o.b.grupo.removeFromParent(); this.ef.esquecer(o.b); }
   _casas() { this.lar.pintar(); }
   donoDe(lote) {
     const m = imovelDoLote(lote); if (m) { if (temCasa(this.heroi, m.id)) return { nome: this.heroi.nome, casa: this.heroi.casas[m.id], minha: true, imovel: m }; for (const o of this.outros.values()) if (o.info?.casas?.[m.id]) return { nome: o.info.nome, casa: o.info.casas[m.id], imovel: m }; return null; }
@@ -148,7 +153,7 @@ export class Jogo {
   /** Lugar do mapa onde fica a casa em que a pessoa entrou. */
   foraDaCasa(x = this.eu.x) { const l = loteDe(x); return imovelDoLote(l) || CASAS[l] || CASAS[this.eu.lote]; }
   entrarEm(lote) { this.lar.entrar(lote); }
-  _estadoSim() { const e = this.eu; return { x: e.x, z: e.z, vivo: e.vivo, nivel: this.heroi.nivel, furtivo: this.ficha.furtivo, cena: this.emCena || !!this.social.duelo }; }
+  _estadoSim() { const e = this.eu; return { x: e.x, z: e.z, vivo: e.vivo, nivel: this.heroi.nivel, furtivo: this.ficha.furtivo, cena: this.emCena || !!this.social.duelo, ...this.mar.alvo() }; }
   _golpear(g) { if (this.mando) this.sim.golpe(this.eu.id, g); else this.rede.enviar('golpe', g, this.rede.anfitriao); }
 
   // ================================================================ inimigos na tela
@@ -158,22 +163,24 @@ export class Jogo {
       const d = lerLinha(l); vistos.add(d.id); let i = this.inimigos.get(d.id); if (i?.morto) continue;
       if (!i) {
         const c = criarInimigo(d.tipo); i = { id: d.id, tipo: d.tipo, d: INIMIGOS[d.tipo], c, x: d.x, z: d.z, r: d.r, y: altura(d.x, d.z), malhas: [], raio: raioDe(d.tipo, d.elite), nasce: 0, flash: 0, alturaTopo: 0 };
-        if (d.elite) { c.grupo.scale.multiplyScalar(1.3); } for (const g of [c.grupo, c.longo]) g?.traverse((m) => { if (m.isMesh) i.malhas.push([m, m.material]); }); i.esc = c.grupo.scale.x; i.topo = ({ slime: 1.0, lobo: 1.25, javali: 1.2, urso: 1.75, aranha: 1.1, dragao: 3.3, serpente: 2.7, humano: 1.65, ariete: 2.1 }[i.d.rig]) * i.esc; this.cena.add(c.grupo); this.inimigos.set(d.id, i);
+        if (d.elite) { c.grupo.scale.multiplyScalar(1.3); } for (const g of [c.grupo, c.longo]) g?.traverse((m) => { if (m.isMesh) i.malhas.push([m, m.material]); }); i.esc = c.grupo.scale.x; i.topo = ({ slime: 1.0, lobo: 1.25, javali: 1.2, urso: 1.75, aranha: 1.1, dragao: 3.3, serpente: 2.7, humano: 1.65, ariete: 2.1, caranguejo: 0.95, gaviao: 0.8, morsa: 1.3, aguaviva: 1, tubarao: 1, salamandra: 0.8, vento: 1.9, mae: 1.2, kraken: 3.6, navio: 4 }[i.d.rig]) * i.esc; this.cena.add(c.grupo); this.inimigos.set(d.id, i);
       }
       const vidaAntes = i.vida; Object.assign(i, { nivel: d.nivel, tx: d.x, tz: d.z, tr: d.r, vel: d.vel, vida: d.vida, vidaMax: d.vidaMax, elite: d.elite, preso: d.preso, lento: d.lento, dot: d.dot, furia: d.furia, bravo: d.bravo, sumiu: 0 }); if (vidaAntes > d.vida + 0.5) i.barraAte = this.t + 6;
     }
     for (const [id, i] of this.inimigos) if (!vistos.has(id) && !i.morto && (i.sumiu = (i.sumiu || 0) + 1) > 6) { this._tirar(i); this.inimigos.delete(id); }
   }
   _tirar(i) { i.c.limpar?.(); i.c.grupo.removeFromParent(); this.ef.esquecer(i.c); if (i.id === this.alvo?.id) this.alvo = null; }
+  /** Bicho da agua fica na onda, o que voa passa por cima, o resto pisa no chao. */
+  _yDe(i) { return i.d.agua ? this.mar.tona(i.x, i.z) : i.d.voa ? altura(i.x, i.z) : fundo(i.x, i.z); }
   _moverInimigos(dt) {
     for (const [id, i] of this.inimigos) {
       const g = i.c.grupo; if (i.flash > 0) { i.flash -= dt; if (i.flash <= 0) for (const [m, mat] of i.malhas) m.material = mat; }
       if (i.morto) {
-        i.morto += dt; if (i.empurra) { const k = max(0, 1 - i.morto * 2.2); i.x += i.empurra[0] * dt * k; i.z += i.empurra[1] * dt * k; } i.c.animar(dt, { morto: true, vel: 0 }); g.position.set(i.x, altura(i.x, i.z) - max(0, i.morto - 1.7) * 1.1 * i.esc, i.z); if (i.morto > 2.8) { this._tirar(i); this.inimigos.delete(id); } continue;
+        i.morto += dt; if (i.empurra) { const k = max(0, 1 - i.morto * 2.2); i.x += i.empurra[0] * dt * k; i.z += i.empurra[1] * dt * k; } i.c.animar(dt, { morto: true, vel: 0 }); g.position.set(i.x, this._yDe(i) - max(0, i.morto - 1.7) * 1.1 * i.esc, i.z); if (i.morto > 2.8) { this._tirar(i); this.inimigos.delete(id); } continue;
       }
-      const k = 1 - Math.exp(-dt * 11); i.x += (i.tx - i.x) * k; i.z += (i.tz - i.z) * k; i.y = altura(i.x, i.z); i.r = giraPara(i.r, i.tr, dt * 10); i.nasce = min(1, i.nasce + dt * 3);
+      const k = 1 - Math.exp(-dt * 11); i.x += (i.tx - i.x) * k; i.z += (i.tz - i.z) * k; i.y = this._yDe(i); i.r = giraPara(i.r, i.tr, dt * 10); i.nasce = min(1, i.nasce + dt * 3);
       if (i.acao) { i.acao.t += dt / i.acao.dur; if (i.acao.t >= 1) { i.acao = null; this.ef.rastro(i.c, false); } else if (i.d.arma && !i.d.tiro) this.ef.rastro(i.c, i.acao.t > 0.3 && i.acao.t < 0.6, '#ff7a5a'); }
-      const longe = dist(i, this.eu) > 60; if (!longe || (this._q & 3) === 0) i.c.animar(longe ? dt * 4 : dt, { vel: i.preso ? 0 : i.vel, acao: i.acao, guarda: i.bravo, rampa: longe ? null : rampaDe(i.x, i.z, i.r), preso: i.preso });
+      const longe = dist(i, this.eu) > 60; if (!longe || (this._q & 3) === 0) i.c.animar(longe ? dt * 4 : dt, { vel: i.preso ? 0 : i.vel, acao: i.acao, guarda: i.bravo, rampa: longe || i.d.agua ? null : rampaDe(i.x, i.z, i.r), preso: i.preso, onda: i.d.barco ? this.mundo.mar?.balanco(i.x, i.z, i.r, 4) : undefined });
       const treme = i.preso ? sin(this.t * 60) * 0.03 : 0, bate = i.flash > 0 ? 1 + i.flash * 0.9 : 1; g.position.set(i.x + treme, i.y, i.z); g.rotation.y = i.r; this.briga.entortar(i, g, dt); g.scale.set(i.esc * i.nasce * bate, i.esc * i.nasce * (2 - bate), i.esc * i.nasce * bate);
       if (this._q % 4 === 0) { if (i.dot) this.ef.jato({ x: i.x, y: i.y + i.topo * 0.5, z: i.z, n: 1, cor: i.corDot || '#ff8a3c', vel: 0.8, vida: 0.6, tam: 0.18, grav: -1.5, espalha: i.raio }); if (i.lento) this.ef.jato({ x: i.x, y: i.y + 0.3, z: i.z, n: 1, cor: '#9be0ff', vel: 0.4, vida: 0.5, tam: 0.14, grav: 0, espalha: i.raio }); if (i.elite) this.ef.jato({ x: i.x, y: i.y + 0.2, z: i.z, n: 1, cor: '#c07bff', vel: 0.6, vida: 0.7, tam: 0.16, grav: -1.4, espalha: i.raio }); if (i.d.fogo && !longe) this.ef.jato({ x: i.x, y: i.y + i.topo * 0.4, z: i.z, n: 1, cor: '#ff7a24', vel: 0.5, vida: 0.8, tam: 0.12, grav: -1.6, espalha: i.raio }); }
     }
@@ -182,9 +189,9 @@ export class Jogo {
   // ================================================================ o que o anfitriao avisa
   _evento(t, d) {
     const e = this.eu, i = d?.id && this.inimigos.get(d.id);
-    if (t === 'dano') { if (hypot(d.x - e.x, d.z - e.z) < d.k && this.receber(d.d, d.n, d.e, d.x, d.z) && d.m) this.aventura.mordida(); }
+    if (t === 'dano') { if (hypot(d.x - e.x, d.z - e.z) < d.k + this.mar.raio && this.receber(d.d, d.n, d.e, d.x, d.z) && d.m) this.aventura.mordida(); }
     else if (t === 'acao') { if (i && !i.morto) i.acao = { anim: d.a || i.c.animAtaque, t: 0, dur: d.t }; if (i?.d.chefe) som('rugido', dist(i, e)); }
-    else if (t === 'tiro') { const o = this.ef.projetil(d.k); o.position.set(d.x, altura(d.x, d.z) + d.h, d.z); this.tiros.push({ o, a: d.a, vx: sin(d.a) * d.v, vz: cos(d.a) * d.v, vida: 26 / d.v, de: 'inimigo', d }); som(d.k === 'flecha' ? 'flecha' : 'magia', hypot(d.x - e.x, d.z - e.z)); }
+    else if (t === 'tiro') { const o = this.ef.projetil(d.k); o.position.set(d.x, altura(d.x, d.z) + d.h, d.z); this.tiros.push({ o, a: d.a, vx: sin(d.a) * d.v, vz: cos(d.a) * d.v, vida: 26 / d.v, de: 'inimigo', d }); som(d.k === 'flecha' ? 'flecha' : d.k === 'bala' ? 'canhao' : 'magia', hypot(d.x - e.x, d.z - e.z)); if (d.k === 'bala') this.ef.jato({ x: d.x, y: o.position.y, z: d.z, n: 7, cor: '#dcdce2', vel: 1.2, vida: 0.8, tam: 0.35, grav: -0.8, brilho: false, dx: sin(d.a) * 3, dz: cos(d.a) * 3, cresce: 1, alfa: 0.5 }); }
     else if (t === 'aviso') this._aviso(d);
     else if (t === 'morte') this._morreu(d, i);
     else if (t === 'furia') { this.ef.explosao(d.x, altura(d.x, d.z) + 1.5, d.z, 4, '#ff3a2a'); som('rugido', 0); this.ui.aviso(i?.d.rig === 'serpente' ? 'Ela está com fome de novo.' : `${i?.d.nome || 'O chefe'} ficou furioso!`, 'ruim'); }
@@ -198,7 +205,7 @@ export class Jogo {
   _aviso(d) {
     const cor = d.e === 'fogo' ? '#ff6a1c' : d.e === 'gelo' ? '#6fc8ff' : '#ff4a3c'; this.ef.aviso({ ...d, cor });
     this.apos(d.t, () => {
-      const e = this.eu, dx = e.x - d.x, dz = e.z - d.z, m = hypot(dx, dz), lg = hypot(d.x - e.x, d.z - e.z); let pega = false;
+      const e = this.eu, dx = e.x - d.x, dz = e.z - d.z, m = max(0, hypot(dx, dz) - this.mar.raio * 0.6), lg = hypot(d.x - e.x, d.z - e.z); let pega = false;
       if (d.f === 'circulo') { pega = m < d.r + 0.2; this.ef.anel(d.x, d.z, d.r * 1.1, cor, 0.45); this.ef.poeira(d.x, d.z, 8, 0.9); if (d.raiz) this.ef.pilar(d.x, d.z, d.r * 0.55, d.e ? cor : '#7cc45a', 0.6); if (lg < 24) { this.ef.tremer(d.raiz ? 0.14 : 0.4); som('impacto', lg); } }
       if (d.f === 'anel') { pega = m < d.r && m > d.r0 && !(e.pulo > 0.35); this.ef.anel(d.x, d.z, d.r, cor, 0.6); for (let k = 0; k < 26; k++) { const a = (k / 26) * 6.283, r = d.r0 + random() * (d.r - d.r0); this.ef.jato({ x: d.x + sin(a) * r, y: altura(d.x, d.z) + 0.2, z: d.z + cos(a) * r, n: 2, cor, vel: 1, sobe: 3, vida: 0.7, tam: 0.45, grav: 3, espalha: 0.5 }); } if (lg < 30) { this.ef.tremer(0.5); som('fogo', lg); } }
       if (d.f === 'cone') { pega = m < d.r && difAng(atan2(dx, dz), d.a) < d.ab / 2; for (let k = 0; k < 40; k++) { const a = d.a + (random() - 0.5) * d.ab, v = 8 + random() * 16; this.ef.jato({ x: d.x + sin(a) * 2, y: altura(d.x, d.z) + 1.4, z: d.z + cos(a) * 2, n: 1, cor, vel: 0.6, vida: 0.7, tam: 0.7, grav: 2, dx: sin(a) * v, dz: cos(a) * v, cresce: 0.8 }); } som(d.e === 'fogo' ? 'fogo' : 'gelo', lg); }
@@ -279,7 +286,7 @@ export class Jogo {
   trocarAlvo() { const e = this.eu, l = this._alvos().filter((i) => dist(i, e) < 30).sort((a, b) => dist(a, e) - dist(b, e)); if (!l.length) return; const k = l.indexOf(this.alvo); if (this.alvo) this.alvo.fixo = false; this.alvo = l[(k + 1) % l.length]; this.alvo.fixo = true; }
   _dirMouse() { if (this.ctl.travado) return this.cam.yaw + PI; if (performance.now() - this.ctl.mouse.viu > 1500) return null; const p = v1.set((this.ctl.mouse.x / innerWidth) * 2 - 1, 1 - (this.ctl.mouse.y / innerHeight) * 2, 0.5).unproject(this.camera).sub(this.camera.position); if (p.y > -0.02) return atan2(p.x, p.z); const k = (this.eu.y + 0.5 - this.camera.position.y) / p.y; return atan2(this.camera.position.x + p.x * k - this.eu.x, this.camera.position.z + p.z * k - this.eu.z); }
   atacar() {
-    if (this.coleta) return this._apertaColeta(); const e = this.eu, a = this.ficha.arma; this.desmontar(); if (!e.vivo || e.dash || e.rola || (e.acao && e.acao.t < (e.acao.basico ? 0.8 : 0.72))) return false; e.guarda = false;
+    if (this.coleta) return this._apertaColeta(); { const r = this.mar.atacar(); if (r !== null) return r; } const e = this.eu, a = this.ficha.arma; this.desmontar(); if (!e.vivo || e.dash || e.rola || (e.acao && e.acao.t < (e.acao.basico ? 0.8 : 0.72))) return false; e.guarda = false;
     if (this.t - (e.fimAtaque || 0) > 0.75) e.combo = 0;
     const dir = this._dirMouse() ?? e.r, al = this._melhorAlvo(a.projetil ? a.alcance : a.alcance + 2.2, dir), B = this.briga, tonto = !!al && B.tonto(al) && dist(al, e) - al.raio < (a.projetil ? 10 : a.alcance + 2), q = escolherGolpe(this.ficha.tipoArma, a, { t: this.t, combo: e.combo, noAr: e.salta > 0 && e.pulo > 0.3, rolouEm: e.rolouEm, contraAte: e.contraAte }, tonto), g = q.g;
     if (q.quando) { e.combo = 0; e.rolouEm = -9; e.contraAte = 0; } else e.combo++;
@@ -297,7 +304,7 @@ export class Jogo {
     this._quebraFurtivo();
   }
   _quebraFurtivo() { const e = this.eu, n = e.ativos.length; if (!this.ficha.furtivo) return; e.ativos = e.ativos.filter((a) => !a.bonus.furtivo); if (e.ativos.length !== n) this.mudou(); }
-  _boca() { const e = this.eu, h = this.ficha.gigante ? 1.6 : 1.05; return { x: e.x + sin(e.r) * 0.6, y: e.y + h, z: e.z + cos(e.r) * 0.6 }; }
+  _boca() { const b = this.mar.boca(); if (b) return b; const e = this.eu, h = this.ficha.gigante ? 1.6 : 1.05; return { x: e.x + sin(e.r) * 0.6, y: e.y + h, z: e.z + cos(e.r) * 0.6 }; }
   _atirar(g, al, q, golpe) {
     const a = this.ficha.arma, p = this._boca(), ang = al && !al.morto ? atan2(al.x - p.x, al.z - p.z) : this.eu.r, magia = a.projetil === 'magia'; this.eu.r = ang;
     this._lancar({ visual: a.projetil, n: g.flechas || 1, abre: g.abre || 0, vel: magia ? 24 : 38, alcance: a.alcance, tam: g.grande ? 1.9 : 1, explode: g.grande ? 2.4 : 0, persegue: magia, enc: this.briga.visual, critico: q.critico, cor: magia ? (this.heroi.equip.arma?.raridade || this.briga.visual ? this.corArma() : CORES_TIRO.magia) : null }, g.mult * q.mult, ang, al, 'eu', p, { arma: golpe }); som(magia ? 'magia' : 'flecha'); this._quebraFurtivo();
@@ -313,7 +320,7 @@ export class Jogo {
       const p = t.o.position; t.vida -= dt; this.ef.rastroProjetil(t.o, dt);
       if (t.de === 'inimigo') {
         p.x += t.vx * dt; p.z += t.vz * dt; p.y += (altura(p.x, p.z) + min(1, t.d.h) - p.y) * min(1, dt * 5); t.o.rotation.y = t.a;
-        if (e.vivo && hypot(p.x - e.x, p.z - e.z) < 0.55 && abs(p.y - e.y) < 2.2 && this.receber(t.d.d, t.d.n, t.d.e, p.x - t.vx, p.z - t.vz)) { this.ef.jato({ x: p.x, y: p.y, z: p.z, n: 10, cor: t.o.userData.cor, vel: 3, vida: 0.4, tam: 0.18 }); this.ef.soltar(t.o); return false; }
+        if (e.vivo && (e.barco ? this.mar.acerta(p.x, p.z) : hypot(p.x - e.x, p.z - e.z) < 0.55 && abs(p.y - e.y) < 2.2) && this.receber(t.d.d, t.d.n, t.d.e, p.x - t.vx, p.z - t.vz)) { this.ef.jato({ x: p.x, y: p.y, z: p.z, n: 10, cor: t.o.userData.cor, vel: 3, vida: 0.4, tam: 0.18 }); this.ef.soltar(t.o); return false; }
         if (t.vida <= 0) { this.ef.soltar(t.o); return false; } return true;
       }
       const h = t.h; if (h.persegue && t.alvo && !t.alvo.morto) { t.a = giraPara(t.a, atan2(t.alvo.x - p.x, t.alvo.z - p.z), dt * 7); t.vx = sin(t.a) * t.vel; t.vz = cos(t.a) * t.vel; t.vy = (t.alvo.y + t.alvo.topo * 0.5 - p.y) * 5; }
@@ -410,7 +417,7 @@ export class Jogo {
 
   // ================================================================ levar dano, curar, morrer
   receber(bruto, nivel, efeito, x, z, empurra = 0) {
-    const e = this.eu, f = this.ficha; if (!e.vivo || !this.ligado || this.emCena || this.social.duelo || this.desviou()) return false;
+    const e = this.eu, f = this.ficha; if (!e.vivo || !this.ligado || this.emCena || this.social.duelo) return false; { const r = this.mar.apanhar(bruto, nivel, efeito, x, z); if (r !== null) return r; } if (this.desviou()) return false;
     let d = danoRecebido(bruto, nivel, f, this.heroi.nivel); if (efeito === 'fogo') d = Math.round(d * max(0, 1 - f.resFogo / 100)); if (efeito === 'gelo') d = Math.round(d * max(0.25, 1 - f.resFrio / 140));
     const segurou = d > 0 ? this.defender(d, x, z) : null; if (segurou !== null) { if (segurou) this._perder(segurou, efeito); return true; }
     if (efeito === 'fogo' && f.resFogo < 100) e.status.fogo = { ate: this.t + 3.5, dps: (bruto * 0.14 * (1 - f.resFogo / 100)) }; if (efeito === 'veneno') e.status.veneno = { ate: this.t + 4, dps: bruto * 0.12 }; if (efeito === 'gelo' && f.resFrio < 100) e.status.gelo = { ate: this.t + 2.2, dps: 0 };
@@ -433,6 +440,11 @@ export class Jogo {
     if (config.viuGuarda || !this.ligado) return; if (this.emCena || this.ui.aberto || this.mascotes.fase) return this.apos(4, () => this._novidade()); config.viuGuarda = true; salvarConfig(); const [r, p, b] = ['esquivar', 'pular', 'bloquear'].map((a) => etiqueta(a).replace(/^ESP$/, 'Espaço'));
     this.ui.banner('Rolar, pular e bloquear', toque ? 'Botões novos ao lado do ataque. Segure o escudo para bloquear.' : [r && `${r} rola`, p && `${p} pula`, b && `segure ${b} para bloquear`].filter(Boolean).join(' · '));
   }
+  /** Quem ja jogava fica sabendo que o mar abriu, com a bandeira no porto. Uma vez so. */
+  _mareNova() {
+    if (config.viuMar || !this.ligado) return; if (this.emCena || this.ui.aberto || this.mascotes.fase || dentroDeCasa(this.eu.x) || this.t - this.eu.ultimoCombate < 8) return this.apos(5, () => this._mareNova()); config.viuMar = true; salvarConfig(); if (this.heroi.hist.achados.includes('l_porto')) return;
+    this.ui.banner('O mar abriu!', 'Siga a bandeira até o Porto dos Guris, no oeste, e procure a Dona Marola'); som('missao'); this.marca ||= { x: PORTO.x, z: PORTO.z }; this.ui.marcar();
+  }
   /** Quem apanha muito sem se defender ganha um lembrete, no maximo tres vezes. */
   _lembraGuarda() { if (config.sabeBloquear || (config.lembrou || 0) >= 3 || (this._tapas = (this._tapas || 0) + 1) % 4) return; const k = etiqueta('bloquear'); if (!toque && !k) return; config.lembrou = (config.lembrou || 0) + 1; salvarConfig(); this.ui.aviso(toque ? 'Segure o botão do escudo para bloquear' : `Segure ${k} para bloquear`); }
   apanhou(d, efeito, x, z, empurra = 0) {
@@ -447,9 +459,10 @@ export class Jogo {
   curar(v, mostra = true) { const e = this.eu; if (!e.vivo || v <= 0) return; const a = min(v, this.ficha.vidaMax - e.vida); e.vida += a; if (mostra && a >= 1) this.ui.numero(e.x, e.y + 1.9, e.z, `+${Math.round(a)}`, 'cura'); }
   reviver(parte = 0.5) { const e = this.eu; e.vivo = true; e.vida = this.ficha.vidaMax * parte; e.mana = max(e.mana, this.ficha.manaMax * 0.4); e.invul = this.t + 2.5; this.ef.pilar(e.x, e.z, 1.2, '#8fe08a', 1); som('cura'); this.ui.caiu(false); }
   voltarParaVila() { const h = this.heroi, perde = this.eu.semPerda ? 0 : Math.floor(h.ouro * 0.08); h.ouro -= perde; const p = FRENTE_CASA(CASAS[this.eu.lote]); this.irPara(p.x, p.z); this.reviver(1); if (perde) this.ui.aviso(`Você perdeu ${perde} de ouro na queda`, 'ruim'); }
-  irPara(x, z) { const e = this.eu; if (dentroDeCasa(x) || noFundo(x)) this.desmontar(true); e.x = x; e.z = z; e.dash = e.acao = null; this.alvo = null; this.cam.x = x; this.cam.z = z; this.cam.y = altura(x, z); this.mundo.colheitaMudou = true; if (!dentroDeCasa(x)) this.mundo.fecharInterior(); if (!noFundo(x)) this.aventura.sairFundo(); }
+  irPara(x, z) { const e = this.eu; this.mar.largar(); this.mundo.mar?.garantir(x, z); if (dentroDeCasa(x) || noFundo(x)) this.desmontar(true); e.x = x; e.z = z; e.dash = e.acao = null; this.alvo = null; this.cam.x = x; this.cam.z = z; this.cam.y = altura(x, z); this.mundo.colheitaMudou = true; if (!dentroDeCasa(x)) this.mundo.fecharInterior(); if (!noFundo(x)) this.aventura.sairFundo(); }
   // ================================================================ montaria
   montar() {
+    if (this.mar.montar()) return;
     const e = this.eu, m = montariaEmUso(this.heroi); if (e.monta) return this.desmontar(); if (this.social.duelo) return this.ui.aviso('Duelo é no chão', 'ruim'); if (!m) return this.ui.aviso('Você ainda não tem montaria. Fale com a Dona Cota, no estábulo da vila.', 'ruim'); if (!e.vivo || !this.ligado || this.emCena || this.palco.ativa || e.dash || e.rola || e.acao || this.coleta) return;
     if (dentroDeCasa(e.x) || noFundo(e.x)) return this.ui.aviso(`${m.nome} não cabe aqui dentro`, 'ruim'); if (this.ficha.gigante) return this.ui.aviso(`Gigante desse jeito, ${m.nome} não aguenta`, 'ruim'); if (this.ficha.furtivo) return this.ui.aviso('Ninguém fica invisível em cima de um bicho', 'ruim'); if (this.t - e.ultimoCombate < 3) return this.ui.aviso('No meio da briga não dá para montar', 'ruim');
     e.emote = null; e.monta = new Cavalgada(this.cena, m, this.heroi.montarias.tem[m.id]); som('montar'); som(m.som); this.ef.poeira(e.x, e.z, 6, 0.5); this.ui.marcar();
@@ -463,6 +476,7 @@ export class Jogo {
   }
   /** Pulo a pe; montado, quem pula e o bicho. */
   pular() {
+    if (this.mar.pular()) return;
     const e = this.eu; if (e.monta) { if (e.monta.saltar()) { som('esquiva'); this.rede.enviar('salto', 1); } return; } if (!e.vivo || e.salta || e.dash || (e.acao && !e.acao.basico && e.acao.t < 0.45)) return; if (e.rola) { e.depois = 'pular'; return; }
     if (this.coleta) this._paraColeta(); if (e.acao) { e.acao = null; this.rede.enviar('para', 1); } e.emote = null; e.guarda = false; e.salta = 0.001; som('pulo'); this.ef.poeira(e.x, e.z, 4, 0.35); this.rede.enviar('salto', 1);
   }
@@ -476,29 +490,31 @@ export class Jogo {
     if (pode) { if (!this.alvo || this.alvo.morto || (!this.alvo.fixo && this._q % 10 === 0)) this.alvo = this._melhorAlvo(9, this._dirMouse() ?? e.r) || this.alvo; const al = this.alvo && !this.alvo.morto && dist(this.alvo, e) < 12 ? this.alvo : null, r = al ? atan2(al.x - e.x, al.z - e.z) : this._dirMouse(); if (r != null) e.r = giraPara(e.r, r, dt * 14); }
   }
   esquivar() {
+    if (this.mar.esquivar()) return;
     if (this.eu.salta) { this.eu.depois = 'esquivar'; return; } if (this.eu.monta) { if (this.mascotes.arrancar()) return; if (this.eu.monta.saltar()) { som('esquiva'); this.rede.enviar('salto', 1); } return; }
     const e = this.eu; if (!e.vivo || e.dash || e.rola || e.esquivas < 1 || (e.acao && !e.acao.basico && e.acao.t < 0.45)) return; e.esquivas--; e.acao = null; e.emote = null; const m = this._dir; e.rolaR = m ? atan2(m.x, m.z) : e.r; e.r = e.rolaR; e.rola = 0.001; e.rolaT0 = this.t; e.invul = this.t + 0.42; som('esquiva'); this.ef.poeira(e.x, e.z, 5, 0.4); e.combo = max(0, e.combo);
   }
   beber(k) {
     const h = this.heroi, e = this.eu, i = h.cinto[k], p = h.pocoes[i]; if (!e.vivo) return; if (this.social.duelo) return this.ui.aviso('Sem poção no duelo!', 'ruim'); if (!p || p.qtd < 1) { som('erro'); return this.ui.aviso('Nenhuma poção neste espaço', 'ruim'); } if ((e.recargas.pocao || 0) > this.t) return; e.recargas.pocao = this.t + 1.2; p.qtd--; const f = this.ficha.pocao;
-    if (!e.acao) this._agir('beber', 0.7, () => {}, { cor: p.cor }); som('pocao'); const { vida, mana, ...resto } = p.efeitos; this.aventura.beberam(p.efeitos); if (vida) this.curar(this.ficha.vidaMax * min(1, (vida / 100) * 1.35) * f + 25); if (mana) e.mana = min(this.ficha.manaMax, e.mana + this.ficha.manaMax * (mana / 100) * 1.35 * f + 20);
+    if (!e.acao && !e.nada && !e.barco) this._agir('beber', 0.7, () => {}, { cor: p.cor }); som('pocao'); const { vida, mana, ...resto } = p.efeitos; this.aventura.beberam(p.efeitos); if (vida) this.curar(this.ficha.vidaMax * min(1, (vida / 100) * 1.35) * f + 25); if (mana) e.mana = min(this.ficha.manaMax, e.mana + this.ficha.manaMax * (mana / 100) * 1.35 * f + 20);
     if (Object.keys(resto).length) { const b = Object.fromEntries(Object.entries(resto).map(([a, v]) => [a, a === 'furtivo' ? 1 : Math.round(v * f * 10) / 10])); this.ativar({ nome: p.nome, bonus: b, dura: p.dura, cor: p.cor, icone: 'FlaskConical', pocao: true }); if (b.fogo && this.ficha.resFogo >= 100) { e.status.fogo = null; this.ui.aviso('Você está à prova de fogo! Dá para pisar na lava.', 'bom'); } if (b.gigante) this.ef.explosao(e.x, e.y + 1, e.z, 2, '#ffb45a'); }
     this.ef.jato({ x: e.x, y: e.y + 1.1, z: e.z, n: 22, cor: p.cor, vel: 1.6, vida: 0.9, tam: 0.22, grav: -1.4 }); this.ef.anel(e.x, e.z, 1.8, p.cor, 0.5); if (p.qtd < 1) { h.pocoes.splice(i, 1); h.cinto = h.cinto.map((x) => (x === i ? null : x > i ? x - 1 : x)); } this.ui.marcar();
   }
 
   // ================================================================ interagir
   _perto() {
-    if (this.social.duelo) return null; const e = this.eu, l = [], por = (o, r, dica, faz, extra) => { const d = dist(o, e); if (d < r) l.push({ d: d - (extra || 0), dica, faz, x: o.x, z: o.z }); };
+    if (this.social.duelo) return null; const e = this.eu, l = [], escolhe = () => l.sort((a, b) => a.d - b.d)[0] || null, por = (o, r, dica, faz, extra) => { const d = dist(o, e); if (d < r) l.push({ d: d - (extra || 0), dica, faz, x: o.x, z: o.z }); };
+    if (this.mar.perto(por)) return escolhe();
     for (const o of this.outros.values()) if (!o.vivo) por(o, 2.4, `Levantar ${o.info?.nome}`, () => { this._agir('colher', 0.9, () => {}); this.apos(0.7, () => { this.rede.enviar('reviver', 1, o.id); }); }, 2);
     for (const o of this.outros.values()) if (o.vivo) por(o, 2.1, `Falar com ${o.info?.nome}`, () => this.ui.abrir('amigo', { id: o.id }), -0.9);
     this.lar.perto(por); if (!dentroDeCasa(e.x)) {
       this.aventura.perto(por); this.magia.perto(por); this.mascotes.perto(por); this.forte.perto(por);
-      for (const p of LUGARES) por(p.portal, 2.3, this.heroi.portais.includes(p.id) ? 'Viajar pelo portal' : 'Ativar portal', () => { if (!this.heroi.portais.includes(p.id)) { this.heroi.portais.push(p.id); som('portal'); this.ef.pilar(p.portal.x, p.portal.z, 1.2, '#6fd8ff', 1.2); this.ui.banner(p.nome, 'Portal ativado'); this.salvar(); } else this.ui.abrir('viagem'); });
+      for (const p of PORTAIS) por(p, 2.3, this.heroi.portais.includes(p.id) ? 'Viajar pelo portal' : 'Ativar portal', () => { if (!this.heroi.portais.includes(p.id)) { this.heroi.portais.push(p.id); som('portal'); this.ef.pilar(p.x, p.z, 1.2, '#6fd8ff', 1.2); this.ui.banner(p.nome, 'Portal ativado'); this.salvar(); } else this.ui.abrir('viagem'); });
       for (const c of this.mundo.colheitaPerto || []) por(c, 2, `${COLETA[c.tipo].verbo} ${MATERIAIS[c.tipo].nome}`, () => this._colher(c));
-      this.mundo.objBaus.forEach((o, i) => { if ((this.mundo.bausAbertos.get(i) || 0) > Date.now()) return; por({ x: o.position.x, z: o.position.z }, 2, 'Abrir baú do tesouro', () => this._bau(i, o)); });
+      this.mundo.objBaus.forEach((o, i) => { if (!o || (this.mundo.bausAbertos.get(i) || 0) > Date.now()) return; por({ x: o.position.x, z: o.position.z }, 2, 'Abrir baú do tesouro', () => this._bau(i, o)); });
       por({ x: -7.5, z: -22 }, 2.6, this.horda ? 'A horda já começou' : 'Tocar o sino da horda', () => { if (this.horda) return; som('sino'); this.ui.abrir('horda'); }); por(PODIO, 3, 'Ver o ranking', () => this.ui.abrir('ranking')); por({ x: 6.8, z: -22.2 }, 2.4, 'Ver o mural de missões', () => this.ui.abrir('guilda'));
     }
-    return l.sort((a, b) => a.d - b.d)[0] || null;
+    return escolhe();
   }
   _descansar() { const e = this.eu; this.curar(this.ficha.vidaMax); e.mana = this.ficha.manaMax; e.status = {}; som('cura'); this.ui.aviso('Você descansou e recuperou tudo', 'bom'); if (this.heroi.nivel > 1) this.ativar({ nome: 'Bem descansado', bonus: { xp: 10, regen: 0.5 }, dura: 300, cor: '#ffd98a', icone: 'BedDouble' }); this.salvar(); }
   _bau(i, o) { this.mundo.bausAbertos.set(i, Date.now() + 900e3); som('porta'); som('raro'); o.scale.set(1, 0.75, 1); setTimeout(() => o.scale.set(1, 1, 1), 900e3); const nv = limitar(Math.round((this.mundo.nivelBau?.(i) || this.heroi.nivel)), 1, 50), x = o.position.x, z = o.position.z; this.ef.explosao(x, altura(x, z) + 0.6, z, 1.5, '#ffd24a'); this._soltar({ tipo: 'ouro', n: Math.round((20 + nv * 9) * this.ficha.ouro) }, x, z); for (let k = 0; k < 2; k++) this._soltar({ tipo: 'item', item: acordada(criarItem({ nivel: nv, raridade: sortearRaridade(this.ficha.sorte + 40, random, 1) })) }, x, z); this._soltar({ tipo: 'mat', id: sortear(['essencia', 'minerio', 'trevo', 'mel', 'raiz_tita', 'po_sombra']), n: 2 }, x, z); this.dar({ xp: 20 + nv * 12 }); }
@@ -546,10 +562,10 @@ export class Jogo {
       this.sim.jogador(this.eu.id, this._estadoSim()); this._ac = (this._ac || 0) + dt; let n = 0; while (this._ac >= 0.05 && n++ < 4) { this.sim.passo(0.05); this._ac -= 0.05; } if (n) this._foto(this.sim.foto(this.eu.id));
     }
     if (this.rede.online) {
-      const agora = performance.now(), e = this.eu; if (agora - (this._ts || 0) > 80) { this._ts = agora; this.rede.enviar('st', [+e.x.toFixed(2), +e.z.toFixed(2), +e.r.toFixed(2), +e.vel.toFixed(1), Math.ceil(e.vida), this.ficha.vidaMax, (e.vivo ? 1 : 0) | (this.ficha.furtivo ? 2 : 0) | (this.ficha.gigante ? 4 : 0) | (e.rola ? 8 : 0) | (this.emCena || this.social.duelo ? 16 : 0) | (this.eu.monta ? 32 : 0) | (this.social.livre() ? 64 : 0) | (e.guarda ? 128 : 0), this.heroi.nivel]); }
+      const agora = performance.now(), e = this.eu; if (agora - (this._ts || 0) > 80) { this._ts = agora; this.rede.enviar('st', [+e.x.toFixed(2), +e.z.toFixed(2), +e.r.toFixed(2), +e.vel.toFixed(1), Math.ceil(e.vida), this.ficha.vidaMax, (e.vivo ? 1 : 0) | (this.ficha.furtivo ? 2 : 0) | (this.ficha.gigante ? 4 : 0) | (e.rola ? 8 : 0) | (this.emCena || this.social.duelo ? 16 : 0) | (this.eu.monta ? 32 : 0) | (this.social.livre() ? 64 : 0) | (e.guarda ? 128 : 0) | this.mar.flags, this.heroi.nivel, this.mar.paraRede()]); }
       if (this.rede.mando && agora - (this._tf || 0) > 100) { this._tf = agora; for (const id of this.outros.keys()) this.rede.enviar('foto', this.sim.foto(id), id); }
     }
-    this.social.quadro(dt); this._outros(da); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
+    this.social.quadro(dt); this._outros(da); this.mar.assentar(); this.mar.quadro(dt); this._moverInimigos(da); this._tiros(dt); this._zonas(dt); this._saques(dt); this.briga.quadro(dt); this.magia.quadro(dt, real); this.mascotes.quadro(dt); this.forte.quadro(dt); this.lar.quadro(); this.decorar.quadro(dt);
     this.aventura.quadro(da);
     if (this._q % 6 === 0) { this.perto = this.eu.vivo && !this.ui.aberto && !this.emCena ? this._perto() : null; this.ui.dica(this._dicaColeta() || this.perto?.dica || null); this._clima(); }
     this.palco.quadro(real); this._macro(dt); this._camera(dt); this.ef.atualizar(dt); this.ui.quadro(real);
@@ -571,11 +587,11 @@ export class Jogo {
     const p = k.m.passos[k.i]; if (!p) { this._mac = null; return; } const ocupado = e.dash || e.rola || (e.acao && e.acao.t < (e.acao.basico ? 0.8 : 0.72)); if (ocupado && p.a !== 'esquivar' && k.limite < 1.6) return; this.fazer(p.a); k.i++; k.limite = 0; k.espera = limitar(+p.espera || 0, 0, 5);
   }
   /** Acoes de luta por nome: teclas, botoes da tela e macros passam por aqui. */
-  fazer(n) { if (this.mascotes.botao(n)) return; if (this.coleta && /^(hab|forte|pocao|magia|repetir)/.test(n)) this._paraColeta(); if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'pular') this.pular(); else if (n === 'montar') this.montar(); else if (n === 'magia') this.magia.alternar(); else if (n === 'repetir') this.magia.repetir(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (n === 'centrar') this.centrar(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
+  fazer(n) { if (this.mascotes.botao(n) || this.mar.botao(n)) return; if (this.coleta && /^(hab|forte|pocao|magia|repetir)/.test(n)) this._paraColeta(); if (n === 'atacar') this.atacar(); else if (n === 'interagir') this.interagir(); else if (n === 'esquivar') this.esquivar(); else if (n === 'pular') this.pular(); else if (n === 'montar') this.montar(); else if (n === 'magia') this.magia.alternar(); else if (n === 'repetir') this.magia.repetir(); else if (n === 'forte') this.usarForte(); else if (n === 'alvo') this.trocarAlvo(); else if (n === 'centrar') this.centrar(); else if (/^hab[0-3]$/.test(n)) this.usarHab(+n[3]); else if (/^pocao[0-2]$/.test(n)) this.beber(+n[5]); }
   _clima() {
-    const e = this.eu, luta = this.t - e.ultimoCombate < 6, chefe = this._alvos().find((i) => i.d.chefe && i.bravo && dist(i, e) < 40); if (chefe && chefe !== this.chefe && chefe.d.chefe && chefe.tipo !== 'mboitata' && this._jaVi !== chefe.id) { this._jaVi = chefe.id; this.grita('chefe', { espera: 4 }); } this.chefe = chefe || null; const ng = noiteGrande(this.heroi.hist); clima(noFundo(e.x) ? (chefe ? 'fundo' : 'misterio') : chefe ? 'chefe' : this.palco.ativa ? 'conversa' : luta ? 'luta' : ng ? 'noite' : dentroDeCasa(e.x) || hypot(e.x, e.z) < 55 ? (capitulo(this.heroi.hist) === 8 ? 'manha' : 'vila') : cinzaEm(e.x, e.z) > 0.4 ? 'brasa' : neveEm(e.x, e.z) > 0.5 ? 'neve' : 'floresta');
+    const e = this.eu, luta = this.t - e.ultimoCombate < 6, chefe = this._alvos().find((i) => i.d.chefe && i.bravo && dist(i, e) < 40); if (chefe && chefe !== this.chefe && chefe.d.chefe && chefe.tipo !== 'mboitata' && this._jaVi !== chefe.id) { this._jaVi = chefe.id; this.grita('chefe', { espera: 4 }); } this.chefe = chefe || null; const ng = noiteGrande(this.heroi.hist); clima(noFundo(e.x) ? (chefe ? 'fundo' : 'misterio') : chefe ? 'chefe' : this.palco.ativa ? 'conversa' : luta ? 'luta' : ng ? 'noite' : noMar(e.x, e.z) ? 'mar' : dentroDeCasa(e.x) || hypot(e.x, e.z) < 55 ? (capitulo(this.heroi.hist) === 8 ? 'manha' : 'vila') : cinzaEm(e.x, e.z) > 0.4 ? 'brasa' : neveEm(e.x, e.z) > 0.5 ? 'neve' : 'floresta');
     const l = nomeDoLugar(e.x, e.z), perto = l !== 'Casa' && this.lugar && this.lugar !== 'Casa'; if (l !== this.quase) { this.quase = l; this.chegou = this.t; }
-    if (l !== this.lugar && (!perto || this.t - this.chegou > 0.9)) { if (perto && this.t - (this.vistos[l] ?? -99) > 45) this.ui.lugar(l, LUGARES.find((x) => x.nome === l)?.nivel, DITOS[l]); this.vistos[l] = this.t; this.lugar = l; } // na divisa o nome nao fica piscando
+    if (l !== this.lugar && (!perto || this.t - this.chegou > 0.9)) { if (perto && this.t - (this.vistos[l] ?? -99) > 45) this.ui.lugar(l, PORTAIS.find((x) => x.nome === l)?.nivel, DITOS[l]); this.vistos[l] = this.t; this.lugar = l; } // na divisa o nome nao fica piscando
   }
   _heroi(dt, da) {
     const e = this.eu, f = this.ficha, b = e.b, ent = this.ctl.ler(), livre = !this.ui.aberto && !this.emCena && e.vivo && !this.mascotes.fase; this.cam.yaw += ent.giro.x; this.cam.alt = limitar(this.cam.alt + ent.giro.y, 0.08, 1.25); if (ent.giro.zoom) { this.cam.dist = limitar(this.cam.dist + ent.giro.zoom, 3.2, 15); this._guardaDist(); } if (toque && config.segue) this._segue(dt, ent, livre);
@@ -590,27 +606,27 @@ export class Jogo {
     const at = livre && this.ctl.ataque, clicou = livre && this.ctl.clicou; this.ctl.clicou = false; if (clicou) e.pediu = this.t + 0.5; else if (!livre) e.pediu = 0;
     if (this.coleta) { if (clicou || (at && !this._at)) this._apertaColeta(); this._solta = at; e.pediu = 0; }
     else { if (!at || clicou) this._solta = false; const pede = e.pediu > this.t; if (pede && e.acao?.basico) e.pediu = max(e.pediu, this.t + 0.15); if (pede || (at && !this._solta && !e.guarda)) if (this.atacar()) e.pediu = 0; } this._at = at;
-    let vel = f.velocidade * hypot(vx, vz), agua = !dentroDeCasa(e.x) && altura(e.x, e.z) < AGUA - 0.35; const mt = e.monta?.m; if (mt) vel *= (1 + mt.vel / 100) * this.mascotes.pressa; if (e.status.gelo?.ate > this.t && !mt?.quente) vel *= 0.55; if (agua && !mt?.nada) vel *= 0.6; if (e.guarda) vel *= GUARDA.anda; if (e.acao) vel *= e.acao.basico ? (f.arma.projetil ? 0.55 : 0.32) : 0.25; if (this.zonas.some((z) => z.h.segue)) vel = f.velocidade * hypot(vx, vz) * 0.85;
+    let vel = f.velocidade * hypot(vx, vz), agua = !dentroDeCasa(e.x) && !this.mar.abordo && fundo(e.x, e.z) < AGUA - 0.35; const mt = e.monta?.m; if (mt) vel *= (1 + mt.vel / 100) * this.mascotes.pressa; if (e.status.gelo?.ate > this.t && !mt?.quente) vel *= 0.55; if (e.nada) vel = f.velocidade * hypot(vx, vz) * this.mar.passada; else if (agua && !mt?.nada) vel *= 0.6; if (this.mar.abordo) vel = 0; if (e.guarda) vel *= GUARDA.anda; if (e.acao) vel *= e.acao.basico ? (f.arma.projetil ? 0.55 : 0.32) : 0.25; if (this.zonas.some((z) => z.h.segue)) vel = f.velocidade * hypot(vx, vz) * 0.85;
     // arranca e para com um pouquinho de embalo
     const emb = 1 - Math.exp(-dt * (hypot(vx, vz) > 0.05 ? 15 : 20) * (mt ? 0.34 : 1)), mv = hypot(vx, vz) || 1; e.ex = (e.ex || 0) + ((vx / mv) * vel - (e.ex || 0)) * emb; e.ez = (e.ez || 0) + ((vz / mv) * vel - (e.ez || 0)) * emb; if (!e.vivo || e.dash || e.rola || this.emCena) e.ex = e.ez = 0;
     const x0 = e.x, z0 = e.z, p0 = e.pulo || 0;
-    if (e.dash) { const d = e.dash, k0 = d.t / d.dur; d.t += dt; const k = min(1, d.t / d.dur), p = (k - k0) * d.passo; mover(e, e.x + sin(d.r) * p, e.z + cos(d.r) * p, 0.35); d.durante(); e.pulo = d.salto ? sin(k * PI) * 2.4 : 0; if (k >= 1) { e.dash = null; e.pulo = 0; d.fim(); } }
+    if (this.mar.passo(dt, vx, vz)) { e.ex = e.ez = 0; } else if (e.dash) { const d = e.dash, k0 = d.t / d.dur; d.t += dt; const k = min(1, d.t / d.dur), p = (k - k0) * d.passo; mover(e, e.x + sin(d.r) * p, e.z + cos(d.r) * p, 0.35); d.durante(); e.pulo = d.salto ? sin(k * PI) * 2.4 : 0; if (k >= 1) { e.dash = null; e.pulo = 0; d.fim(); } }
     else if (e.rola) { e.rola += dt / 0.46; const v = 11.5 * (1 - e.rola * 0.55); mover(e, e.x + sin(e.rolaR) * v * dt, e.z + cos(e.rolaR) * v * dt, 0.35); if (e.rola >= 1) { e.rola = null; e.rolouEm = this.t; if (e.depois === 'pular') { e.depois = null; this.pular(); } } }
     else if (hypot(e.ex, e.ez) > 0.05 && e.vivo) { mover(e, e.x + e.ex * dt, e.z + e.ez * dt, mt ? 0.5 : 0.35); if (!e.acao && !e.guarda && vel > 0.05) e.r = giraPara(e.r, atan2(vx, vz), dt * (mt ? 7 : 12)); }
-    if (e.salta && (e.dash || e.monta || !e.vivo)) { e.salta = 0; if (!e.dash) e.pulo = 0; } if (this._salto(e, dt)) { this.ef.poeira(e.x, e.z, 5, 0.4); som('passo'); if (e.depois) { const d = e.depois; e.depois = null; if (livre) this.fazer(d); } }
+    if (e.salta && (e.dash || e.monta || !e.vivo)) { e.salta = 0; if (!e.dash) e.pulo = 0; } if (this._salto(e, dt)) { if (e.nada) { this.mar.respingo(e.x, e.z, 18, 1.1); som('mergulho'); } else { this.ef.poeira(e.x, e.z, 5, 0.4); som('passo'); } if (e.depois) { const d = e.depois; e.depois = null; if (livre) this.fazer(d); } }
     if (dentroDeCasa(e.x)) this.lar.segurar(e);
-    for (const i of this.inimigos.values()) if (!i.morto && !e.rola && !e.dash) { const dx = e.x - i.x, dz = e.z - i.z, d = hypot(dx, dz), m = i.raio + 0.3; if (d < m && d > 0.01) mover(e, e.x + (dx / d) * (m - d) * 0.5, e.z + (dz / d) * (m - d) * 0.5, 0.35); }
+    if (!this.mar.abordo) for (const i of this.inimigos.values()) if (!i.morto && !e.rola && !e.dash) { const dx = e.x - i.x, dz = e.z - i.z, d = hypot(dx, dz), m = i.raio + 0.3; if (d < m && d > 0.01) mover(e, e.x + (dx / d) * (m - d) * 0.5, e.z + (dz / d) * (m - d) * 0.5, 0.35); }
     if (e.mergulha !== undefined) { const a = e.acao?.anim === 'mergulho' ? e.acao : null; if (a && a.t < 0.5) e.pulo = quedaDoMergulho(e.mergulha, a.t); else { e.mergulha = undefined; e.pulo = 0; if (a) this.ef.poeira(e.x, e.z, 10, 0.6); } }
     if (e.acao) { const a = e.acao, t0 = a.t; a.t += da / a.dur; if (a.avanca) { const p = embalo(a.t, a.g.bate[0]) - embalo(t0, a.g.bate[0]); if (p > 0) mover(e, e.x + sin(e.r) * a.avanca * p, e.z + cos(e.r) * a.avanca * p, 0.35); } while (e.acao === a && a.n < a.g.bate.length && a.t >= a.g.bate[a.n]) { a.n++; a.bater(a.n); } if (e.acao === a) { this.ef.rastro(b, !a.g.ferr && a.t > a.g.bate[0] - 0.16 && a.t < a.g.bate[a.g.bate.length - 1] + 0.18, a.cor); if (a.t >= 1) { e.acao = null; e.fimAtaque = this.t; this.ef.rastro(b, false); } } } else this.ef.rastro(b, false);
-    e.vel = hypot(e.x - x0, e.z - z0) / dt; if (e.vel > 34) e.vel = 0; const chao = dentroDeCasa(e.x) ? 0 : max(altura(e.x, e.z), AGUA - (mt?.voa ? 0.1 : mt ? 0.6 : 0.75)); if (e.monta) this._cavalga(e.monta, dt, agua); e.y += (chao - e.y) * min(1, dt * 16); if (abs(chao - e.y) > 3) e.y = chao;
-    if (e.vel > 3 && !e.rola && !e.pulo && !e.monta) { e.passo = (e.passo || 0) + e.vel * dt; if (e.passo > 2.4) { e.passo = 0; som('passo'); if (agua) this.ef.jato({ x: e.x, y: AGUA + 0.05, z: e.z, n: 5, cor: '#dff4ff', vel: 1.4, sobe: 1.4, vida: 0.5, tam: 0.1, brilho: false }); else if (!dentroDeCasa(e.x)) this.ef.poeira(e.x, e.z, 1, 0.25, neveEm(e.x, e.z) > 0.5 ? '#f2f7fb' : '#a08a68'); } }
+    if (!this.mar.abordo) e.vel = hypot(e.x - x0, e.z - z0) / dt; if (e.vel > 34) e.vel = 0; this.mar.agua(dt); const chao = dentroDeCasa(e.x) ? 0 : max(fundo(e.x, e.z), AGUA - (mt?.voa ? 0.1 : mt ? 0.6 : 0.75)); if (e.monta) this._cavalga(e.monta, dt, agua); e.y += (chao - e.y) * min(1, dt * 16); if (abs(chao - e.y) > 3) e.y = chao;
+    if (e.vel > 3 && !e.rola && !e.pulo && !e.monta && !e.nada && !this.mar.abordo) { e.passo = (e.passo || 0) + e.vel * dt; if (e.passo > 2.4) { e.passo = 0; som('passo'); if (agua) this.ef.jato({ x: e.x, y: AGUA + 0.05, z: e.z, n: 5, cor: '#dff4ff', vel: 1.4, sobe: 1.4, vida: 0.5, tam: 0.1, brilho: false }); else if (!dentroDeCasa(e.x)) this.ef.poeira(e.x, e.z, 1, 0.25, neveEm(e.x, e.z) > 0.5 ? '#f2f7fb' : '#a08a68'); } }
     // estados ruins, lava e fogueira
     for (const k of ['fogo', 'veneno', 'gelo']) { const s = e.status[k]; if (!s) continue; if (s.ate < this.t || (k === 'fogo' && agua)) { e.status[k] = null; continue; } if (s.dps && e.vivo) { s.ac = (s.ac || 0) + dt; if (s.ac > 0.6) { s.ac -= 0.6; this._perder(max(1, s.dps * 0.6 * (1 - 0.3 * min(1, f.defesa / 400))), k); } } if (this._q % 3 === 0) this.ef.jato({ x: e.x, y: e.y + 0.8, z: e.z, n: 1, cor: CONTATO[k], vel: 0.7, vida: 0.5, tam: 0.24, grav: k === 'gelo' ? 0 : -2, espalha: 0.3 }); }
-    const lava = dentroDeCasa(e.x) ? 0 : lavaEm(e.x, e.z), fogueira = this.mundo.fontes.some((q) => q.c === '#ffb65c' && !q.apagada && dist(q, e) < 1.15 && q.y - e.y < 1.3); e.naLava = lava > 0.55 && !e.pulo && !e.rola && !e.monta?.m.voa && !e.monta?.pulo;
+    const lava = dentroDeCasa(e.x) ? 0 : lavaEm(e.x, e.z), fogueira = this.mundo.fontes.some((q) => q.c === '#ffb65c' && !q.apagada && dist(q, e) < 1.15 && q.y - e.y < 1.3); e.naLava = lava > 0.55 && !this.mar.abordo && !e.pulo && !e.rola && !e.monta?.m.voa && !e.monta?.pulo;
     if ((e.naLava || fogueira) && e.vivo) { e.lavaT = (e.lavaT || 0) + dt; if (e.lavaT > 0.45) { e.lavaT = 0; if (f.resFogo < 100) { this._perder(f.vidaMax * (e.naLava ? 0.085 : 0.03) * (1 - f.resFogo / 100), 'fogo'); som('fogo'); if (!(e.avisouLava > this.t)) { e.avisouLava = this.t + 12; this.ui.aviso(e.naLava ? 'Lava! Beba uma poção à prova de fogo.' : 'Isso queima!', 'ruim'); } } this.ef.jato({ x: e.x, y: e.y + 0.1, z: e.z, n: 6, cor: '#ff8a2c', vel: 2, sobe: 1.6, vida: 0.7, tam: 0.18 }); } }
     // corpo
     const giga = f.gigante ? 1.45 : 1; e.esc = (e.esc || 1) + (giga - (e.esc || 1)) * min(1, dt * 5); b.grupo.scale.setScalar(e.esc); b.grupo.position.set(e.x, e.y + (e.pulo || 0) - (agua ? 0.25 : 0), e.z); e.rv = e.acao && !e.monta ? giraPara(e.rv ?? e.r, e.r, dt * 26) : e.r; b.grupo.rotation.y = e.rv; const sentado = e.monta?.atualizar(da, e, b, e.esc, e.monta.noAr ? null : rampaDe(e.x, e.z, e.r)); if (this.soltos.length) this.soltos = this.soltos.filter((c) => c.irEmbora(da));
-    b.animar(da, { vel: sentado ? 0 : e.vel, monta: sentado, acao: e.acao, rola: e.rola, noAr: e.pulo > 0.3, sobe: ((e.pulo || 0) - p0) / dt, morto: !e.vivo, emote: e.emote, guarda: e.guarda || (e.vivo && this.t - e.ultimoCombate < 4), bloqueia: e.guarda, baque: e.baque, rampa: rampaDe(e.x, e.z, e.r), olha: this._olhar(e), falando: this.palco.falaDe('eu'), fala: this.palco.volume('eu') || (e.grito && !e.grito.fim ? e.grito.nivel() : 0) });
+    const nm = this.mar.corpo(da); b.animar(da, { vel: sentado ? 0 : e.vel, monta: sentado, acao: e.acao, rola: e.rola, noAr: e.pulo > 0.3, sobe: ((e.pulo || 0) - p0) / dt, morto: !e.vivo, emote: e.emote, guarda: e.guarda || (e.vivo && this.t - e.ultimoCombate < 4), bloqueia: e.guarda, baque: e.baque, rampa: rampaDe(e.x, e.z, e.r), olha: this._olhar(e), falando: this.palco.falaDe('eu'), fala: this.palco.volume('eu') || (e.grito && !e.grito.fim ? e.grito.nivel() : 0), ...nm });
     if (f.furtivo !== e.sumido || (f.furtivo && this._q % 10 === 0)) { e.sumido = f.furtivo; sombrear(b, f.furtivo); } if (f.furtivo) { if (this._q % 5 === 0) this.ef.jato({ x: e.x, y: e.y + 0.6, z: e.z, n: 1, cor: '#7a5fd0', vel: 0.5, vida: 0.7, tam: 0.3, grav: -0.6, espalha: 0.3 }); }
     if (f.resFogo >= 100 && this._q % 7 === 0) this.ef.jato({ x: e.x, y: e.y + 0.4, z: e.z, n: 1, cor: '#ff9a3c', vel: 0.4, vida: 0.8, tam: 0.14, grav: -1.4, espalha: 0.35 }); if (this.alvo && (this.alvo.morto || dist(this.alvo, e) > 34)) this.alvo = null; const al = this.alvo; this.mira.visible = !!al; if (al) { this.mira.position.set(al.x, al.y + 0.1, al.z); this.mira.scale.setScalar(al.raio + 0.35 + sin(this.t * 5) * 0.04); this.mira.material.color.set(al.fixo ? '#ff5a3c' : '#ffd24a'); }
     e.dor = max(0, (e.dor || 0) - dt * 2.2); const ef = this.imagem.efeito, baixa = e.vivo ? max(0, 0.32 - e.vida / f.vidaMax) * 2.4 : 0.75; ef.dor.value = max(e.dor * 0.6, baixa * (0.8 + 0.2 * sin(this.t * 6))); ef.fogo.value = e.status.fogo || e.naLava ? 0.3 : f.resFogo >= 100 ? 0.12 : 0; ef.gelo.value = e.status.gelo ? 0.35 : 0; ef.foco.value = this.lentaAte > performance.now() ? 1 : 0;
@@ -622,23 +638,23 @@ export class Jogo {
   }
   _outros(dt) {
     if (!dentroDeCasa(this.eu.x)) this.podio.atualizar(dt, this.eu, this.topo); coroar(this.eu.b, this.eu.sumido ? 0 : this.vantagem.lugar?.ate, this.t, porte(this.heroi.aparencia)); this.estabulo.atualizar(dt, this.eu);
-    for (const o of this.outros.values()) {
-      const k = 1 - Math.exp(-dt * 12), b = o.b; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.r = giraPara(o.r, o.tr, dt * 12); o.y = dentroDeCasa(o.x) ? 0 : max(altura(o.x, o.z), AGUA - 0.75); const mesma = dentroDeCasa(o.x) === dentroDeCasa(this.eu.x) && dist(o, this.eu) < 120; b.grupo.visible = mesma; if (o.monta) o.monta.grupo.visible = mesma; if (!mesma) { this.mascotes.outro(o, dt, false); continue; } const some = !!(o.flags & 2); if (some !== !!o.sumido || (some && this._q % 10 === 0)) { o.sumido = some; sombrear(b, some); }
+    for (const o of this.mar.ordem()) {
+      const k = 1 - Math.exp(-dt * 12), b = o.b; o.x += (o.tx - o.x) * k; o.z += (o.tz - o.z) * k; o.r = giraPara(o.r, o.tr, dt * 12); o.y = dentroDeCasa(o.x) ? 0 : max(fundo(o.x, o.z), AGUA - 0.75); const mesma = dentroDeCasa(o.x) === dentroDeCasa(this.eu.x) && dist(o, this.eu) < 120; b.grupo.visible = mesma; if (o.monta) o.monta.grupo.visible = mesma; if (!mesma) { this.mascotes.outro(o, dt, false); if (o.casco) o.casco.grupo.visible = false; continue; } const some = !!(o.flags & 2); if (some !== !!o.sumido || (some && this._q % 10 === 0)) { o.sumido = some; sombrear(b, some); }
       if (o.acao) { o.acao.t += dt / o.acao.dur; const g = GOLPES[o.acao.anim]; if (g) this.ef.rastro(b, !g.ferr && o.acao.t > g.bate[0] - 0.16 && o.acao.t < g.bate[g.bate.length - 1] + 0.18, o.acao.cor || '#dfe9ff'); if (o.acao.t >= 1) { o.acao = null; this.ef.rastro(b, false); } } if (o.flags & 8) o.rola = (o.rola || 0) + dt / 0.46; else o.rola = 0;
       const p0 = o.pulo || 0; if (o.acao?.anim === 'mergulho' && !o.monta) { if (o.salta) { o.mergulha = max(0.4, o.pulo || 0); o.salta = 0; } o.pulo = o.acao.t < 0.5 ? quedaDoMergulho(o.mergulha || 0.6, o.acao.t) : 0; } else if (o.monta || !o.vivo) { o.salta = 0; o.pulo = 0; } else if (this._salto(o, dt)) this.ef.poeira(o.x, o.z, 4, 0.35); b.grupo.position.set(o.x, o.y + (o.pulo || 0), o.z); b.grupo.rotation.y = o.r; b.grupo.scale.setScalar(o.flags & 4 ? 1.45 : 1); if (o.vel > 0.5) o.emote = null; if (o.acao) o.luta = this.t;
       const mq = o.flags & 32 && o.vivo ? o.info?.montaria : null; if (o.monta && (!mq || o.monta.m !== mq.m || o.monta.pelo !== mq.pelo)) { this.soltos.push(o.monta.soltar(b)); o.monta = null; } if (mq && !o.monta) { o.monta = new Cavalgada(this.cena, mq.m, mq.pelo); som(mq.m.som, dist(o, this.eu)); } const sentado = o.monta?.atualizar(dt, o, b, 1, rampaDe(o.x, o.z, o.r));
-      b.animar(dt, { monta: sentado, vel: sentado ? 0 : o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null, noAr: o.pulo > 0.3, sobe: ((o.pulo || 0) - p0) / dt, bloqueia: !!(o.flags & 128), guarda: !!(o.flags & 128) || this.t - (o.luta ?? -9) < 4, rampa: rampaDe(o.x, o.z, o.r) }); this.mascotes.outro(o, dt, mesma && !some); coroar(b, some ? 0 : o.lugar, this.t, porte(o.info?.ap));
+      const nm = this.mar.outro(o, dt, mesma); b.animar(dt, { monta: sentado, vel: sentado ? 0 : o.vel, acao: o.acao, morto: !o.vivo, emote: o.emote, rola: o.rola ? min(1, o.rola) : null, noAr: o.pulo > 0.3, sobe: ((o.pulo || 0) - p0) / dt, bloqueia: !!(o.flags & 128), guarda: !!(o.flags & 128) || this.t - (o.luta ?? -9) < 4, rampa: rampaDe(o.x, o.z, o.r), ...nm }); this.mascotes.outro(o, dt, mesma && !some); coroar(b, some ? 0 : o.lugar, this.t, porte(o.info?.ap));
     }
   }
   _camera(dt) {
     if (this.decorar.ativo) return this.decorar.camera(this.camera, dt);
     if (this.palco.ativa) { this.palco.camera(this.camera, dt); recorte.dist.value = dentroDeCasa(this.eu.x) || noFundo(this.eu.x) ? 0 : this.camera.position.distanceTo(this.palco.olho); recorte.dir.value.set(0, 0, -1); this.mundo.atualizar(dt, this.eu, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9; return; }
     if (this.vitrine) { const e = this.eu, h = this.vitrine === 'rosto' ? 1.15 : 0.8, d = this.vitrine === 'rosto' ? 2.1 : 4.1, a = e.r + 0.25 + (this.giroVitrine || 0), t = v2.set(e.x + sin(a) * d, e.y + h + 0.25, e.z + cos(a) * d); this.camera.position.lerp(t, 1 - Math.exp(-dt * 7)); this.camera.lookAt(e.x, e.y + h, e.z); this.camera.updateMatrixWorld(); recorte.dist.value = 0; this.mundo.atualizar(dt, e, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9; return; }
-    const c = this.cam, e = this.eu, dentro = dentroDeCasa(e.x); if (c.volta > 0) { c.volta -= dt; c.yaw += atras(c.yaw, e.r) * (1 - Math.exp(-dt * 11)); } const k = 1 - Math.exp(-dt * 11), longeDemais = hypot(e.x - c.x, e.z - c.z) > 12; c.sela = (c.sela || 0) + ((e.monta ? e.monta.m.sela[0] * e.monta.m.escala + (e.monta.m.voa || 0) - 0.3 : 0) - (c.sela || 0)) * (1 - Math.exp(-dt * 5)); const alt = (dentro ? 1.1 : 1.45) * (e.esc || 1) + c.sela * 0.75; if (longeDemais) { c.x = e.x; c.z = e.z; c.y = e.y; c.fx = c.fz = 0; }
+    const c = this.cam, e = this.eu, dentro = dentroDeCasa(e.x); if (c.volta > 0) { c.volta -= dt; c.yaw += atras(c.yaw, e.r) * (1 - Math.exp(-dt * 11)); } const k = 1 - Math.exp(-dt * 11), longeDemais = hypot(e.x - c.x, e.z - c.z) > 12; c.sela = (c.sela || 0) + ((e.monta ? e.monta.m.sela[0] * e.monta.m.escala + (e.monta.m.voa || 0) - 0.3 : 0) - (c.sela || 0)) * (1 - Math.exp(-dt * 5)); const nv = this.mar.camera(), kn = 1 - Math.exp(-dt * 2.4); c.longe = (c.longe || 0) + ((nv?.longe || 0) - (c.longe || 0)) * kn; c.navio = (c.navio || 0) + ((nv?.alto || 0) - (c.navio || 0)) * kn; const alt = (dentro ? 1.1 : 1.45) * (e.esc || 1) + c.sela * 0.75 + c.navio; if (longeDemais) { c.x = e.x; c.z = e.z; c.y = e.y; c.fx = c.fz = 0; }
     // a camera olha um pouco adiante de quem corre, respira com a velocidade e nunca da tranco
     const corre = min(1, e.vel / 7), adiante = 1 - Math.exp(-dt * 2.2); const fc = this.mascotes.foco; c.fx = (c.fx || 0) + ((fc ? fc.x : sin(e.r) * corre * 0.75) - (c.fx || 0)) * adiante; c.fz = (c.fz || 0) + ((fc ? fc.z : cos(e.r) * corre * 0.75) - (c.fz || 0)) * adiante; c.x += (e.x + c.fx * (dentro ? 0 : 1) - c.x) * k; c.z += (e.z + c.fz * (dentro ? 0 : 1) - c.z) * k; c.y += (e.y + (fc ? 0.55 : 0) + (e.pulo || e.monta?.pulo || 0) * 0.45 - c.y) * (1 - Math.exp(-dt * 7)); c.zoom = (c.zoom ?? c.dist) + (c.dist - (c.zoom ?? c.dist)) * (1 - Math.exp(-dt * 9));
     const kc = this.briga.camera(dt), campo = 50 + (config.tremor ? corre * 3.5 + (e.rola || e.dash ? 5 : 0) : 0); if (abs(campo - (c.fecha || 0) - this.camera.fov) > 0.05) { this.camera.fov += (campo - (c.fecha || 0) - this.camera.fov) * (1 - Math.exp(-dt * 4.5)); this.camera.updateProjectionMatrix(); }
-    const d = dentro ? min(c.zoom, 7) + 1.2 : c.zoom * (1 + ((e.esc || 1) - 1) * 0.3) + c.sela * 0.9, a = dentro ? max(0.55, c.alt) : c.alt; if (dentro) c.yaw = limitar(((c.yaw + PI * 3) % (PI * 2)) - PI, -0.75, 0.75);
+    const d = dentro ? min(c.zoom, 7) + 1.2 : c.zoom * (1 + ((e.esc || 1) - 1) * 0.3) + c.sela * 0.9 + c.longe, a = dentro ? max(0.55, c.alt) : c.alt; if (dentro) c.yaw = limitar(((c.yaw + PI * 3) % (PI * 2)) - PI, -0.75, 0.75);
     const h = cos(a) * d; let x = c.x + sin(c.yaw) * h, z = c.z + cos(c.yaw) * h, y = c.y + alt + sin(a) * d; if (!dentro) { const falta = max(0, max(altura(x, z) + 0.7, AGUA + 0.5) - y); c.ergue = longeDemais ? falta : max(falta * 0.6, (c.ergue || 0) + (falta - (c.ergue || 0)) * (1 - Math.exp(-dt * (falta > (c.ergue || 0) ? 18 : 4)))); y += c.ergue; }
     const t = config.tremor ? this.ef.tremor ** 1.5 * 0.55 : 0; this.camera.position.set(x + kc.x + (random() - 0.5) * t, y + kc.y + (random() - 0.5) * t, z + kc.z + (random() - 0.5) * t); if (abs(kc.f - (c.fecha || 0)) > 0.02) { this.camera.fov += (c.fecha || 0) - kc.f; c.fecha = kc.f; this.camera.updateProjectionMatrix(); } this.camera.lookAt(c.x, c.y + alt, c.z); this.camera.updateMatrixWorld();
     const alvo = v1.set(c.x, c.y + alt * 0.75, c.z).applyMatrix4(this.camera.matrixWorldInverse); recorte.dist.value = dentro ? 0 : alvo.length(); recorte.dir.value.copy(alvo).normalize(); this.mundo.atualizar(dt, e, this.camera, this.renderer.domElement.height); this.ef.escala = this.renderer.domElement.height * 0.9;

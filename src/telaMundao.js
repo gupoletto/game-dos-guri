@@ -7,7 +7,7 @@ import { TITULOS_VILA } from './vila.js';
 import { esc, num } from './ui.js';
 
 const quando = (ms) => { const m = Math.max(0, Math.round(ms / 6e4)); return m < 2 ? 'agora' : m < 60 ? `há ${m} min` : m < 1440 ? `há ${Math.round(m / 60)} h` : m < 2880 ? 'ontem' : `há ${Math.round(m / 1440)} dias`; };
-const ICONE = { chegou: 'UserPlus', nivel: 'Star', casa: 'House', obra: 'Hammer', cap: 'ScrollText', chefe: 'Skull', meta: 'Check', mundo: 'Star', defesa: 'Shield' };
+const ICONE = { chegou: 'UserPlus', nivel: 'Star', casa: 'House', obra: 'Hammer', cap: 'ScrollText', chefe: 'Skull', meta: 'Check', mundo: 'Star', defesa: 'Shield', ilha: 'Ship' };
 const bt = (a, v, t, c = '', i = '') => `<button class="bt ${c}" data-a="${a}" data-v="${esc(v)}">${i ? icone(i) : ''}${t}</button>`;
 const cara = (ap, visual) => (ap ? `<img class="mini" loading="lazy" src="${retrato(ap, { ...visual, arma: null, mao2: null })}" alt="">` : `<span class="mini vazia">${icone('UserRound')}</span>`);
 

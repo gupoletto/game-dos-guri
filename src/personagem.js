@@ -43,6 +43,13 @@ const ESPECIES = {
   bandido: { ap: { pele: '#c98a60', olhos: 'serios', cabelo: 'curto', barba: 'rala', rosto: 'cicatriz', sobrancelha: 'brava', boca: 'neutra', cores: { peito: ['#2f2a3a', '#7d2430', '#8a7a5a'], cabeca: ['#2f2a3a', '#2f2a3a', '#2f2a3a'], pernas: ['#3a3440', '#3a3440', '#3a3440'] } }, v: { peito: 'couro', pernas: 'calca', pes: 'botas', cabeca: 'capuz' } },
   esqueleto: { ap: { pele: '#e8e0c8', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#ff5a4a' }, v: {}, extra: ['cabeca_caveira'], tronco: 'tronco_ossos', fino: 0.62 },
   necromante: { ap: { pele: '#d8d2bd', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#a06bff', cores: { peito: ['#2b2238', '#6b3fa0', '#6b3fa0'], cabeca: ['#2b2238', '#2b2238', '#2b2238'] } }, v: { peito: 'manto', cabeca: 'capuz' }, extra: ['cabeca_caveira'] },
+  // a turma da Capita Dente-de-Ouro
+  pirata: { ap: { pele: '#c98a60', olhos: 'serios', cabelo: 'nenhum', corCabelo: '#2b1d16', barba: 'rala', sobrancelha: 'brava', boca: 'aberta', cores: { peito: ['#e9e2cf', '#c8352c', '#2f3f66'], cabeca: ['#c8352c', '#f1e6cc', '#f1e6cc'], pernas: ['#3d4a6b', '#3d4a6b', '#c8352c'], pes: ['#4a2f20', '#d9a63a', '#d9a63a'] } }, v: { peito: 'camiseta', pernas: 'bermuda', pes: 'botas', cabeca: 'bandana' } },
+  pirata_tiro: { ap: { pele: '#a5714e', olhos: 'puxados', cabelo: 'nenhum', corCabelo: '#6b3a1c', barba: 'cheia', sobrancelha: 'brava', boca: 'neutra', largura: 1.1, cores: { peito: ['#2f6b62', '#e9e2cf', '#d9a63a'], cabeca: ['#2b2f3f', '#e2b13c', '#e2b13c'], pernas: ['#5a4632', '#5a4632', '#d9a63a'], pes: ['#2b2320', '#d9a63a', '#d9a63a'] } }, v: { peito: 'couro', pernas: 'calca', pes: 'botas', cabeca: 'bandana' } },
+  capita: { ap: { pele: '#b97a52', olhos: 'serios', corOlhos: '#2f9a8a', cabelo: 'cacheado', corCabelo: '#b5482a', sobrancelha: 'brava', boca: 'aberta', cores: { peito: ['#8e2436', '#f1e6cc', '#e8b53c'], cabeca: ['#23283c', '#c8352c', '#e8b53c'], costas: ['#23283c', '#e8b53c', '#e8b53c'], pernas: ['#2f2a3a', '#2f2a3a', '#e8b53c'], pes: ['#3a241a', '#e8b53c', '#e8b53c'] } }, v: { peito: 'couro', pernas: 'calca', pes: 'botas', cabeca: 'chapeu_pirata', costas: 'capa' } },
+  // tripulacao do navio que chegou atrasado
+  marujo_fantasma: { ap: { pele: '#a9e8d4', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#5affd0', cores: { peito: ['#5fae9f', '#d9fff2', '#3b6f73'], cabeca: ['#3b6f73', '#d9fff2', '#d9fff2'], pernas: ['#3b6f73', '#3b6f73', '#3b6f73'] } }, v: { peito: 'camiseta', pernas: 'bermuda', cabeca: 'bandana' }, extra: ['cabeca_caveira'], fino: 0.8 },
+  espectro: { ap: { pele: '#a9e8d4', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, brilho: '#5affd0', cores: { peito: ['#23484f', '#5fae9f', '#8affdc'], cabeca: ['#23484f', '#5fae9f', '#5fae9f'] } }, v: { peito: 'manto', cabeca: 'capuz' }, extra: ['cabeca_caveira'] },
   // Gente que a cobra esvaziou: roupa de alguem, e no lugar do rosto, nada.
   sem_nome: { ap: { pele: '#3a3148', cabelo: 'nenhum', olhos: null, sobrancelha: 'nenhum', boca: null, nariz: 'nenhum', cores: { peito: ['#2a2536', '#4a3f63', '#1c1826'], cabeca: ['#2a2536', '#4a3f63', '#1c1826'], pernas: ['#1f1b29', '#1f1b29', '#1f1b29'], pes: ['#1c1826', '#1c1826', '#1c1826'] } }, v: { peito: 'manto', cabeca: 'capuz', pernas: 'calca', pes: 'botas' } },
 };
@@ -212,12 +219,12 @@ export class Boneco {
     if (s.bloqueia && !s.acao) this._bloqueia(t, s.baque || 0); else if (g > 0.01 && !s.acao) this._guarda(g, t); else if (this.duas && !s.acao) { j.maoD.rotation.x = -0.75; j.antebracoD.rotation.x = -0.55 - corre * 0.5; j.bracoD.rotation.z = -0.24; }
     if (s.noAr) { const cai = limite((s.sobe ?? 0) * 0.14, -1, 1); this._dobrar('D', 0.13, alto - 0.36 - cai * 0.04, alto, 0.35); this._dobrar('E', -0.12, alto - 0.42 - cai * 0.05, alto, 0.6); j.bracoD.rotation.set(-0.3 - max(0, cai) * 0.7, 0, -1.05 + cai * 0.35); j.bracoE.rotation.set(-0.3 - max(0, cai) * 0.7, 0, 1.05 - cai * 0.35); j.antebracoD.rotation.x = j.antebracoE.rotation.x = -0.6; j.tronco.rotation.x += 0.12 - cai * 0.12; j.cabeca.rotation.x -= 0.1 - cai * 0.1; }
     // ---- gestos de quem espera, de quem conversa e dancinhas
-    const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto && !s.monta;
+    const livre = anda < 0.05 && !s.acao && !s.noAr && !s.rola && !s.morto && !s.monta && !s.nada && !(s.barco && s.barco.modo !== 'pe');
     if (!livre || s.emote || s.falando || g > 0.5) { this.ocio = null; this.espera = max(this.espera, 4); }
     else if (this.ocio) { this.ocio.t += dt / (GOLPES[this.ocio.nome].dura || 3); if (this.ocio.t >= 1) { this.ocio = null; this.espera = 7 + Math.random() * 10; } else aplicarGolpe(this, this.ocio.nome, this.ocio.t, false, 0.12); }
     else if ((this.espera -= dt) < 0) this.ocio = { nome: GESTOS[Math.floor(Math.random() * GESTOS.length)], t: 0 };
     if (s.falando && livre) this._gesticular(t);
-    if (s.monta) this._montado(s.monta, t); else if (s.emote && anda < 0.1) this._emote(s.emote);
+    if (s.monta) this._montado(s.monta, t); else if (s.barco) this._embarcado(s.barco, t); else if (s.emote && anda < 0.1) this._emote(s.emote);
     let golpe = null; this._ferramenta(s.acao && GOLPES[s.acao.anim]?.ferr || null);
     if (s.acao) {
       golpe = aplicarGolpe(this, s.acao.anim, min(1, s.acao.t), GOLPES[s.acao.anim]?.ferr ? GOLPES[s.acao.anim].duas : this.duas);
@@ -229,12 +236,13 @@ export class Boneco {
     }
     { const tx = limite(mola(M.trancoX, 0, 150, 13, d), -0.5, 0.5), tz = limite(mola(M.trancoZ, 0, 150, 13, d), -0.4, 0.4); if (abs(tx) + abs(tz) > 0.002) { j.tronco.rotation.x += tx; j.tronco.rotation.z += tz; j.cabeca.rotation.x += tx * 0.7; j.cabeca.rotation.z += tz * 0.8; j.quadril.rotation.x += tx * 0.25; this.corpo.position.z += tx * 0.1; } }
     if (s.rola) { const r = s.rola, a = r * r * (3 - 2 * r) * PI * 2, enrola = min(1, r * 5, (1 - r) * 4), eixo = 0.56 * this.base.y; this.corpo.rotation.x = a; this.corpo.position.set(0, eixo * (1 - cos(a)) - 0.13 * enrola + 0.2 * sin(r * PI), -eixo * sin(a)); for (const l of ['D', 'E']) { j[`coxa${l}`].rotation.x += (-1.95 - j[`coxa${l}`].rotation.x) * enrola; j[`canela${l}`].rotation.x += (2.1 - j[`canela${l}`].rotation.x) * enrola; j[`braco${l}`].rotation.x += (-1.1 - j[`braco${l}`].rotation.x) * enrola; j[`antebraco${l}`].rotation.x += (-1.5 - j[`antebraco${l}`].rotation.x) * enrola; } j.tronco.rotation.x += 0.75 * enrola; j.cabeca.rotation.x += 0.5 * enrola; }
+    this._nadando(s.nada && !s.morto ? s.nada : null, dt);
     // ---- amassa ao cair no chao, estica ao pular
     if (this.noArAntes && !s.noAr) M.amassa[1] -= 2.6; else if (!this.noArAntes && s.noAr) M.amassa[1] += 1.6; this.noArAntes = !!s.noAr;
     { const G = s.acao && GOLPES[s.acao.anim], n = G ? G.bate.filter((b) => s.acao.t >= b).length : 0; if (G && !G.ferr && G.avanca && n > (this.bateu || 0)) M.amassa[1] -= G.impacto ? 2.6 : 1.1; this.bateu = n; }
     const am = limite(mola(M.amassa, 0, 260, 17, d), -0.2, 0.16); this.corpo.scale.set(this.base.x * (1 - am * 0.55), this.base.y * (1 + am), this.base.z * (1 - am * 0.55));
     // ---- troca de pose sem tranco
-    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.bloqueia ? 'b' : s.monta ? 'mt' : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
+    const modo = s.morto ? 'm' : s.rola ? 'r' : s.acao ? `a${s.acao.anim}` : s.noAr ? 'p' : s.bloqueia ? 'b' : s.monta ? 'mt' : s.nada ? 'nd' : s.barco ? `bc${s.barco.modo}` : s.emote && anda < 0.1 ? `e${s.emote}` : s.falando ? 'f' : 'n', volta = s.acao && s.acao.t < (this.tAntes || 0) - 0.2; this.tAntes = s.acao?.t || 0;
     if (novo) this.modo = modo; else if (modo !== this.modo || volta) { this.modo = modo; this.de.set(this.pose); this.mistura = 0; this.dura = s.acao ? 0.09 : s.rola ? 0.06 : s.bloqueia ? 0.08 : s.noAr ? 0.12 : 0.2; }
     if (s.morto) this._cair(dt); else if (this.queda) { this.queda = 0; this.mistura = 1; }
     this._misturar(dt); this._rosto(dt, s);
@@ -279,6 +287,26 @@ export class Boneco {
     j.quadril.position.y = QUADRIL - 0.17 * joelho * (1 - tomba); j.tronco.rotation.set(0.35 * joelho * (1 - tomba), 0.1 * tomba, 0); j.cabeca.rotation.set(0.3 * joelho * (1 - tomba) - 0.12 * tomba, 0.35 * tomba, 0); this.corpo.rotation.x = (-Math.PI / 2) * tomba * tomba; this.corpo.rotation.z = 0; this.corpo.position.y = 0.15 * tomba + quica;
   }
   /** Sentado na montaria: pernas abertas, mao esquerda na redea e o corpo que acompanha o galope. */
+  /** Na agua: parado, boia em pe mexendo os bracos; andando, deita e da bracada. n: { k: 0 a 1, forte } */
+  _nadando(n, dt) {
+    const j = this.j, { sin, cos, max } = Math, w = (this.molhado = (this.molhado || 0) + ((n ? 1 : 0) - (this.molhado || 0)) * (1 - Math.exp(-dt * 7))); if (!n && w < 0.02) { this.molhado = 0; return; }
+    const k = (this.deitado = (this.deitado || 0) + ((n ? n.k : 0) - (this.deitado || 0)) * (1 - Math.exp(-dt * 5))); this.braca = ((this.braca || 0) + dt * (2.2 + k * (n?.forte ? 9.5 : 5.2))) % 6.2832; const f = this.braca, P = (q, x, y, z) => { const r = j[q].rotation; r.x += (x - r.x) * w; r.y += (y - r.y) * w; r.z += (z - r.z) * w; }, m = (a, b) => a + (b - a) * k;
+    this.corpo.rotation.x = m(0.18 + sin(f) * 0.05, 1.36) * w; this.corpo.position.y += m(-0.86 + sin(f * 2) * 0.035, -0.02 + sin(f * 2) * 0.03) * w; this.corpo.position.z += m(0, -0.62) * w; this.corpo.rotation.z += sin(f) * 0.16 * k * w; j.quadril.position.set(j.quadril.position.x * (1 - w), j.quadril.position.y + (QUADRIL - j.quadril.position.y) * w, 0); j.quadril.rotation.set(0, 0, 0);
+    for (const [l, d] of [['D', 0], ['E', Math.PI]]) { // o braco sai da agua pelas costas, entra na frente e puxa por baixo
+      const a = f + d, g = l === 'D' ? -1 : 1, volta = Math.atan2(sin(a), cos(a)), pe = f * 2.6 + d;
+      P(`braco${l}`, m(-0.7 + sin(f * 2 + d) * 0.12, volta), 0, g * m(0.75 + sin(f * 2) * 0.28, 0.12 + max(0, sin(a)) * 0.4)); P(`antebraco${l}`, m(-0.55, -0.12 - max(0, sin(a)) * 1.05), 0, g * m(-0.35, 0));
+      P(`coxa${l}`, m(-0.35 + sin(f * 1.4 + d) * 0.4, sin(pe) * 0.3), 0, g * m(0.16, 0.05)); P(`canela${l}`, m(0.6 + cos(f * 1.4 + d) * 0.35, 0.22 + max(0, -sin(pe)) * 0.35), 0, 0); P(`pe${l}`, m(0.35, 0.95), 0, 0);
+    }
+    P('tronco', m(0.05, 0.06), sin(f) * 0.34 * k, 0); P('cabeca', m(-0.12, -0.95), sin(f) * -0.3 * k + this.m.olhaY[0] * 0.5 * (1 - k), sin(f) * 0.22 * k); if (this.pano) j.costas.rotation.set(m(0.5, 0.12) * w, 0, 0);
+  }
+  /** Dentro do barco. b: { modo: 'rema' | 'senta' | 'leme' | 'pe', p: passada do remo, lado, giro } */
+  _embarcado(b, t) {
+    const j = this.j, { sin, cos, max } = Math; if (b.modo === 'pe') return; const on = sin(t * 1.4) * 0.025;
+    if (b.modo === 'leme') { const g = Math.max(-1, Math.min(1, b.giro || 0)); j.tronco.rotation.set(0.12 + on, g * 0.12, g * 0.08); for (const [l, d] of [['D', -1], ['E', 1]]) { j[`braco${l}`].rotation.set(-1.12 - d * g * 0.34, 0, d * 0.16); j[`antebraco${l}`].rotation.set(-0.42 + d * g * 0.2, 0, -d * 0.3); } j.maoD.rotation.x = j.maoE.rotation.x = 0; j.cabeca.rotation.x = -0.08; return; }
+    j.quadril.position.set(0, 0.27, -0.05); j.quadril.rotation.set(0, 0, 0); for (const [l, d] of [['D', -1], ['E', 1]]) { j[`coxa${l}`].rotation.set(-1.32, 0, d * 0.2); j[`canela${l}`].rotation.set(0.72, 0, 0); j[`pe${l}`].rotation.set(0.35, 0, 0); }
+    if (b.modo === 'rema') { const p = b.p || 0, L = b.lado || 1, vai = sin(p); j.tronco.rotation.set(0.12 + vai * 0.16, L * cos(p) * 0.2, -L * 0.1); j.cabeca.rotation.x = -0.12 - vai * 0.12; j.bracoD.rotation.set(-1.0 + vai * 0.42 - max(0, L) * 0.35, 0, L * 0.34 - 0.05); j.bracoE.rotation.set(-1.0 + vai * 0.42 - max(0, -L) * 0.35, 0, L * 0.34 + 0.05); j.antebracoD.rotation.set(-0.75, 0, 0.25); j.antebracoE.rotation.set(-0.75, 0, -0.25); return; }
+    j.tronco.rotation.set(0.05 + on, 0, 0); j.bracoE.rotation.set(-0.7, 0, 0.12); j.antebracoE.rotation.set(-0.5, 0, -0.3); j.bracoD.rotation.set(0.35, 0, -0.42); j.antebracoD.rotation.set(-0.35, 0, 0);
+  }
   _montado(m, t) {
     const j = this.j, c = m.corre, on = Math.sin(t * (4 + c * 9)) * 0.04 * c; j.quadril.position.set(0, QUADRIL, 0); j.quadril.rotation.set(0, 0, 0);
     for (const [l, q] of [['D', -1], ['E', 1]]) { j[`coxa${l}`].rotation.set(-0.98 - c * 0.12, 0, q * m.abre); j[`canela${l}`].rotation.set(0.95 + c * 0.25 + on, 0, -q * m.abre * 0.45); j[`pe${l}`].rotation.set(0.05 - c * 0.1, 0, 0); }

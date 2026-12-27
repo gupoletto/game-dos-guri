@@ -90,7 +90,7 @@ export function marcadores(j, perto = 1e9) {
   const h = j.heroi, hi = h.hist, l = [], e = j.eu; for (const m of ativas(hi)) if (m.id !== hi.segue) for (const a of j.aventura.alvos(m.id)) l.push({ ...a, cor: CORES[m.tipo], s: '', fraco: true, nome: m.nome });
   for (const n of j.aventura.gente) { if (!visivel(hi, n.p)) continue; const s = j.aventura.sinal(n); if (!s) continue; const p = lugarDe(hi, n.p); if (Math.hypot(p.x - e.x, p.z - e.z) > perto) continue; const roxo = s.cor === CORES.estranho && !hi.achados.includes(`p_${n.id}`); l.push({ x: p.x, z: p.z, cor: s.cor, s: roxo ? '?' : s.s, nome: roxo ? '' : n.nome, gente: true }); }
   if (hi.feitas.m_doma1 || hi.ativas.m_doma1) for (const m of MASCOTES) if (h.nivel >= m.nivel && !temMascote(h, m.id) && Math.hypot(m.x - e.x, m.z - e.z) <= perto) l.push({ x: m.x, z: m.z, cor: m.cor, s: '♥\uFE0E' });
-  for (const a of j.aventura.alvos()) l.push({ ...a, cor: CORES[MISSOES.get(hi.segue)?.tipo] || CORES.principal, s: '', borda: true, alvo: true }); return l;
+  for (const a of j.aventura.alvos()) l.push({ ...a, cor: CORES[MISSOES.get(hi.segue)?.tipo] || CORES.principal, s: '', borda: true, alvo: true }); if (j.marca) l.push({ x: j.marca.x, z: j.marca.z, cor: '#ff7ab0', s: '⚑\uFE0E', borda: true, marca: true, nome: 'Sua bandeira' }); return l;
 }
 export const tipoDano = (base) => (TIPO_ARMA[base] ? ELEMENTOS[TIPO_ARMA[base]] : null);
 export { TIPOS, PESSOAS, podeComecar, xpPara };

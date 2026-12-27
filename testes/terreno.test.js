@@ -23,8 +23,8 @@ test('quantidades razoaveis', () => {
   assert.ok(T.COLHEITA.length > 300 && T.ACAMPAMENTOS.length > 100);
 });
 test('acampamentos acessiveis, com niveis que crescem para longe', () => {
-  for (const a of T.ACAMPAMENTOS) { assert.ok(T.altura(a.x, a.z) > T.AGUA); for (const t of a.tipos) assert.ok(INIMIGOS[t]); }
-  const perto = T.ACAMPAMENTOS.filter((a) => Math.hypot(a.x, a.z) < 85), longe = T.ACAMPAMENTOS.filter((a) => a.z < -300);
+  for (const a of T.ACAMPAMENTOS) { assert.ok(a.agua ? T.altura(a.x, a.z) < T.AGUA - 1 : T.altura(a.x, a.z) > T.AGUA, `${a.tipos} em ${a.x},${a.z}`); for (const t of a.tipos) assert.ok(INIMIGOS[t]); }
+  const perto = T.ACAMPAMENTOS.filter((a) => Math.hypot(a.x, a.z) < 85), longe = T.ACAMPAMENTOS.filter((a) => a.z < -300 && !a.mar && !a.ilha);
   assert.ok(perto.length >= 4 && perto.every((a) => a.nivel <= 3), 'iniciante precisa de alvos faceis');
   assert.ok(longe.every((a) => a.nivel >= 22));
 });

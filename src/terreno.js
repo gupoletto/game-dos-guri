@@ -1,6 +1,7 @@
 // O mundo em numeros: relevo, biomas, estradas, arvores, acampamentos e colisao.
 // Nao usa three.js e e deterministico: cada jogador gera exatamente o mesmo mapa.
-import { ARENA, LAGO, LUGARES, VILA } from './dados.js';
+import { ARENA, INIMIGOS, LAGO, LUGARES, VILA } from './dados.js';
+import { ABERTURAS, COISAS, ILHAS, LEITO, MAR, PEDRAS_MAR, PORTO, TAMPO, TAMPOS, noPier, alturaNoMar, cinzaDaIlha, ilhaEm, lavaDaIlha, neveNoMar, noMar, nomeDoMar, RONDAS } from './ilhas.js';
 import { FUNDO, MARCOS, noFundo } from './historia/lugares.js';
 import { PESSOAS } from './historia/pessoas.js';
 import { BAIA, BREJO, RAIO, REGIOES, ROCHEDOS, SOLIDOS, UNICOS, regiaoEm } from './regioes.js';
@@ -15,7 +16,7 @@ export const AGUA = -1.4;
 export { ruido } from './ruido.js';
 
 /** 0 = floresta, 1 = neve. */
-export const neveEm = (x, z) => 1 - suave(-150, -98, z + 34 * (ruido(x * 0.012 + 5, z * 0.012) - 0.5) * 2);
+export const neveEm = (x, z) => { const n = 1 - suave(-150, -98, z + 34 * (ruido(x * 0.012 + 5, z * 0.012) - 0.5) * 2); return noMar(x, z) ? neveNoMar(x, z, n) : n; };
 
 export const ESTRADAS = [
   [[0, 6], [-28, 9], [-60, 20], [-128, 42]],
@@ -28,6 +29,7 @@ export const ESTRADAS = [
   // ruas da vila: guilda, lojas e a rua das casas
   [[0, 0], [0, -26]], [[0, 0], [-15.5, -11]], [[0, 0], [16.5, -12.5]], [[0, 0], [-20.5, 0.5]],
   Array.from({ length: 13 }, (_, i) => { const a = ((2 + i * 14.6) * Math.PI) / 180; return [26.5 * Math.cos(a), 26.5 * Math.sin(a)]; }),
+  [[-128, 42], [-186, 22], [-246, 14], [-312, -2], [-378, 8]], // a estrada do porto
 ];
 const TRECHOS = new Float64Array(ESTRADAS.flatMap((e) => e.slice(1).flatMap(([bx, bz], i) => { const [ax, az] = e[i], dx = bx - ax, dz = bz - az; return [ax, az, dx, dz, 1 / (dx * dx + dz * dz)]; })));
 export function distEstrada(x, z) {
@@ -42,13 +44,14 @@ export function distEstrada(x, z) {
 const BR = LUGARES.find((l) => l.id === 'brasa');
 /** Quanto do chao e lava, de 0 a 1. */
 export function lavaEm(x, z) {
+  if (noMar(x, z)) return lavaDaIlha(x, z);
   const d = Math.hypot(x - BR.x, z - BR.z);
   if (d > 64) return 0;
   const n = ruido(x * 0.11 + 30, z * 0.11) * 0.7 + ruido(x * 0.27, z * 0.27 + 9) * 0.3;
   return suave(0.5, 0.58, n * suave(11, 16, d) * (1 - suave(46, 62, d)) * suave(2.2, 4.5, distEstrada(x, z)));
 }
 /** Terra queimada em volta da cratera. */
-export const cinzaEm = (x, z) => 1 - suave(52, 84, Math.hypot(x - BR.x, z - BR.z) + (ruido(x * 0.05, z * 0.05) - 0.5) * 22);
+export const cinzaEm = (x, z) => (noMar(x, z) ? cinzaDaIlha(x, z) : 1 - suave(52, 84, Math.hypot(x - BR.x, z - BR.z) + (ruido(x * 0.05, z * 0.05) - 0.5) * 22));
 
 /** O jeito do relevo de cada regiao. Recebe a altura comum e devolve a do lugar. */
 const RELEVO = {
@@ -85,8 +88,19 @@ function calcular(x, z) {
   h = aguados(h, x, z);
   const borda = Math.max(Math.abs(x), Math.abs(z)) + (ruido(x * 0.03, z * 0.03) - 0.5) * 30;
   h -= lavaEm(x, z) * 0.75;
-  return h + suave(372, 425, borda) * 48 * (0.6 + 0.8 * ruido(x * 0.02, z * 0.02 + 9));
+  // a serra fecha o continente e despenca no mar; nas aberturas ela some e a terra desce ate a agua
+  let serra = suave(372, 406, borda) * 48 * (0.6 + 0.8 * ruido(x * 0.02, z * 0.02 + 9));
+  for (const a of ABERTURAS) {
+    const deitado = Math.abs(a.x) > Math.abs(a.z), sai = deitado ? x * Math.sign(a.x) : z * Math.sign(a.z); if (sai < 300) continue; const l = Math.abs(deitado ? z - a.z : x - a.x) + (ruido(x * 0.05 + 2, z * 0.05) - 0.5) * 14; serra *= suave(a.r, a.r + 26, l);
+    const q = suave(a.r + 16, a.r - 4, l) * (a.tipo === 'canal' ? suave(346, 368, sai) : suave(334, 366, sai)); if (q > 0) h += ((a.tipo === 'canal' ? -6.4 : perfil(sai) + (ruido(x * 0.1, z * 0.1) - 0.5) * 0.3) - h) * q;
+  }
+  const m = Math.max(Math.abs(x), Math.abs(z)); if (m < 330) return h + serra; const c = beira(x, z); return LEITO + (h + serra - LEITO) * suave(1, 0, c);
 }
+/** 0 em terra, 1 onde o continente ja virou fundo do mar. Os cantos sao arredondados e a costa vai e vem. */
+function beira(x, z) { const m = (x ** 10 + z ** 10) ** 0.1, t = 396 + (fbm(x * 0.017 + 3, z * 0.017) - 0.5) * 34 + (ruido(x * 0.08, z * 0.08 + 40) - 0.5) * 6; return Math.max(0, Math.min(1, Math.max((m - t) / 11, (Math.max(Math.abs(x), Math.abs(z)) - 411) / 8))); }
+/** Praia: altura do chao conforme se chega perto do mar. */
+const RASO = [[330, 1.6], [368, 0.9], [382, 0], [392, AGUA], [406, -4.2], [420, LEITO]];
+function perfil(d) { for (let i = 1; i < RASO.length; i++) if (d <= RASO[i][0]) { const [a, h] = RASO[i - 1], [b, g] = RASO[i]; return h + (g - h) * Math.max(0, (d - a) / (b - a)); } return LEITO; }
 
 const alturas = new Float32Array((N + 1) * (N + 1));
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) alturas[j * (N + 1) + i] = calcular(i * CEL - LIM, j * CEL - LIM);
@@ -100,7 +114,7 @@ export function rampaDe(x, z, r) {
   return [lim(altura(x + s, z + c) - altura(x - s, z - c)), lim(altura(x + c, z - s) - altura(x - c, z + s))];
 }
 export function altura(x, z) {
-  if (x > 1000) return 0;
+  if (x > 1000) return 0; if (x < -374 && noPier(x, z)) return TAMPO; if (noMar(x, z)) { const i = ilhaEm(x, z); if (!i) return LEITO; if (!i.pronta) prepararIlha(i); return alturaNoMar(x, z); }
   const fx = Math.max(0, Math.min(N - 0.001, (x + LIM) / CEL)), fz = Math.max(0, Math.min(N - 0.001, (z + LIM) / CEL));
   const i = Math.floor(fx), j = Math.floor(fz), u = fx - i, v = fz - j, k = j * (N + 1) + i;
   const a = alturas[k], b = alturas[k + 1], c = alturas[k + N + 1], d = alturas[k + N + 2];
@@ -117,7 +131,18 @@ export const CASAS = Array.from({ length: 8 }, (_, i) => {
 export const PODIO = { x: 10.4, z: -15.6, r: olharCentro(10.4, -15.6) };
 export const ESTABULO = { x: -30, z: -11.5, r: olharCentro(-30, -11.5) };
 const noEstabulo = (l, f) => ({ x: ESTABULO.x + Math.cos(ESTABULO.r) * l + Math.sin(ESTABULO.r) * f, z: ESTABULO.z - Math.sin(ESTABULO.r) * l + Math.cos(ESTABULO.r) * f, r: ESTABULO.r });
+/** Tudo do porto. `boia`: fica na agua, na altura dela. `tampo`: fica em cima do pier. */
+const P2 = Math.PI / 2, NO_PORTO = [
+  ...TAMPOS.flatMap(([a, b, c, d], i) => { const deitado = i === 0, n = Math.round((deitado ? b - a : d - c) / 4); return Array.from({ length: n }, (_, k) => ({ peca: 'pier', x: deitado ? b - 2 - k * ((b - a - 4) / (n - 1)) : (a + b) / 2, z: deitado ? (c + d) / 2 : c + 2 + k * ((d - c - 4) / (n - 1)), r: deitado ? P2 : 0, tampo: true, solta: true })); }),
+  { peca: 'placa_porto', x: -368, z: 8, r: P2, furos: [[-2, 0, 0.35], [2, 0, 0.35]] }, { peca: 'estaleiro', id: 'estaleiro', x: -371, z: 30, r: -P2, caixa: [4.4, 4.6] }, { peca: 'casa_palafita', id: 'casa_marola', x: -377, z: -12, r: P2, caixa: [1.9, 1.7] }, { peca: 'guindaste', x: -379, z: 15, r: 2.2, circulo: 1.1 },
+  { peca: 'barris_rum', x: -375, z: 13.5, r: 0.6, circulo: 0.8 }, { peca: 'rede_pesca', x: -373, z: -4, r: 1.2, circulo: 0.8 }, { peca: 'ancora', x: -366, z: 16, r: 0.4, circulo: 0.9, esc: 1.2 }, { peca: 'bote_virado', x: -378, z: 24, r: 2.2, circulo: 1.3 }, { peca: 'concha_gigante', x: -380, z: -20, r: 1, circulo: 0.9 }, { peca: 'guarda_sol', x: -376, z: -24, r: 0.4, circulo: 0.2 }, { peca: 'castelo_areia', x: -379, z: -27, r: 1.8, circulo: 1.1 },
+  { peca: 'barco_quebrado', x: -386, z: 34, r: 0.9, circulo: 2 }, { peca: 'barco_canoa', x: -395, z: 3.6, r: P2 + 0.06, boia: true, solta: true }, { peca: 'barco_canoa', x: -390, z: 12.6, r: -P2 - 0.1, boia: true, solta: true }, { peca: 'boia_mar', x: -428, z: -12, boia: true, solta: true, esc: 1.2 }, { peca: 'boia_mar', x: -428, z: 30, boia: true, solta: true, esc: 1.2 },
+  ...[[-376.5, 5.6], [-390, 6.95], [-403, 9.05], [-412, -5.4], [-412, 21.4]].map(([x, z], i) => ({ peca: 'lampiao', x, z, r: i, circulo: 0.2, ...(i ? { tampo: true } : {}) })),
+  ...[[-362, -14, 1.2], [-367, -20, 1.4], [-371, -30, 1.1], [-360, 26, 1.3], [-364, 40, 1.5], [-374, 42, 1.2], [-381, -34, 1.35], [-356, -26, 1.1]].map(([x, z, e], i) => ({ peca: i % 3 ? 'coqueiro' : 'coqueiro2', x, z, r: i * 1.9, esc: e, circulo: 0.3 })),
+  { peca: 'portal', x: PORTO.portal.x, z: PORTO.portal.z, r: 2.6, circulo: 0.6 },
+];
 export const CONSTRUCOES = [
+  ...NO_PORTO,
   { peca: 'estabulo', id: 'estabulo', ...ESTABULO, caixa: [4.2, 2.1] }, { peca: 'cerca', ...noEstabulo(5.4, 0.9), caixa: [1.05, 0.15] }, { peca: 'cerca', ...noEstabulo(-5.4, 0.9), caixa: [1.05, 0.15] },
   { peca: 'guilda', x: 0, z: -31, r: 0, caixa: [5.7, 4.2] },
   { peca: 'mural', x: 6.8, z: -22.5, r: 0, caixa: [1.1, 0.3] },
@@ -144,6 +169,7 @@ export const NPCS = [
   { id: 'ferreiro', nome: 'Dona Brasa', papel: 'Ferreira', x: 19, z: -15, r: olharCentro(19, -15), painel: 'ferreiro', recuo: 0.1 },
   { id: 'mercador', nome: 'Zé do Saco', papel: 'Mercador', x: -23, z: 0.5, r: olharCentro(-23, 0.5), painel: 'loja', recuo: 0.1 },
   { id: 'cota', nome: 'Dona Cota', papel: 'Montarias', ...noEstabulo(-1.7, 4), painel: 'montarias' },
+  { id: 'marola', nome: 'Dona Marola', papel: 'Barqueira', x: -371.4, z: 3.9, r: 1.45, painel: 'barco' },
   { id: 'treinador', nome: 'Capitão Tonho', papel: 'Treinador', x: 8, z: -8, r: -0.6, painel: 'treinador' },
   { id: 'bira', nome: 'Mestre Bira', papel: 'Mestre de obras', x: 10.3, z: 13.4, r: olharCentro(10.3, 13.4), painel: 'obras' },
 ];
@@ -221,12 +247,26 @@ export function colidir(p, raio) {
       }
     }
   }
-  p.x = Math.max(-398, Math.min(398, p.x)); p.z = Math.max(-398, Math.min(398, p.z));
+  p.x = Math.max(-MAR, Math.min(MAR, p.x)); p.z = Math.max(-MAR, Math.min(MAR, p.z));
   return p;
 }
-/** Anda de `p` ate (nx, nz) respeitando agua funda, barranco e obstaculos. */
-export function mover(p, nx, nz, raio) {
-  const passa = (x, z) => dentroDeCasa(x) || (altura(x, z) > AGUA - 1.0 && altura(x, z) - altura(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.7 + 0.02);
+/** Quanto de agua ha num ponto (0 em terra). */
+export const profundidade = (x, z) => (x > 1000 ? 0 : Math.max(0, AGUA - altura(x, z)));
+/** Onde as coisas aparecem: o chao, ou a tona da agua por cima dele. */
+export const piso = (x, z) => (x > 1000 ? altura(x, z) : Math.max(altura(x, z), AGUA));
+/** Fundo o bastante para nadar em vez de andar. */
+export const RASO_DE_PE = 1.0;
+/** Barco: so onde a agua cobre o casco, nas pontas e nos lados, e longe de pedra. */
+export function navega(x, z, r, calado, comp, larg) {
+  if (Math.abs(x) > MAR || Math.abs(z) > MAR) return false; const s = Math.sin(r), c = Math.cos(r);
+  for (const [f, l] of [[1, 0], [-1, 0], [0.4, 1], [0.4, -1], [-0.5, 1], [-0.5, -1]]) if (profundidade(x + s * f * comp + c * l * larg, z + c * f * comp - s * l * larg) < calado) return false;
+  for (const f of comp > 4 ? NA_PEDRA : NA_PEDRA_CURTO) { _pq.x = x + s * f * comp; _pq.z = z + c * f * comp; const a = _pq.x, b = _pq.z; colidir(_pq, larg * 0.9); if (Math.abs(_pq.x - a) + Math.abs(_pq.z - b) > 0.02) return false; } return true;
+}
+const NA_PEDRA = [0.8, 0.4, 0, -0.4, -0.8], NA_PEDRA_CURTO = [0.6, -0.6], _pq = { x: 0, z: 0 };
+/** Anda de `p` ate (nx, nz) respeitando agua funda, barranco e obstaculos. `nada`: quem sabe nadar nao para na agua funda; `so`: bicho do mar, que nao sai dela. */
+export function mover(p, nx, nz, raio, nada = false, so = 0) {
+  const sobe = (x, z) => Math.max(altura(x, z), AGUA - 1.0);
+  const passa = (x, z) => dentroDeCasa(x) || (so ? altura(x, z) < AGUA - so : (nada || altura(x, z) > AGUA - 1.0) && sobe(x, z) - sobe(p.x, p.z) < Math.hypot(x - p.x, z - p.z) * 1.7 + 0.02);
   if (muro.nivel && Math.abs(Math.hypot(p.x, p.z) - MURO.raio) < 9) { // passo comprido (arrancada, salto) nao atravessa a muralha
     const d0 = Math.hypot(p.x, p.z) - MURO.raio, r1 = Math.hypot(nx, nz), d1 = r1 - MURO.raio; if (d0 * d1 < 0 && r1 < 400) { const k = Math.abs(d0) / (Math.abs(d0) + Math.abs(d1)), g = ladoDoPortao(p.x + (nx - p.x) * k, p.z + (nz - p.z) * k); if (!g || Math.abs(g[0]) > MURO.vao - raio * 0.5) { const m = (MURO.raio + Math.sign(d0) * (MURO.meio + raio)) / r1; nx *= m; nz *= m; } }
   }
@@ -234,6 +274,7 @@ export function mover(p, nx, nz, raio) {
   return colidir(p, raio);
 }
 for (const c of [...CONSTRUCOES, ...CASAS.map((c) => ({ ...c, caixa: [2.95, 2.45] }))]) {
+  if (c.furos) for (const [a, b, q] of c.furos) registrar({ x: c.x + (a * Math.cos(c.r) + b * Math.sin(c.r)) * (c.esc || 1), z: c.z + (b * Math.cos(c.r) - a * Math.sin(c.r)) * (c.esc || 1), raio: q * (c.esc || 1) });
   if (c.caixa) registrar({ x: c.x, z: c.z, r: c.r, hw: c.caixa[0], hd: c.caixa[1] });
   else if (c.circulo) registrar({ x: c.x, z: c.z, raio: c.circulo * (c.esc || 1) });
 }
@@ -246,7 +287,7 @@ const livre = (x, z, folga) => Math.hypot(x, z) > VILA.raio + 3.5 + folga && !na
   && LUGARES.every((l) => !l.raio || Math.hypot(x - l.x, z - l.z) > l.raio + folga) && LUGARES.every((l) => Math.hypot(x - l.portal.x, z - l.portal.z) > 5);
 
 /** Clareiras: lugares da historia que ficam sem mato, e gente que nao quer lobo na conversa. */
-const CLAREIRAS = [...MARCOS.filter((m) => m.limpa).map((m) => ({ x: m.x, z: m.z, r: m.limpa })), ...Object.values(PESSOAS).filter((q) => q.x !== undefined).map((q) => ({ x: q.x, z: q.z, r: 4 }))];
+const CLAREIRAS = [{ x: PORTO.x, z: PORTO.z, r: 32 }, ...MARCOS.filter((m) => m.limpa).map((m) => ({ x: m.x, z: m.z, r: m.limpa })), ...Object.values(PESSOAS).filter((q) => q.x !== undefined).map((q) => ({ x: q.x, z: q.z, r: 4 }))];
 const naClareira = (x, z, folga = 0) => CLAREIRAS.some((c) => Math.hypot(x - c.x, z - c.z) < c.r + folga);
 
 /** Barreiras de uma peca, no lugar, giro e tamanho dela. */
@@ -269,6 +310,8 @@ export const ACAMPAMENTOS = [];
     ACAMPAMENTOS.push({ x, z, raio: 9, n, nivel, tipos });
   }
   for (const l of LUGARES) if (l.raio) ACAMPAMENTOS.push({ x: l.x, z: l.z, raio: l.raio * 0.75, n: 7, nivel: l.nivel, tipos: l.tipos, chefe: l.chefe, lugar: l.id });
+  for (const [x, z, raio, n, nivel, tipos, chefe] of RONDAS) ACAMPAMENTOS.push({ x, z, raio, n, nivel, tipos, chefe, mar: true, agua: true });
+  for (const i of ILHAS) for (const [dx, dz, raio, n, nivel, tipos, chefe] of i.camps) ACAMPAMENTOS.push({ x: i.x + dx, z: i.z + dz, raio, n, nivel, tipos, chefe, ilha: i.id, ...(chefe ? { lugar: i.id } : {}), ...(INIMIGOS[chefe]?.agua ? { agua: true } : {}) });
   ACAMPAMENTOS.forEach((a, i) => { a.id = i; });
 }
 /** Mundo afora: [arvore ou pedra, lugar, giro, tamanho]. `alto` e `tomba` deixam cada uma um pouco diferente. */
@@ -287,7 +330,7 @@ export const NATUREZA = [];
   for (let gz = -404; gz < 404; gz += 6.4) for (let gx = -404; gx < 404; gx += 6.4) {
     const x = gx + rng() * 6, z = gz + rng() * 6, q = rng(), e = rng(), rot = rng() * 6.283, tipo = rng(), quem = rng(), jeito = rng();
     const mata = fbm(x * 0.02 + 70, z * 0.02), neve = neveEm(x, z), y = altura(x, z), nevoso = neve > 0.45;
-    if (y < AGUA + 0.5 || !livre(x, z, 0) || distEstrada(x, z) < 3.4 || naClareira(x, z)) continue;
+    if (y < AGUA + 0.5 || Math.max(Math.abs(x), Math.abs(z)) > 402 || !livre(x, z, 0) || distEstrada(x, z) < 3.4 || naClareira(x, z)) continue;
     const g = regiaoEm(x, z, nevoso ? 1 : 0), id = quem < g.k ? g.a : g.b, R = REGIOES[id], dens = R.dens[0] + mata * R.dens[1], alto = 0.88 + jeito * 0.26, tomba = (tipo * 7 % 1 - 0.5) * 0.09;
     const cinza = cinzaEm(x, z);
     if (cinza > 0.35) { if (q < 0.17 && lavaEm(x, z) < 0.05) NATUREZA.push({ peca: tipo < 0.5 ? 'arvore_seca' : 'rocha_vulcao', x, z, y: y - 0.12, rot, esc: 0.8 + e * 0.8, raio: tipo < 0.5 ? 0.25 : 0.7, alto, tomba }); continue; }
@@ -323,7 +366,7 @@ export const ENFEITES = [];
   for (let gz = -404; gz < 404; gz += 5.2) for (let gx = -404; gx < 404; gx += 5.2) { // mata baixa e beira do lago
     const x = gx + rng() * 5, z = gz + rng() * 5, q = rng(), e = rng(), rot = rng() * 6.283, y = altura(x, z), dl = Math.hypot(x - LAGO.x, z - LAGO.z), db = Math.hypot(x - BREJO.x, z - BREJO.z) < BREJO.raio + 26;
     if ((dl < LAGO.raio + 26 || db) && y < AGUA + 0.5) { if (y < AGUA - 0.35 && y > AGUA - 1.7 && q < 0.42) ENFEITES.push({ peca: db && q < 0.2 ? 'vitoria_regia' : 'nenufar', x, z, y: AGUA + 0.015, rot, esc: 0.8 + e * 0.8 }); else if (y > AGUA - 0.55 && q > 0.35) ENFEITES.push({ peca: 'junco', x, z, y: y - 0.05, rot, esc: 0.8 + e * 0.6 }); continue; }
-    if (y < AGUA + 0.4 || cinzaEm(x, z) > 0.25 || !livre(x, z, 0) || distEstrada(x, z) < 2.6 || naClareira(x, z)) continue;
+    if (y < AGUA + 0.4 || Math.max(Math.abs(x), Math.abs(z)) > 402 || cinzaEm(x, z) > 0.25 || !livre(x, z, 0) || distEstrada(x, z) < 2.6 || naClareira(x, z)) continue;
     const g = regiaoEm(x, z, neveEm(x, z)), [quanto, pecas] = REGIOES[e < g.k ? g.a : g.b].sub; if (q > quanto * (0.45 + fbm(x * 0.045 + 20, z * 0.045 + 9))) continue;
     const [peca, , menor, maior] = escolher(pecas, q / quanto * 7.3 % 1); ENFEITES.push({ peca, x, z, y: y - 0.05, rot, esc: menor + e * (maior - menor), miudo: true });
   }
@@ -358,6 +401,7 @@ export const BAUS = [];
     if (altura(x, z) < AGUA + 0.4 || !livre(x, z, 12) || distEstrada(x, z) < 9 || naClareira(x, z, 6) || BAUS.some((b) => Math.hypot(b.x - x, b.z - z) < 65)) continue;
     BAUS.push({ x, z, nivel: nivelDoLugar(x, z, neveEm(x, z)) });
   }
+  for (const i of ILHAS) for (const [dx, dz, nivel] of i.baus) BAUS.push({ x: i.x + dx, z: i.z + dz, nivel, ilha: i.id });
   BAUS.forEach((b, i) => { Object.assign(b, colidir({ x: b.x, z: b.z }, 0.8)); b.id = i; b.r = i * 1.7; });
 }
 /** Frase de chegada das regioes, achada pelo nome. */
@@ -365,10 +409,36 @@ export const DITOS = Object.fromEntries(Object.values(REGIOES).map((r) => [r.nom
 export function nomeDoLugar(x, z) {
   if (noFundo(x)) return 'O Fundo do Poço';
   if (dentroDeCasa(x)) return 'Casa';
-  if (Math.hypot(x, z) < VILA.raio) return 'Vila dos Guri';
+  if (noMar(x, z)) { const i = ilhaEm(x, z); return i && Math.hypot(x - i.x, z - i.z) < i.raio * 1.35 ? i.nome : ABERTURAS.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 20)?.nome || nomeDoMar(x, z); }
+  if (Math.hypot(x, z) < VILA.raio) return 'Vila dos Guri'; for (const a of ABERTURAS) if (Math.hypot(x - a.x, z - a.z) < a.r + 14) return a.nome;
   for (const l of LUGARES) if (l.raio && Math.hypot(x - l.x, z - l.z) < l.raio + 14) return l.nome;
   if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda';
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 14) return 'Lago Sereno';
   if (cinzaEm(x, z) > 0.4) return 'Terra Queimada';
   return REGIOES[regiaoEm(x, z, neveEm(x, z)).a].nome;
 }
+
+// ------------------------------------------------------------------ ilhas
+for (const p of PEDRAS_MAR) registrar({ x: p.x, z: p.z, raio: p.raio * p.esc });
+/** O que cresce em cada ilha. So e sorteado quando alguem chega perto, e sai igual para todo mundo. */
+export function prepararIlha(i) {
+  i.pronta = true; i.natureza = []; i.enfeites = []; i.colheita = []; const R = REGIOES[i.id], rng = semente(5000 + Math.round(i.sem * 97)), alcance = i.raio * 1.2, limpo = (x, z, f) => i.camps.every(([dx, dz, r]) => Math.hypot(x - i.x - dx, z - i.z - dz) > r * 0.62 + f) && i.baus.every(([dx, dz]) => Math.hypot(x - i.x - dx, z - i.z - dz) > 3 + f) && Math.hypot(x - i.px, z - i.pz) > 4 + f && (i.clareiras || []).every(([dx, dz, r]) => Math.hypot(x - i.x - dx, z - i.z - dz) > r + f) && OBRAS_DA_ILHA(i).every((o) => Math.hypot(x - o.x, z - o.z) > (o.circulo || (o.caixa ? Math.hypot(...o.caixa) : 0)) * (o.esc || 1) + 1.5 + f), inclina = (x, z) => Math.max(Math.abs(altura(x + 1.5, z) - altura(x - 1.5, z)), Math.abs(altura(x, z + 1.5) - altura(x, z - 1.5))) / 3;
+  for (const o of OBRAS_DA_ILHA(i)) { if (o.caixa) registrar({ x: o.x, z: o.z, r: o.r || 0, hw: o.caixa[0] * (o.esc || 1), hd: o.caixa[1] * (o.esc || 1) }); else if (o.circulo) registrar({ x: o.x, z: o.z, raio: o.circulo * (o.esc || 1) }); for (const [x, z, r] of o.furos || []) { const s = Math.sin(o.r || 0), c = Math.cos(o.r || 0), e = o.esc || 1; registrar({ x: o.x + (x * c + z * s) * e, z: o.z + (z * c - x * s) * e, raio: r * e }); } }
+  for (let gz = i.z - alcance; gz < i.z + alcance; gz += 5.8) for (let gx = i.x - alcance; gx < i.x + alcance; gx += 5.8) {
+    const x = gx + rng() * 5.4, z = gz + rng() * 5.4, q = rng(), e = rng(), rot = rng() * 6.283, tipo = rng(), jeito = rng(), y = altura(x, z), dens = R.dens[0] + fbm(x * 0.03 + 70, z * 0.03) * R.dens[1]; if (y < AGUA + 0.45 || lavaEm(x, z) > 0.03 || q > dens) continue;
+    const [peca, , menor, maior] = escolher(R.arv, tipo), raio = raioDe(peca), esc = menor + e * e * (maior - menor); if (!limpo(x, z, raio * esc) || inclina(x, z) > (R.ingreme || 0.75)) continue; const n = { peca, x, z, y: y - 0.12, rot, esc, raio, alto: 0.88 + jeito * 0.26, tomba: raio > 1 ? 0 : ((tipo * 7) % 1 - 0.5) * 0.09 }; i.natureza.push(n); barrar(n);
+  }
+  for (let gz = i.z - alcance; gz < i.z + alcance; gz += 3.9) for (let gx = i.x - alcance; gx < i.x + alcance; gx += 3.9) { // mata baixa, conchas e o que fica no raso
+    const x = gx + rng() * 3.7, z = gz + rng() * 3.7, q = rng(), e = rng(), rot = rng() * 6.283, t = rng(), y = altura(x, z), fundo = y < AGUA - 0.25, l = fundo ? R.raso : R.sub; if (!l || (fundo && y < AGUA - 3.2) || (!fundo && y < AGUA + 0.12) || q > l[0] || lavaEm(x, z) > 0.03 || inclina(x, z) > 0.9) continue;
+    const [peca, , menor, maior] = escolher(l[1], t); i.enfeites.push({ peca, x, z, y: y - 0.05, rot, esc: menor + e * (maior - menor), miudo: true });
+  }
+  for (const [tipo, n] of Object.entries(i.colhe || {})) for (let k = 0, t = 0; k < n && t < 90; t++) { // ids fixos: 10000 + ilha * 100 + numero
+    const a = rng() * 6.283, d = Math.sqrt(rng()) * i.raio, x = i.x + Math.cos(a) * d, z = i.z + Math.sin(a) * d, y = altura(x, z); if (y < AGUA + 0.25 || y > (tipo === 'concha' ? AGUA + 1.4 : 99) || lavaEm(x, z) > 0.02 || inclina(x, z) > 0.7 || i.colheita.some((c) => Math.hypot(c.x - x, c.z - z) < 5) || !limpo(x, z, 0) || i.natureza.some((q) => Math.hypot(q.x - x, q.z - z) < q.raio * q.esc + 0.9)) continue;
+    i.colheita.push({ id: 10000 + ILHAS.indexOf(i) * 100 + i.colheita.length, tipo, x, z, y }); k++;
+  }
+  COLHEITA.push(...i.colheita); return i;
+}
+/** Construcoes e coisas unicas de cada ilha, ja no lugar do mapa. A lista fica em ilhas.js. */
+export const OBRAS_DA_ILHA = (i) => (i.obras ||= [...(COISAS[i.id] || []), { peca: 'portal', x: i.portal[0], z: i.portal[1], r: Math.atan2(-i.portal[0], -i.portal[1]), circulo: 0.6 }].map((o) => ({ ...o, x: i.x + o.x, z: i.z + o.z })));
+/** Todos os portais de viagem, da vila as ilhas. */
+export const PORTAIS = [...LUGARES, PORTO].map((l) => ({ id: l.id, nome: l.nome, nivel: l.nivel, x: l.portal.x, z: l.portal.z, meio: [l.x, l.z] })).concat(ILHAS.map((i) => ({ id: i.id, nome: i.nome, nivel: i.nivel, x: i.px, z: i.pz, meio: [i.x, i.z], ilha: true })));

@@ -15,13 +15,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila` e `casas`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas` e `mar`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
 
 ## História
 - O texto fica em `src/historia/`. O formato dos diálogos está no topo de `src/conversa.js`; os tipos de etapa, em `src/missoes.js`.
+- Etapas do mar: `ilha`, `garrafa`, `barco` e `velejar`.
 - Tipos de missão: `principal`, `ligada` (obrigatória, explica a história), `estranho` (sem relação com ela), `tesouro` e `resgate` (`src/historia/resgates.js`: alguém pede ajuda, a etapa `guiar` leva até o lugar e o `cerco` é a luta).
 - `testes/historia.test.js` confere se toda missão pode ser alcançada, se os lugares não caem na água e se o nível acompanha. Rode depois de mexer em qualquer texto ou número.
 
@@ -114,6 +115,14 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Regras em `src/casas.js` (sem tela): nível, sala, quintal, o que cabe e quanto custa. `casaValida` e `depositoValido` conferem o que vem de fora. Peças em `MOVEIS` e `JARDIM` (`src/dados.js`), modelos `movel_*` e `jardim_*` em `casas.py`.
 - Peça nova com `uso` precisa de uma linha em `usar` e em `_dica` (`src/lar.js`). Os bônus dos móveis não entram no duelo.
 - `src/decorar.js` é uma tela cheia por cima da cena: a classe `decorando` esconde o resto. Teste com o dedo em 667x331.
+
+## Mar, barcos e mapa
+- O continente vai até `TERRA` (420) e o mar até `MAR` (950). `src/ilhas.js` tem as ilhas, pedras, garrafas, coisas boiando e rondas de bicho, sem tela; `prepararIlha` (`terreno.js`) sorteia o que cresce em cada uma só quando alguém chega perto, igual para todo mundo. Ilha nova precisa de região em `regioes.js` com `ilha: true`.
+- `src/barcos.js` tem casco, preço, obra e regra de navegar; `src/mar.js` liga nado, leme, tiro, carona e naufrágio; `src/cascos.js` balança o modelo; `mar.py` faz as peças. Rode `testes/mar.test.js`: ele confere se todo barco chega em toda ilha e se ninguém atravessa pedra.
+- Quem está num barco apanha pelo casco, com a vida do barco, não a da pessoa. Barco, casco e tiro não entram no duelo.
+- O estado de rede leva 256 (nadando) e 512 (a bordo) e o nono campo `nav`, que passa por `receber` (`mar.js`). Desenhe primeiro quem está no leme (`ordem`) e depois o carona. Mascote a bordo: `bicho`.
+- Missões da Dona Marola em `src/historia/mar.js`; o navio só sai depois de `SEM_MAR`.
+- Mapa: `src/atlas.js` guarda a névoa em quadrículas de 50 m no herói (`atlasValido`); `src/telaMapa.js` desenha. Lista de portais é sempre `PORTAIS`, nunca `LUGARES`, que só tem o continente.
 
 ## Entre jogadores
 - `src/social.js` cuida de convite, troca e duelo; as regras ficam em `src/troca.js` e `src/duelo.js`, sem tela. `testes/luis.test.js` embaralha as mensagens da troca para garantir que nada some nem duplica: rode depois de mexer nela.

@@ -7,7 +7,7 @@ import { MAGIAS } from './magias.js';
 import { semente } from './regras.js';
 import { RUNAS } from './runas.js';
 import { config } from './save.js';
-import { altura } from './terreno.js';
+import { piso as altura } from './terreno.js';
 
 const { sin, cos, PI, min, max, random, hypot, atan2 } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + random() * (b - a), _c = new THREE.Color();
 const sobe = (k) => (k >= 1 ? 1 : 1 + 2.6 * (k - 1) ** 3 + 1.6 * (k - 1) ** 2); // passa um pouco do ponto e volta

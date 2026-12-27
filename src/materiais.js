@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { LAGO } from './dados.js';
 import { arquivo } from './arquivos.js';
 import { insistir } from './baixar.js';
+import { ONDAS } from './ilhas.js';
 
 export const tempo = { value: 0 };
 /** Alvo da camera: o que ficar entre ela e o heroi some em pontilhado. */
@@ -37,7 +38,7 @@ export function dadosDoMaterial(nome, troca) {
   return m;
 }
 
-const COMUM = /* glsl */`
+export const COMUM = /* glsl */`
   uniform float uTempo, uNuvem, uContorno, uDist; uniform vec3 uDir, uSolM, uSolV, uSolCor, uHoriz, uCeuCor; uniform vec4 uNevoa;
   varying vec3 vPosM;
   float azar(vec2 p){ vec3 q = fract(vec3(p.xyx) * .1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
@@ -79,7 +80,7 @@ export function preparar(mat, { vento = false, recorta = false, chao = false, co
           pm = instanceMatrix * pm;
         #endif
         vPosM = (modelMatrix * pm).xyz;
-        ${cobre ? 'vCobre = abs(vPosM.x) < 420. ? texture2D(uMapa, vPosM.xz / 840. + .5).rg : vec2(0.);' : ''}
+        ${cobre ? 'vCobre = max(abs(vPosM.x), abs(vPosM.z)) < 420. ? texture2D(uMapa, vPosM.xz / 840. + .5).rg : vec2(0.);' : ''}
         ${chao ? '' : `mat3 gi = mat3(modelViewMatrix);
         #ifdef USE_INSTANCING
           gi = gi * mat3(instanceMatrix);
@@ -195,7 +196,7 @@ export function criarAgua(geo, tipo = 'lago') {
     transparent: true, uniforms: { ...U, uRaso: { value: new THREE.Vector3(...raso) }, uFundo: { value: new THREE.Vector3(...fundo) }, uJeito: { value: new THREE.Vector3(espuma, brilho, onda) } }, vertexShader: 'attribute float fundo; varying float vFundo; varying vec3 vPosM; void main(){ vFundo = fundo; vec4 p = modelMatrix * vec4(position, 1.); vPosM = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }',
     fragmentShader: `varying float vFundo; uniform vec3 uRaso, uFundo, uJeito; ${COMUM}
       float mar(vec2 p){ float t = uTempo; return onda(p * .55 + t * vec2(.22, .13)) * .5 + onda(p * 1.3 - t * vec2(.17, .28)) * .3 + onda(p * 3.1 + t * vec2(.4, -.3)) * .2; }
-      void main(){ vec2 q = vPosM.xz; float e = .12, h = mar(q), kz = 1.1 / e * .22 * uJeito.z; vec3 n = normalize(vec3((h - mar(q + vec2(e, 0.))) * kz, 1., (h - mar(q + vec2(0., e))) * kz));
+      void main(){ vec2 q = vPosM.xz; if (max(abs(q.x), abs(q.y)) > 372.) discard; float e = .12, h = mar(q), kz = 1.1 / e * .22 * uJeito.z; vec3 n = normalize(vec3((h - mar(q + vec2(e, 0.))) * kz, 1., (h - mar(q + vec2(0., e))) * kz));
         vec3 v = normalize(cameraPosition - vPosM), r = reflect(-v, n); float fr = .04 + .96 * pow(1. - max(dot(n, v), 0.), 5.);
         vec3 ceu = mix(uHoriz, uCeuCor, pow(clamp(r.y * 1.4, 0., 1.), .7)); float f = clamp(vFundo, 0., 5.);
         float luz = clamp(dot(uSolCor, vec3(.33)) * (.35 + .65 * max(uSolM.y, 0.)), .08, 1.4) * sombraNuvem(vPosM);
@@ -208,6 +209,35 @@ export function criarAgua(geo, tipo = 'lago') {
         #include <colorspace_fragment>
       }`,
   }));
+}
+/** Mar aberto: grade que anda com o heroi, com as mesmas ondas que balancam o barco (ONDAS, em ilhas.js). `cores`: [raso, fundo] que cenaMar.js vai mudando conforme a regiao. */
+export function criarMar(geo) {
+  const f = (v) => v.toFixed(4), subidas = ONDAS.map(([a, b, w, h]) => `sin(p.x * ${f(a)} + p.y * ${f(b)} + uTempo * ${f(w)}) * ${f(h)}`).join(' + ');
+  const u = { ...U, uRaso: { value: new THREE.Vector3() }, uFundo: { value: new THREE.Vector3() }, uGelo: { value: 0 }, uRastro: { value: Array.from({ length: 14 }, () => new THREE.Vector4(0, 0, 0, 0)) } };
+  const m = new THREE.Mesh(geo, new THREE.ShaderMaterial({
+    transparent: true, uniforms: u,
+    vertexShader: `attribute float fundo; uniform float uTempo; varying float vFundo, vOnda; varying vec3 vPosM; float ondaMar(vec2 p){ return ${subidas}; }
+      void main(){ vFundo = fundo; vec4 p = modelMatrix * vec4(position, 1.); float m = max(abs(p.x), abs(p.z)); vOnda = ondaMar(p.xz) * smoothstep(.4, 6., fundo) * (.12 + .88 * smoothstep(384., 462., m)); p.y += vOnda; vPosM = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }`,
+    fragmentShader: `varying float vFundo, vOnda; uniform vec3 uRaso, uFundo; uniform float uGelo; uniform vec4 uRastro[14]; ${COMUM}
+      void main(){ vec2 q = vPosM.xz; if (max(abs(q.x), abs(q.y)) < 372.) discard; float f = clamp(vFundo, 0., 9.), prof = length(vPosM - cameraPosition);
+        vec3 nf = faceM(); if (nf.y < 0.) nf = -nf; vec2 desl = uTempo * vec2(.35, .22); float e = .5, h = onda(q * .42 + desl) + onda(q * .95 - desl * 1.4) * .5, hx = onda((q + vec2(e, 0.)) * .42 + desl) + onda((q + vec2(e, 0.)) * .95 - desl * 1.4) * .5, hz = onda((q + vec2(0., e)) * .42 + desl) + onda((q + vec2(0., e)) * .95 - desl * 1.4) * .5;
+        float perto = 1. - smoothstep(40., 170., prof); vec3 n = normalize(vec3(nf.xz / nf.y * 2.6 + vec2(h - hx, h - hz) * .55 * perto, 1.).xzy);
+        vec3 v = normalize(cameraPosition - vPosM), r = reflect(-v, n); float fr = .03 + .97 * pow(1. - max(dot(n, v), 0.), 5.), sn = sombraNuvem(vPosM);
+        vec3 ceu = mix(uHoriz, uCeuCor, pow(clamp(r.y * 1.4, 0., 1.), .7)); float luz = clamp(dot(uSolCor, vec3(.33)) * (.35 + .65 * max(uSolM.y, 0.)), .08, 1.4) * sn;
+        float faixa = floor(clamp(f / 6.5 + (onda(q * .06) - .5) * .28, 0., 1.) * 5. + .5) / 5.; vec3 c = mix(uRaso, uFundo, faixa) * luz * (1. + clamp(dot(nf.xz / nf.y, uSolM.xz) * 2.6, -.35, .45)); c += uRaso * luz * smoothstep(.05, .42, vOnda) * .35;
+        c = mix(c, ceu, min(1., fr * .85)); c += uSolCor * (pow(max(dot(r, uSolM), 0.), 260.) * 5. + pow(max(dot(r, uSolM), 0.), 24.) * .12) * sn;
+        // espuma: na beira, na crista das ondas e no rastro dos barcos
+        float linha = smoothstep(.62, .0, f + (onda(q * 1.7 + uTempo * .3) - .5) * .5 + sin(uTempo * 1.1 - f * 7.) * .10), crista = smoothstep(.24, .34, vOnda + (onda(q * .55 + uTempo * .12) - .66) * .55) * step(.60, onda(q * 1.7 - uTempo * .2) * .7 + onda(q * 3.9 + uTempo * .3) * .3) * perto;
+        float ras = 0.; for (int i = 0; i < 14; i++) { vec4 k = uRastro[i]; if (k.w <= 0.) continue; float d = distance(q, k.xy) / k.z; ras = max(ras, k.w * smoothstep(1., .35, d) * step(.40 + .3 * d, onda(q * 1.9 + uTempo * .5) + k.w * .28)); }
+        float esp = max(max(linha * .85, crista * .8), ras * .85); vec3 branca = vec3(.93, .98, 1.) * clamp(luz * 1.5, .12, 1.2); c = mix(c, branca, clamp(esp, 0., 1.));
+        if (uGelo > .02) { vec2 k = cacos(q * .11); float placa = step(1. - uGelo * .34, k.y) * step(.09, k.x) * step(1.2, f); c = mix(c, vec3(.74, .87, .95) * luz, placa * .92); esp = max(esp, placa); }
+        float a = clamp(mix(.42, .97, smoothstep(0., 2.6, f)) + fr * .5 + esp * .5, 0., 1.) * smoothstep(-.02, .05, vFundo);
+        gl_FragColor = vec4(nevoar(c, prof), a);
+        #include <tonemapping_fragment>
+        #include <colorspace_fragment>
+      }`,
+  }));
+  m.frustumCulled = false; m.renderOrder = 1; m.userData.u = u; return m;
 }
 export function criarCeu(noite) {
   const m = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 20), new THREE.ShaderMaterial({

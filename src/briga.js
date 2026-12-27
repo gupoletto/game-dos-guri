@@ -10,7 +10,7 @@ import { VISUAIS } from './efeitos.js';
 import { ENCANTOS, LAMINA, ORDEM_ENC, aoAcertar, encDe, estouroDe, grauQueVale, extraDe, marcar, marcaDe, morteDe } from './encantos.js';
 import { multElemento } from './regras.js';
 import { config, salvarConfig } from './save.js';
-import { altura } from './terreno.js';
+import { piso as altura } from './terreno.js';
 
 const { sin, cos, PI, min, max, random, hypot, abs } = Math, V = (x, y, z) => new THREE.Vector3(x, y, z), rnd = (a, b) => a + random() * (b - a), dist = (a, b) => hypot(a.x - b.x, a.z - b.z), limitar = (v, a, b) => max(a, min(b, v));
 const mola = (m, alvo, forca, freio, dt) => { m[1] += ((alvo - m[0]) * forca - m[1] * freio) * dt; m[0] += m[1] * dt; return m[0]; };
@@ -47,7 +47,7 @@ export class Briga {
     const j = this.j, e = j.eu, y = i.y + min(2.2, i.topo * 0.52), px = i.x - dx * i.raio * 0.6, pz = i.z - dz * i.raio * 0.6, fim = !!arma?.fim, forte = critico || pesado || fim;
     if (!silencio) {
       const p = this.seq.bater(j.t); if (p) this.subiu(p); this.mostrar();
-      if (!i.jogador && !i.morto && i.vida > 0) { const M = arma?.quando ? MOMENTOS[arma.quando].abalo : pesado ? 0.05 : 0; if (arma?.quando === 'executa') { if (arma.ultima) i.guarda?.fechar(j.t); } else { const g = (i.guarda ||= new Guarda()); if (g.somar(abaloDoGolpe(mult, j.ficha.arma.cad, { chefe: !!i.d.chefe, elite: i.elite, critico, extra: M, terra: x?.r.abalo || 1 }), j.t)) this.quebrou(i); } }
+      if (!i.jogador && !i.morto && i.vida > 0 && i.d.rig !== 'navio' && !this.j.mar.abordo) { const M = arma?.quando ? MOMENTOS[arma.quando].abalo : pesado ? 0.05 : 0; if (arma?.quando === 'executa') { if (arma.ultima) i.guarda?.fechar(j.t); } else { const g = (i.guarda ||= new Guarda()); if (g.somar(abaloDoGolpe(mult, j.ficha.arma.cad, { chefe: !!i.d.chefe, elite: i.elite, critico, extra: M, terra: x?.r.abalo || 1 }), j.t)) this.quebrou(i); } }
       const E = x && ENCANTOS[x.el], c = E ? E.cor : cor || '#ffe9b0', giro = rnd(-0.75, 0.75), t = min(1.5, 0.75 + i.raio * 0.35);
       this.ef.placas.por('estrela', px, y, pz, { cor: c, tam: t * (critico ? 1.35 : forte ? 1.1 : 0.72), giro: random() * 6, dura: forte ? 0.2 : 0.14, pontas: critico ? 8 : 5 }); if (arma) this.ef.placas.por('risco', px, y, pz, { cor: c, tam: forte ? 0.15 : 0.09, largo: (t * (forte ? 2.2 : 1.5)) / (forte ? 0.15 : 0.09), giro, dura: 0.17 });
       this.ef.jato({ x: px, y, z: pz, n: forte ? 12 : 5, cor: E ? E.claro : '#fff1c4', vel: 2.6, dx: dx * (forte ? 7 : 4.5), dz: dz * (forte ? 7 : 4.5), vida: 0.26, tam: 0.1, grav: 9, freio: 2 });

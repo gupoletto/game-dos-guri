@@ -273,6 +273,23 @@ with k.peca("cabeca_chapeu_mago") as p:
     p.capsula("roupa1", (0.04, 0.12, 0.95), (0.1, 0.28, 0.99), 0.09, 0.02)
     p.torno("roupa2", [(0.318, 0.44), (0.324, 0.47), (0.295, 0.5)], seg=18)
     p.caixa("ouro", (0, -0.315, 0.47), (0.075, 0.02, 0.06))
+with k.peca("cabeca_chapeu_pirata") as p:  # tres bicos, com caveira na frente
+    p.torno("roupa1", [(0.33, 0.4), (0.335, 0.47), (0.3, 0.6), (0.2, 0.68), (0, 0.7)], seg=12)
+    for a, b in ((-90, 30), (30, 150), (150, 270)):  # aba dobrada para cima em tres lados
+        q = [(math.cos(math.radians(a + (b - a) * t)), math.sin(math.radians(a + (b - a) * t)), abs(t - 0.5) * 2) for t in (0, 0.2, 0.4, 0.6, 0.8, 1)]
+        for (x, y, u), (x2, y2, u2) in zip(q, q[1:]):
+            p.casco("roupa1", [(c * (0.33 + f * e), d * (0.32 + f * e), z) for c, d, e in ((x, y, 0.2 * u ** 2 + 0.02), (x2, y2, 0.2 * u2 ** 2 + 0.02)) for f, z in ((0, 0.42), (0, 0.45), (1, 0.66 - 0.16 * (e > 0.1)), (1.18, 0.65 - 0.16 * (e > 0.1)))])
+            p.capsula("roupa3", (x * (0.33 + 0.22 * u ** 2 + 0.025), y * (0.32 + 0.22 * u ** 2 + 0.025), 0.665 - 0.16 * (u > 0.7)), (x2 * (0.33 + 0.22 * u2 ** 2 + 0.025), y2 * (0.32 + 0.22 * u2 ** 2 + 0.025), 0.665 - 0.16 * (u2 > 0.7)), 0.018, seg=4)
+    p.esfera("branco", (0, -0.385, 0.57), (0.06, 0.025, 0.055), seg=8)
+    p.caixa("branco", (0, -0.385, 0.515), (0.055, 0.03, 0.03), bisel=0)
+    p.esfera("preto", (0.022, -0.41, 0.572), (0.015, 0.01, 0.018), seg=6, esp=True)
+    p.fronde("roupa2", (0.24, 0.12, 0.6), 35, 0.4, 0.13, ergue=0.9, cai=0.7, n=4)
+with k.peca("cabeca_bandana") as p:
+    p.esfera("roupa1", (0, 0.01, 0.285), (0.325, 0.31, 0.315), seg=16, corte=lambda c: c.z < 0.4 - 0.12 * (c.y + 0.3), espessura=0.02)
+    p.torno("roupa2", [(0.325, -0.03), (0.34, 0.0), (0.322, 0.035)], esc=(1, 0.95), pos=(0, 0.01, 0.385), rot=(-7, 0, 0), seg=14)
+    p.esfera("roupa1", (0.05, 0.33, 0.36), 0.05, seg=7)
+    p.capsula("roupa1", (0.06, 0.34, 0.35), (0.14, 0.42, 0.16), 0.04, 0.02, seg=5)
+    p.capsula("roupa2", (0.04, 0.34, 0.35), (0.04, 0.46, 0.2), 0.035, 0.015, seg=5)
 with k.peca("cabeca_capuz") as p:
     p.esfera("roupa1", (0, 0.03, 0.27), (0.35, 0.33, 0.35), seg=20, espessura=0.025,
              corte=lambda c: (c.y < -0.14 and (c.x / 0.24) ** 2 + ((c.z - 0.24) / 0.27) ** 2 < 1) or c.z < -0.02)

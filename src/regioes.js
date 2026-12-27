@@ -1,6 +1,7 @@
 // As regioes do mapa: cada uma tem chao, arvores, plantas, pedras e clima so dela, para nenhum canto parecer com outro.
 // So dados e contas: nao usa three.js. Quem planta e terreno.js; quem pinta e mundo.js.
 import { LAGO } from './dados.js';
+import { ilhaEm, noMar } from './ilhas.js';
 import { ruido, suave } from './ruido.js';
 
 /** Baia congelada: agua funda com placas de gelo e icebergs. */
@@ -92,6 +93,36 @@ export const REGIOES = {
   negro: { neve: true, nome: 'Costa Negra', mapa: [-316, -320], dito: 'Areia preta e diamante de gelo', solo: { seixos: 0.95 }, cor: ['#3d424d', '#565e6a'], dens: [0.12, 0.2], neveNoChao: 0.35,
     sub: [0.34, [['diamante', 4, 0.2, 0.55], ['rocha_negra', 1.6, 0.2, 0.45], ['monte_neve', 1, 0.35, 0.7]]],
     arv: [['diamante', 4, 0.7, 1.9], ['coluna_basalto', 2, 0.8, 1.7], ['rocha_negra_neve', 1.6, 0.7, 1.6], ['arvore_congelada', 0.8, 0.9, 1.3], ['rocha_negra', 1.2, 0.6, 1.3]], chao: [['caco', 3, '#9fe6e2'], ['seixo', 3, '#3a3e48']], ar: ['#8d9cb0', 0.34, 0.3] },
+
+  // ---- o mar e as ilhas (ilhas.js). `raso`: o que nasce embaixo d'agua, perto da praia. `ilha`: o nome vai no mapa pelo proprio lugar da ilha.
+  mar: { ilha: true, praia: '#e8d3a0', nome: 'Mar Aberto', dito: 'Água para todo lado', solo: {}, cor: ['#e8d3a0', '#dcc48e'], dens: [0, 0], sub: [0, [['coral_ramo', 1, 1, 1]]], arv: [['arbusto', 1, 1, 1]], ar: ['#cfeaf6', 0.22, 0.06] },
+  coqueiros: { ilha: true, praia: '#fdedbd', nome: 'Ilha dos Coqueiros', dito: 'Sombra, água de coco e nenhum compromisso', solo: {}, cor: ['#f6e0a4', '#ecd08c'], petalas: ['#8fc85a', '#74b850'], capim: [0.7, 1, '#d4ec8c'], flores: [0, 3, 2], florido: 0.6, dens: [0.12, 0.34], musgo: 0,
+    sub: [0.2, [['concha', 3, 0.7, 1.4], ['estrela_mar', 2.4, 0.7, 1.3], ['coco', 1.6, 0.8, 1.2], ['arbusto_flor', 1.4, 0.4, 0.8], ['planta_folhona', 0.8, 0.5, 0.9]]], raso: [0.16, [['alga', 3, 0.6, 1.2], ['coral_ramo', 1, 0.5, 0.9], ['estrela_mar', 1.4, 0.8, 1.3]]],
+    arv: [['coqueiro', 5, 0.95, 1.5], ['coqueiro2', 3, 0.9, 1.4], ['arbusto_flor', 1, 0.8, 1.3], ['pedra_praia', 0.8, 0.7, 1.5]], chao: [['seixo', 2, '#f4ead0'], ['planta', 0.6, '#7fb84a']], solta: ['#8fc85a'], ar: ['#fff0c8', 0.2, 0] },
+  fmares: { ilha: true, praia: '#c9c0a4', nome: 'Farol das Marés', dito: 'A luz pisca três vezes e espera resposta', solo: { seixos: 0.35 }, cor: ['#7d8f86', '#68806f'], petalas: ['#8fae6a', '#a8bf74'], capim: [0.8, 0.7, '#c2d892'], flores: [4, 1], florido: 0.4, dens: [0.1, 0.3], musgo: 0.3, ingreme: 1.1,
+    sub: [0.26, [['tufo_costeiro', 4, 0.6, 1.2], ['craca', 2, 0.6, 1.3], ['pedra_praia', 1, 0.25, 0.5]]], raso: [0.3, [['alga', 4, 0.8, 1.7], ['craca', 2, 0.8, 1.5]]],
+    arv: [['rocha_mare', 4, 0.8, 1.9], ['pinheiro_torto', 2.4, 0.9, 1.4], ['tufo_costeiro', 2, 1, 1.6], ['rocha_mare2', 2, 0.8, 1.6]], chao: [['seixo', 3, '#8b9a94'], ['seixo', 1, '#c9d2cc']], ar: ['#cfdde6', 0.26, 0.12] },
+  caveira: { ilha: true, praia: '#ecd096', nome: 'Ilha da Caveira', dito: 'Tem alguém cantando desafinado lá dentro', solo: { folhedo: 0.2 }, cor: ['#cfae6c', '#b9975a'], petalas: ['#6f8f45', '#5f7f3e'], espalha: 0.1, capim: [0.6, 1.1, '#c9c878'], flores: [3], florido: 0.1, dens: [0.12, 0.36], musgo: 0.1,
+    sub: [0.26, [['tufo_costeiro', 2, 0.6, 1.1], ['osso_solto', 1.6, 0.8, 1.4], ['concha', 1, 0.6, 1.1], ['garrafa', 1, 0.9, 1.2], ['arbusto_seco', 1.4, 0.4, 0.8]]], raso: [0.12, [['alga', 2, 0.7, 1.3], ['garrafa', 1, 0.9, 1.2]]],
+    arv: [['coqueiro_seco', 3, 0.9, 1.5], ['coqueiro2', 2, 0.9, 1.4], ['rocha_ocre', 2, 0.8, 1.8], ['arbusto_seco', 1.6, 0.8, 1.4], ['rocha_ocre2', 1, 0.8, 1.6]], chao: [['seco', 2, '#d8bf7c'], ['seixo', 1.4, '#a88a5c']], ar: ['#f0cf94', 0.28, 0.08] },
+  ventos: { ilha: true, praia: '#eadfb6', nome: 'Ilha dos Ventos', dito: 'Segure o chapéu', solo: { campo: 0.7 }, cor: ['#7fcb78', '#6abc74'], capim: [1.2, 1.5, '#d0f0a0'], flores: [1, 5, 4], florido: 0.9, dens: [0.06, 0.2], musgo: 0.1, ventania: 1, ingreme: 0.6,
+    sub: [0.3, [['tufo_costeiro', 3, 0.7, 1.4], ['dente_leao', 3, 0.7, 1.4], ['arbusto_flor', 0.6, 0.4, 0.7]]], raso: [0.1, [['alga', 1, 0.7, 1.3]]],
+    arv: [['arvore_vento', 4, 0.9, 1.6], ['dente_leao', 2, 1.6, 2.6], ['pedra_vento', 1.6, 0.8, 1.7]], chao: [['trevo', 2, '#6fb04a'], ['seixo', 0.8, '#b8c0b0']], solta: ['#f4fbe8', '#ffffff', '#cfe8a8'], muitas: 2, ar: ['#dff4f0', 0.24, 0] },
+  corais: { ilha: true, praia: '#ffe9df', nome: 'Ilha dos Corais', dito: 'O fundo do mar resolveu tomar sol', solo: {}, cor: ['#ffd2c0', '#f8bcb0'], petalas: ['#c9a4e8', '#8fdcd0'], capim: null, flores: [], dens: [0.2, 0.42], musgo: 0,
+    sub: [0.44, [['anemona', 3, 0.6, 1.3], ['estrela_mar', 2, 0.8, 1.5], ['concha', 2, 0.8, 1.6], ['coral_cerebro', 1.4, 0.3, 0.6], ['coral_ramo', 2, 0.3, 0.6]]], raso: [0.5, [['anemona', 3, 0.8, 1.6], ['coral_ramo', 3, 0.7, 1.4], ['coral_leque', 2, 0.6, 1.2], ['alga', 2, 0.8, 1.5]]],
+    arv: [['coral_ramo', 4, 1.2, 2.6], ['coral_leque', 3, 1.1, 2.3], ['coral_tubo', 3, 0.9, 1.9], ['coral_cerebro', 2, 0.9, 1.9], ['anemona', 1, 1.6, 2.6]], chao: [['caco', 1.4, '#ff9ab0'], ['caco', 1, '#8fe8dc'], ['seixo', 2, '#fff0e6']], ar: ['#ffdcd6', 0.26, 0] },
+  nevoa: { ilha: true, praia: '#6a7164', nome: 'Ilha da Névoa', dito: 'Os navios entram. Só entram', solo: { lama: 0.8 }, cor: ['#4c5c56', '#3f5150'], capim: [0.35, 1.2, '#8fa08a'], flores: [], dens: [0.14, 0.36], musgo: 0.7,
+    sub: [0.34, [['tabua_podre', 3, 0.7, 1.4], ['junco', 3, 0.8, 1.3], ['osso_solto', 1.6, 0.8, 1.3], ['craca', 1, 0.6, 1.2]]], raso: [0.24, [['alga', 3, 0.8, 1.6], ['tabua_podre', 1.4, 0.7, 1.4]]],
+    arv: [['arvore_afogada', 4, 0.9, 1.7], ['arvore_mangue', 1.6, 0.8, 1.3], ['rocha_mare2', 1.4, 0.8, 1.7], ['tabua_podre', 1.4, 1.4, 2.2]], chao: [['galho', 2, '#4a4038'], ['seixo', 1.4, '#5f6a66']], poros: 0.7, ar: ['#8fa8a4', 0.72, 0.9] },
+  ossada: { ilha: true, praia: '#dbe8f1', neve: true, nome: 'Ilha da Ossada', dito: 'Alguma coisa enorme veio dormir aqui', solo: { gelo: 0.5, vento: 0.3 }, cor: ['#eef6fc', '#c6dff0'], dens: [0.08, 0.2],
+    sub: [0.2, [['osso_solto', 2, 1, 1.8], ['monte_neve', 2, 0.35, 0.8], ['bloco_gelo', 1, 0.2, 0.4]]], raso: [0.06, [['alga', 1, 0.8, 1.4]]],
+    arv: [['presa_gelo', 3.4, 0.8, 1.9], ['costela_solta', 2, 0.8, 1.5], ['bloco_gelo', 1.4, 0.7, 1.4], ['monte_neve', 1.4, 0.8, 1.5]], chao: [['caco', 2, '#cfeaf8'], ['seixo', 0.6, '#9aa8b4']], ar: ['#cfe4f4', 0.36, 0.2] },
+  dentes: { ilha: true, praia: '#5c607a', nome: 'Dentes do Kraken', dito: 'As pedras estão mastigando', solo: { seixos: 0.7 }, cor: ['#5a5f78', '#4a4e68'], petalas: ['#6a5a86', '#4f6a7c'], capim: null, flores: [], dens: [0.1, 0.22], musgo: 0,
+    sub: [0.3, [['craca', 4, 0.7, 1.6], ['ventosa', 2, 0.7, 1.4], ['osso_solto', 1, 0.8, 1.4]]], raso: [0.2, [['ventosa', 2, 0.8, 1.6], ['craca', 2, 0.8, 1.5]]],
+    arv: [['rocha_roxa', 4, 0.8, 1.9], ['rocha_roxa2', 3, 0.8, 1.7], ['ventosa', 1.4, 1.6, 2.6]], chao: [['seixo', 3, '#6a6e88'], ['caco', 0.6, '#a890e0']], ar: ['#6f7c9c', 0.6, 0.3] },
+  caldeirao: { ilha: true, praia: '#2e282b', nome: 'Caldeirão', dito: 'O chão ronca antes de falar', solo: { seixos: 0.9 }, cor: ['#4a3c40', '#5c4644'], petalas: ['#7a4a3a', '#3a3036'], capim: null, flores: [], dens: [0.1, 0.26], musgo: 0, ingreme: 1.2,
+    sub: [0.22, [['obsidiana', 3, 0.3, 0.7], ['flor_brasa', 2.4, 0.7, 1.3], ['rocha_vulcao', 1, 0.25, 0.5]]], raso: [0.06, [['rocha_vulcao', 1, 0.6, 1.1]]],
+    arv: [['obsidiana', 3.4, 0.8, 1.9], ['arvore_brasa', 3, 0.9, 1.5], ['rocha_vulcao', 2, 0.9, 1.9], ['coluna_basalto', 0.8, 0.7, 1.3]], chao: [['seixo', 3, '#3a3036'], ['caco', 0.8, '#ff8a4a']], ar: ['#e08a5c', 0.6, 0.24] },
 };
 export const IDS = Object.keys(REGIOES);
 
@@ -109,6 +140,7 @@ const GELO = [
 const _r = { a: 'campo', b: 'campo', k: 1 };
 /** Em que regiao fica um ponto: `a` e a principal, `b` a vizinha e `k` o quanto e da principal (0,5 a 1). O objeto e sempre o mesmo: copie se for guardar. */
 export function regiaoEm(x, z, neve) {
+  if (noMar(x, z)) { _r.a = _r.b = ilhaEm(x, z)?.id || 'mar'; _r.k = 1; return _r; }
   const wx = x + (ruido(x * 0.021 + 3, z * 0.021) - 0.5) * 44 + (ruido(x * 0.09, z * 0.09 + 5) - 0.5) * 12, wz = z + (ruido(x * 0.021, z * 0.021 + 60) - 0.5) * 44 + (ruido(x * 0.09 + 8, z * 0.09) - 0.5) * 12;
   let a = '', b = '', d1 = 1e9, d2 = 1e9;
   const ve = (id, d) => { if (id === a) { if (d < d1) d1 = d; } else if (d < d1) { d2 = d1; b = a; d1 = d; a = id; } else if (d < d2) { d2 = d; b = id; } };
@@ -129,7 +161,8 @@ export const SOLIDOS = {
 };
 /** Quanto cada peca barra a passagem quando nao esta em SOLIDOS. Fora da lista: arvore 0,3 e o resto nada. */
 export const RAIO = { arvore_gigante: 1.7, arvore_gigante2: 1.3, arvore_araucaria: 0.4, arvore_mangue: 0.9, arvore_salgueiro: 0.55, arvore_cristal: 0.3, bambu: 0.75, bambu2: 0.5, bananeira: 0.35, palmeira: 0.28, palmeira2: 0.28, buriti: 0.28, samambaia_arvore: 0.25, mandacaru: 0.35, cupinzeiro: 0.7, toco: 0.4, rocha_musgo: 0.85, rocha_musgo2: 1.1, rocha_alta: 0.95, rocha_placas: 1, pedra_equilibrio: 1.6, menir: 0.5, cogumelo_gigante: 0.45, cogumelo_gigante2: 0.4,
-  rocha_neve: 0.75, bloco_gelo: 1.05, serac: 2, estalagmite: 0.85, espinho_gelo: 1.25, diamante: 0.75, coluna_basalto: 1.35, rocha_negra: 0.95, rocha_negra_neve: 1.1, cristal_lilas: 0.65, cristal_torre: 1.1, cristal_gelo: 0.55, penitentes: 1.35, penitentes2: 0, mesa_gelo: 0.75, hoodoo_neve: 0.85, hoodoo_neve2: 0.75, floco: 0.8, iceberg_pico: 3.4, iceberg_liso: 3.6, iglu: 2, buraco_pesca: 0.9, rocha_1: 0.75, rocha_2: 0.75, rocha_3: 0.75, rocha_vulcao: 0.7, arbusto_neve: 0 };
+  rocha_neve: 0.75, bloco_gelo: 1.05, serac: 2, estalagmite: 0.85, espinho_gelo: 1.25, diamante: 0.75, coluna_basalto: 1.35, rocha_negra: 0.95, rocha_negra_neve: 1.1, cristal_lilas: 0.65, cristal_torre: 1.1, cristal_gelo: 0.55, penitentes: 1.35, penitentes2: 0, mesa_gelo: 0.75, hoodoo_neve: 0.85, hoodoo_neve2: 0.75, floco: 0.8, iceberg_pico: 3.4, iceberg_liso: 3.6, iglu: 2, buraco_pesca: 0.9, rocha_1: 0.75, rocha_2: 0.75, rocha_3: 0.75, rocha_vulcao: 0.7, arbusto_neve: 0,
+  coqueiro: 0.3, coqueiro2: 0.3, coqueiro_seco: 0.3, pedra_praia: 0.8, rocha_mare: 1.1, rocha_mare2: 0.9, pinheiro_torto: 0.35, rocha_ocre: 1.1, rocha_ocre2: 0.9, pedra_vento: 0.9, dente_leao: 0, coral_ramo: 0.35, coral_leque: 0.35, coral_tubo: 0.7, coral_cerebro: 0.9, anemona: 0, presa_gelo: 0.8, costela_solta: 0.35, rocha_roxa: 1.1, rocha_roxa2: 0.9, ventosa: 0, obsidiana: 0.8, tabua_podre: 0, tufo_costeiro: 0 };
 
 /** Rochedos com tampo de grama, por regiao: [peca, peso]. Quem espalha e terreno.js. */
 export const ROCHEDOS = { campo: [['rochedo_barro', 3], ['rochedo_cinza', 3], ['rochedo_baixo', 2], ['rochedo_baixo2', 2]], ipe: [['rochedo_cinza', 2], ['rochedo_baixo', 2]], araucaria: [['rochedo_barro', 2], ['rochedo_baixo2', 2]], praia: [['rochedo_baixo', 1], ['rochedo_cinza', 1]], gigantes: [['rochedo_cinza', 1]], tropical: [['rochedo_barro', 1], ['rochedo_baixo2', 1]] };

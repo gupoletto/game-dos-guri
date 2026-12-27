@@ -14,6 +14,7 @@ import { lugarDe, visivel } from '../src/missoes.js';
 import { calcularFicha, criarItem, novoHeroi, semente } from '../src/regras.js';
 import { Simulacao } from '../src/simulacao.js';
 import { Troca, aplicarTroca, cabeTroca, ofertaValida, ofertaVazia, temOferta } from '../src/troca.js';
+import { ILHAS } from '../src/ilhas.js';
 import { AGUA, COLHEITA, ESTABULO, NPCS, altura, colidir, mover } from '../src/terreno.js';
 
 const heroi = (nivel = 1) => Object.assign(novoHeroi({ nome: 'Teste', classe: 'guerreiro', aparencia: { visual: {} } }), { nivel });
@@ -26,7 +27,7 @@ test('todo material tem desenho proprio', () => {
   const vistos = new Set(); for (const m in MATERIAIS) { assert.ok(temDesenho(m), m); vistos.add(desenho(m)); assert.match(imagemDe(m), /^data:image\/svg\+xml,%3Csvg/); } assert.equal(vistos.size, Object.keys(MATERIAIS).length);
 });
 test('cada recurso do mapa tem jeito de colher, movimento e lugar no mundo', () => {
-  const tem = new Set(COLHEITA.map((c) => c.tipo)); assert.deepEqual([...tem].sort(), Object.keys(COLETA).sort());
+  const tem = new Set([...COLHEITA.map((c) => c.tipo), ...ILHAS.flatMap((i) => Object.keys(i.colhe))]); assert.deepEqual([...tem].sort(), Object.keys(COLETA).sort());
   for (const [t, d] of Object.entries(COLETA)) { assert.ok(MATERIAIS[t], t); assert.ok(GOLPES[d.anim]?.ferr, `${t} sem ferramenta`); }
 });
 test('colher sempre termina, mesmo sem apertar nada, e o capricho rende', () => {

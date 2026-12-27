@@ -31,6 +31,14 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
 - **Mascotes para domar**: seis bichos encantados vivem soltos pelo mapa (Tatu-Estrela, Boto Voador, Arara-de-Brasa, Raposa-Aurora, Onça-Lua e Mula-sem-Cabeça). Ande enquanto ele come, pare quando ele olha, leve a comida preferida e faça carinho no ritmo da respiração dele; os dois últimos ainda exigem um rodeio. Domado, ele segue você, luta do seu lado, ganha nome e cresce com a amizade.
 - **Sete montarias** no estábulo da Dona Cota, da capivara ao dragão, com pulo, pelagens e tecla própria. Outras duas, a onça e a mula, só anda nelas quem domou e fez crescer. Quanto mais você cavalga, mais mestre das rédeas fica: arrancada, mais velocidade e sela firme.
 - **Quatro casas à venda** pelo mapa (lago, árvore, chalé e torre). Cada uma aumenta o baú, que é o mesmo em todas, serve de ponto de viagem e também sobe de nível.
+- **Mar aberto com nove ilhas**: o continente virou só o meio do mapa. No Porto dos Guris a Dona Marola dá a
+  primeira canoa, que vira jangada, saveiro e navio, com casco, vela e canhão que melhoram, pintura e nome. Dá para
+  levar os amigos (e os mascotes) a bordo, brigar com tubarão, pirata, navio fantasma e Kraken, e a história dela
+  tem 8 capítulos. Cada ilha tem mato, bicho, baú e perigo próprios: coqueiros, farol, caveira, ventos, corais,
+  névoa, ossada, os dentes do Kraken e um vulcão.
+- **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
+- **Mapa que se descobre**: a névoa some por onde você passa, com prêmio a cada parte explorada. Arraste, aproxime
+  com pinça ou roda e toque para fincar uma bandeira. Nove garrafas boiando contam onde ficam as ilhas.
 - **A vila que vocês constroem**: com o Mestre Bira, na praça, dá para doar ouro e material e erguer sete obras em até cinco níveis. A praça vira fortaleza, com muralha, portões, torres que atiram, guardas, estacas, oficina e horta. Numa sala, vale o melhor nível de cada obra entre quem está junto, e a doação de um conta para todos.
 - **Ataques à vila**: toque a corneta (ou espere a surpresa) e defenda os portões em ondas, com aríete, goblin-bomba e chefe no fim. Dá para consertar portão no meio da briga. Se a praça cair, nada é perdido.
 - **Casa que cresce e se decora em 3D**: cinco níveis, da casinha ao castelinho, com sala maior por dentro. Arraste, gire, guarde e venda 25 móveis e 31 enfeites de quintal, pinte parede, telhado, porta e piso, e ponha um enfeite no telhado. Muita coisa funciona: piano, fogão, churrasqueira, hortinha, cama elástica, poço dos desejos e canhão de fogos.
@@ -186,6 +194,9 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/cenaCasas.js`, `src/lar.js`, `src/decorar.js`, `src/telaCasa.js` | Desenho das casas, o que cada móvel faz, o modo de decorar em 3D e o painel |
 | `src/vila.js`, `src/cerco.js` | Obras da vila e ataques, sem tela: preços, ondas, portões, torres e guardas (testados) |
 | `src/fortaleza.js`, `src/cenaVila.js`, `src/telaVila.js` | A vila dentro do jogo: doar, defender, consertar, desenho das obras e painel |
+| `src/ilhas.js`, `src/cenaMar.js` | O mar: ilhas, pedras, garrafas e bichos sem tela; e o que aparece quando se chega perto |
+| `src/barcos.js`, `src/cascos.js`, `src/mar.js`, `src/telaBarco.js` | Barcos: números e regras (testados), modelo que balança, nado e navegação, estaleiro |
+| `src/atlas.js`, `src/telaMapa.js` | Mapa com névoa: quadrículas e prêmios (testados) e a tela de arrastar e aproximar |
 | `src/mundao.js`, `src/mundaoVivo.js`, `src/telaMundao.js`, `api/_mundo.js` | O Mundão: regras sem tela iguais no servidor e no jogo (testadas), ligação com o jogo e painel |
 | `api/`, `src/conta.js`, `src/telaConta.js`, `src/juntar.js` | Contas com senha: servidor, telas e a regra (testada) que junta os aparelhos |
 | `src/pontos.js`, `src/ranking.js`, `src/telaRanking.js`, `src/podio.js` | Pontos e vantagens (testados), placar online, painel e pódio |

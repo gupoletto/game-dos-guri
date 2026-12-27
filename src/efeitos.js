@@ -4,7 +4,7 @@ import { criarObjeto, matFosco, matLuz } from './modelos.js';
 import { Placas, Rastro, passarTempo, vestir } from './brilhos.js';
 import { CORES_TIRO } from './dados.js';
 import { ENCANTOS, encValido } from './encantos.js';
-import { AGUA, altura, dentroDeCasa } from './terreno.js';
+import { AGUA, piso as altura, dentroDeCasa } from './terreno.js';
 
 const _c = new THREE.Color(), _v = new THREE.Vector3(), _a = new THREE.Vector3(), _b = new THREE.Vector3(), CIMA = new THREE.Vector3(0, 1, 0), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _s = new THREE.Vector3();
 const rnd = (a, b) => a + Math.random() * (b - a);

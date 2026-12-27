@@ -325,4 +325,155 @@ with k.peca("mula_perna") as p:
 with k.peca("mula_cauda") as p:
     p.capsula("brilho", (0, 0, 0), (0, 0.2, -0.04), 0.045, 0.09, seg=7); p.capsula("fogo", (0, 0.2, -0.04), (0.02, 0.36, -0.26), 0.09, 0.075, seg=7); p.capsula("brilho", (0.02, 0.36, -0.26), (-0.02, 0.44, -0.52), 0.07, 0.006, seg=6)
 
+# ---- o povo do mar e das ilhas
+with k.peca("caranguejo_corpo") as p:
+    p.angulo = .4
+    p.casco("pelo", [(math.cos(i * .6283) * .52 * (1.06 if i % 2 else 1), math.sin(i * .6283) * .4, z) for i in range(10) for z in (.3, .42)] + [(math.cos(i * .6283) * .3, math.sin(i * .6283) * .24 + .03, .62) for i in range(10)])
+    p.casco("pelo2", [(math.cos(i * .6283) * .44, math.sin(i * .6283) * .34, .2) for i in range(10)] + [(math.cos(i * .6283) * .5, math.sin(i * .6283) * .38, .31) for i in range(10)])
+    for s in (1, -1):
+        p.capsula("pelo", (s * .13, -.33, .5), (s * .15, -.42, .76), .035, .03, seg=5)
+        p.esfera("branco", (s * .15, -.44, .82), .09, seg=8); p.esfera("escuro", (s * .155, -.515, .83), .045, seg=6)
+        p.cone("pelo2", (s * .3, -.02, .58), .06, .02, .1, seg=5)
+    p.capsula("boca", (-.09, -.395, .36), (.09, -.395, .36), .022, seg=5)
+with k.peca("caranguejo_perna") as p:  # aponta para +X
+    p.capsula("pelo", (0, 0, 0), (.27, 0, .12), .05, .042, seg=5); p.capsula("pelo2", (.27, 0, .12), (.46, 0, -.38), .042, .01, seg=5)
+with k.peca("caranguejo_garra") as p:
+    p.capsula("pelo2", (0, 0, 0), (.16, -.2, .06), .055, .06, seg=6)
+    p.casco("pelo", [(.16 + x, -.24 + y, .08 + z) for x, y, z in ((-.13, 0, 0), (.13, 0, 0), (-.17, -.22, .03), (.14, -.24, .03), (-.12, -.46, .02), (-.03, -.2, .15), (-.03, -.2, -.12), (0, 0, .1), (0, 0, -.08))])
+    p.casco("pelo", [(.16 + x, -.24 + y, .08 + z) for x, y, z in ((.13, -.06, .05), (.13, -.06, -.05), (.25, -.24, 0), (.13, -.24, .05), (.13, -.24, -.05), (.08, -.44, 0))])
+    for y in (-.34, -.42): p.cone("osso", (.09, y - .18, .09), .025, 0, .06, rot=(0, 90, 0), seg=4)
+
+with k.peca("gaviao_corpo") as p:
+    p.angulo = .5
+    p.capsula("pelo", (0, -.16, .02), (0, .3, 0), .2, .1, seg=8); p.esfera("pelo2", (0, -.1, -.06), (.15, .24, .13), seg=8)
+    for s in (1, -1): p.capsula("olho", (s * .07, .06, -.12), (s * .08, -.02, -.3), .025, .018, seg=4); p.capsula("olho", (s * .08, -.02, -.3), (s * .08, -.14, -.33), .02, .005, seg=4)
+with k.peca("gaviao_cabeca") as p:
+    p.esfera("pelo2", (0, -.08, .04), (.14, .16, .13), seg=8); p.casco("olho", [(x, -.2, z) for x in (-.06, .06) for z in (.0, .09)] + [(0, -.38, .0), (0, -.36, -.07), (0, -.24, -.02)])
+    p.casco("escuro", [(s * x, y, z) for s in (1, -1) for x, y, z in ((.09, -.2, .1), (.13, -.06, .1), (.12, -.08, .15))])
+    p.esfera("boca", (.115, -.14, .07), .03, seg=6, esp=True)
+    for x in (-.05, 0, .05): p.capsula("pelo", (x, .04, .14), (x * 1.6, .2, .22), .03, .006, seg=4)
+with k.peca("gaviao_asa") as p:  # aponta para +X
+    p.placa("pelo", [(0, -.12), (.42, -.2), (.7, -.1), (.66, .06), (.3, .16), (0, .14)], .04, rot=(-90, 0, 0), bisel=0)
+    for i in range(5): p.placa("escuro" if i > 1 else "pelo2", [(0, -.05), (.52 - i * .05, -.03), (.56 - i * .05, .03), (0, .05)], .028, pos=(.36 + i * .06, .04 - i * .05, 0), rot=(-90, 0, -(38 - i * 11)), bisel=0)
+with k.peca("gaviao_cauda") as p:
+    for a in (-22, -7, 7, 22): p.placa("pelo" if abs(a) > 10 else "pelo2", [(-.05, 0), (.05, 0), (.075, .36), (-.075, .36)], .03, rot=(-90, 0, a), bisel=0)
+
+with k.peca("morsa_corpo") as p:
+    p.angulo = .5
+    p.casco("pelo", [(math.cos(i * .6283) * r, y, .46 * r / .62 + math.sin(i * .6283) * r * .86) for y, r in ((-.5, .5), (-.1, .64), (.45, .52), (1.0, .3)) for i in range(10)])
+    p.casco("pelo2", [(math.cos(i * .6283) * r, y, .18 + math.sin(i * .6283) * r * .3) for y, r in ((-.52, .36), (0, .52), (.6, .36)) for i in range(10)])
+with k.peca("morsa_cabeca") as p:
+    p.angulo = .5
+    p.esfera("pelo", (0, -.08, .08), (.34, .32, .33), seg=9); p.esfera("pelo2", (.12, -.33, -.03), (.16, .15, .13), seg=8, esp=True); p.esfera("escuro", (0, -.44, .07), (.06, .05, .045), seg=6)
+    for s in (1, -1):
+        p.capsula("osso", (s * .11, -.4, -.08), (s * .14, -.5, -.34), .055, .04, seg=6); p.capsula("osso", (s * .14, -.5, -.34), (s * .13, -.44, -.58), .04, .006, seg=6)
+        p.esfera("escuro", (s * .18, -.33, .19), .038, seg=6); p.capsula("pelo", (s * .1, -.35, .29), (s * .27, -.3, .27), .03, seg=4)
+        for i in range(3): p.capsula("osso", (s * .2, -.42, -.02 - i * .05), (s * .36, -.5, -.04 - i * .07), .01, .003, seg=3)
+with k.peca("morsa_asa") as p:  # nadadeira, aponta para +X
+    p.casco("pelo2", [(0, -.14, .06), (0, .16, .06), (0, 0, -.08), (.34, -.14, -.16), (.52, .06, -.26), (.44, .24, -.26), (.3, .2, -.14), (.36, 0, -.27)])
+with k.peca("morsa_cauda") as p:
+    p.capsula("pelo", (0, 0, 0), (0, .2, -.04), .2, .12, seg=7)
+    p.casco("pelo2", [(s * x, y, z) for s in (1, -1) for x, y, z in ((.06, .14, 0), (.38, .5, -.03), (.2, .56, -.05), (.08, .4, .02))])
+
+with k.peca("aguaviva_corpo") as p:
+    p.angulo = .6
+    p.torno("gosma", [(0, .52), (.26, .46), (.42, .28), (.48, .06), (.4, .02), (.32, .12), (0, .2)], seg=10)
+    p.esfera("brilho", (0, 0, .24), (.17, .17, .13), seg=8)
+    for i in range(10): p.esfera("brilho", (math.cos(i * .6283) * .46, math.sin(i * .6283) * .46, .05), .035, seg=5)
+    p.esfera("escuro", (.11, -.4, .25), (.035, .03, .05), seg=6, esp=True)
+with k.peca("aguaviva_braco") as p:
+    ant = (0, 0, 0)
+    for i in range(1, 6):
+        q = (.05 * (-1) ** i, 0, -.17 * i); p.capsula("gosma" if i % 2 else "brilho", ant, q, .045 * (1.1 - i * .15), .045 * (.95 - i * .15), seg=5); ant = q
+
+with k.peca("tubarao_corpo") as p:
+    p.angulo = .5
+    p.casco("pelo", [(math.cos(i * .6283) * r, y, math.sin(i * .6283) * r * .9 + .02) for y, r in ((-.95, .22), (-.5, .4), (.1, .46), (.8, .26), (1.2, .12)) for i in range(10)] + [(0, -1.35, .1)])
+    p.casco("pelo2", [(math.cos(i * .6283) * r * .82, y, -.12 + math.sin(i * .6283) * r * .72) for y, r in ((-.85, .24), (-.45, .4), (.1, .44), (.8, .22)) for i in range(10)])
+    p.casco("pelo", [(s * .035, y, z) for s in (1, -1) for y, z in ((-.3, .36), (.36, .36), (.42, .92))] + [(0, .5, .98)])
+    for s in (1, -1):
+        p.casco("pelo", [(s * .3, -.3, -.1), (s * .3, .1, -.1), (s * .92, .3, -.3), (s * .35, -.1, -.16)])
+        p.esfera("escuro", (s * .285, -.86, .12), .045, seg=6); p.capsula("pelo", (s * .2, -.98, .22), (s * .32, -.76, .2), .035, seg=4)
+        for i in range(3): p.capsula("escuro", (s * .41, -.36 + i * .09, .1), (s * .42, -.33 + i * .09, -.1), .012, seg=3)
+        for i in range(4): p.cone("osso", (s * (.05 + i * .055), -1.1 + i * .08, -.03), .035, 0, .1, rot=(180, 0, 0), seg=4)
+with k.peca("tubarao_mandibula") as p:
+    p.casco("pelo2", [(s * x, y, z) for s in (1, -1) for x, y, z in ((.24, 0, .0), (.22, 0, -.14), (.12, -.46, .0), (.1, -.42, -.09))])
+    p.casco("boca", [(s * x, y, .01) for s in (1, -1) for x, y in ((.2, .02), (.09, -.4))] + [(0, -.1, .03)])
+    for s in (1, -1):
+        for i in range(4): p.cone("osso", (s * (.09 + i * .03), -.4 + i * .1, .05), .03, 0, .09, seg=4)
+with k.peca("tubarao_cauda") as p:
+    p.capsula("pelo", (0, 0, 0), (0, .3, .02), .12, .07, seg=6)
+    p.casco("pelo", [(s * .03, y, z) for s in (1, -1) for y, z in ((.2, .02), (.62, .62), (.5, .12))]); p.casco("pelo", [(s * .03, y, z) for s in (1, -1) for y, z in ((.2, 0), (.52, -.34), (.46, .06))])
+
+with k.peca("salamandra_corpo") as p:
+    p.angulo = .5
+    p.casco("pelo", [(math.cos(i * .6283) * r, y, .3 + math.sin(i * .6283) * r * .72) for y, r in ((-.5, .16), (-.2, .27), (.2, .28), (.5, .17)) for i in range(10)])
+    p.casco("pelo2", [(math.cos(i * .6283) * r, y, .2 + math.sin(i * .6283) * r * .4) for y, r in ((-.45, .13), (0, .24), (.45, .13)) for i in range(10)])
+    for i in range(5): p.casco("brilho", [(s * .035, -.38 + i * .18 + d, z) for s in (1, -1) for d, z in ((0, .46), (.12, .46), (.13, .64 + .05 * (i % 2)))])
+    for s in (1, -1):
+        for y in (-.25, .05, .33): p.esfera("brilho", (s * .235, y, .36), (.03, .06, .05), seg=5)
+with k.peca("salamandra_cabeca") as p:
+    p.casco("pelo", [(s * x, y, z) for s in (1, -1) for x, y, z in ((.15, .06, .1), (.19, -.14, .1), (.2, -.16, -.02), (.12, -.44, .02), (.11, -.42, -.05), (.12, 0, -.09))])
+    p.casco("boca", [(s * x, y, -.05) for s in (1, -1) for x, y in ((.17, -.14), (.1, -.42))] + [(0, -.3, -.08)])
+    p.esfera("olho", (.15, -.17, .12), .055, seg=7, esp=True); p.esfera("escuro", (.18, -.205, .125), (.02, .02, .035), seg=5, esp=True)
+    for s in (1, -1):
+        for i in range(3): p.capsula("brilho", (s * .15, .02, .06 - i * .05), (s * (.34 - i * .03), .14, .14 - i * .12), .03, .006, seg=4)
+with k.peca("salamandra_perna") as p:
+    p.capsula("pelo", (0, 0, 0), (0, -.03, -.14), .06, .045, seg=6); p.capsula("pelo", (0, -.03, -.14), (0, -.05, -.24), .045, .035, seg=5)
+    for x in (-.05, 0, .05): p.capsula("pelo2", (x * .5, -.06, -.24), (x * 1.6, -.16, -.25), .022, .01, seg=4)
+with k.peca("salamandra_cauda") as p:
+    ant = (0, 0, 0)
+    for i in range(1, 6):
+        q = (.05 * math.sin(i * 1.2), .2 * i, -.05 * i + .012 * i * i); p.capsula("pelo", ant, q, .15 * (1.1 - i * .17), .15 * (.93 - i * .17), seg=6); ant = q
+        if i < 5: p.casco("brilho", [(q[0] + s * .025, q[1] + d, q[2] + z) for s in (1, -1) for d, z in ((-.06, .08), (.05, .08), (.07, .24 - i * .02))])
+
+with k.peca("vento_corpo") as p:  # um rosto de nuvem no meio do redemoinho
+    p.angulo = .6
+    p.fundidas("pelo", [((0, 0, 1.55), (.36, .33, .32)), ((.27, .05, 1.66), (.22, .22, .2)), ((-.26, .05, 1.62), (.23, .22, .21)), ((0, .1, 1.86), (.24, .22, .18))], seg=12)
+    p.casco("escuro", [(s * x, y, z) for s in (1, -1) for x, y, z in ((.07, -.335, 1.62), (.2, -.3, 1.66), (.19, -.3, 1.56), (.08, -.33, 1.54))][:4]); p.casco("escuro", [(-x, y, z) for x, y, z in ((.07, -.335, 1.62), (.2, -.3, 1.66), (.19, -.3, 1.56), (.08, -.33, 1.54))] + [(-.13, -.29, 1.6)])
+    p.esfera("brilho", (.13, -.345, 1.6), .028, seg=6, esp=True); p.esfera("boca", (0, -.335, 1.42), (.075, .03, .06), seg=7)
+def argola(nome, r, g, h):
+    with k.peca(nome) as p:
+        for i in range(9):  # tres pedacos de argola, cada um mais fino na ponta
+            if i % 3 == 2: continue
+            a, b = i * .698, (i + 1) * .698; p.capsula("pelo" if i % 3 else "gelo", (math.cos(a) * r, math.sin(a) * r, h * (i % 3) * .5), (math.cos(b) * r, math.sin(b) * r, h * (i % 3 + 1) * .5), g * (1.1 if i % 3 == 0 else .8), g * (.8 if i % 3 == 0 else .2), seg=5)
+argola("vento_argola", .56, .09, .1)
+with k.peca("vento_mao") as p:
+    p.esfera("pelo", (0, 0, 0), (.15, .15, .14), seg=7)
+    for x in (-.08, 0, .08): p.capsula("pelo", (x, -.08, .02), (x * 1.5, -.22, -.03), .045, .03, seg=5)
+
+with k.peca("mae_corpo") as p:  # Mae Magma: barriga de lava, casca de pedra e coroa de obsidiana
+    p.angulo = .5
+    p.torno("gosma", [(0, 0), (.62, .02), (.7, .2), (.62, .5), (.42, .78), (.24, .9), (0, .95)], seg=14)
+    for i in range(9):
+        a, h = i * .7, .22 + .2 * (i % 3); r = .7 - .16 * (i % 3) ** 1.3 * .6
+        if -2.2 < math.atan2(math.sin(a), math.cos(a)) < -.9 and i % 3: continue
+        p.casco("escuro", [(math.cos(a + da) * (r + dr), math.sin(a + da) * (r + dr), h + dz) for da, dz in ((-.24, 0), (.2, .03), (.24, .17), (-.12, .2)) for dr in (-.05, .05)])
+    for i in range(7):
+        a = i * .9; p.casco("escuro", [(math.cos(a + d) * .3, math.sin(a + d) * .3, .82) for d in (-.3, .3)] + [(math.cos(a + d) * .2, math.sin(a + d) * .2, .9) for d in (-.3, .3)] + [(math.cos(a) * .4, math.sin(a) * .4, 1.16 + .08 * (i % 2))])
+    p.esfera("branco", (.19, -.52, .56), (.1, .07, .11), seg=9, esp=True); p.esfera("escuro", (.19, -.585, .555), (.045, .03, .06), seg=7, esp=True)
+    p.capsula("escuro", (.08, -.56, .74), (.3, -.5, .69), .032, seg=5, esp=True); p.capsula("boca", (-.12, -.63, .36), (.12, -.63, .36), .04, seg=6)
+    for x in (-.08, .08): p.cone("osso", (x, -.665, .345), .025, 0, .07, rot=(180, 0, 0), seg=4)
+with k.peca("mae_mao") as p:
+    p.pedra("escuro", (0, 0, 0), (.19, .17, .16), div=1, ruido=.12); p.esfera("gosma", (0, .02, -.02), (.15, .15, .15), seg=7)
+    for x in (-.1, 0, .1): p.pedra("escuro", (x, -.15, -.02), (.055, .09, .05), div=1, ruido=.1)
+
+with k.peca("kraken_cabeca") as p:  # meio corpo fora d'agua; origem na linha d'agua
+    p.angulo = .5
+    p.casco("pelo", [(math.cos(i * .6283) * r, math.sin(i * .6283) * r * .92 + d, z) for z, r, d in ((-1.2, 1.25, 0), (0, 1.5, 0), (1.1, 1.35, .1), (2.2, 1.45, .5), (3.2, 1.05, .95), (3.8, .4, 1.3)) for i in range(10)])
+    p.casco("pelo2", [(math.cos(i * .6283) * r, math.sin(i * .6283) * r * .8 - .28, z) for z, r in ((-.6, 1.05), (.5, 1.1), (.95, .8)) for i in range(10)])
+    for s in (1, -1):
+        p.casco("pelo", [(s * 1.05, .5, 2.0), (s * 1.1, 1.2, 2.2), (s * 2.0, 1.3, 2.9), (s * 1.0, 1.0, 3.1), (s * 1.5, 1.6, 2.4)])
+        p.esfera("olho", (s * .78, -.98, 1.25), (.36, .26, .38), seg=10); p.casco("escuro", [(s * .8 + dx, -1.24, 1.25 + dz) for dx, dz in ((-.07, 0), (.07, 0), (0, .27), (0, -.27))] + [(s * .8, -1.18, 1.25)])
+        p.casco("pelo", [(s * x, y, z) for x, y, z in ((.3, -1.25, 1.52), (1.2, -.95, 1.85), (1.25, -.8, 1.6), (.35, -1.1, 1.75), (.8, -1.3, 1.58))])
+        for i in range(4): p.esfera("brilho", (s * (.35 + .2 * (i % 2)), -.65 + i * .32, 2.25 + i * .34), (.12, .1, .12), seg=6)
+    p.casco("escuro", [(-.34, -1.24, .55), (.34, -1.24, .55), (0, -1.75, .3), (0, -1.2, .78), (0, -1.2, .2)]); p.casco("escuro", [(-.26, -1.2, .22), (.26, -1.2, .22), (0, -1.5, .12), (0, -1.15, -.02)])
+with k.peca("kraken_gomo") as p:  # um pedaco de tentaculo, 1 m para +Z, ventosas viradas para -Y
+    p.angulo = .5
+    p.cone("pelo", (0, 0, .5), .5, .45, 1.12, seg=8); p.casco("pelo2", [(x, y, z) for z, f in ((0, 1), (1, .9)) for x, y in ((-.34 * f, -.3), (.34 * f, -.3), (.24 * f, -.5 * f), (-.24 * f, -.5 * f))])
+    for z in (.25, .75): p.torno("pelo2", [(.08, 0), (.17, 0), (.14, .1), (.08, .06), (.08, 0)], seg=8, pos=(0, -.46, z), rot=(90, 0, 0))
+
+with k.peca("mascote_do_pirata") as p:  # papagaio que mora no ombro da capita
+    p.capsula("folha", (0, 0, .08), (0, .04, -.06), .07, .05, seg=7); p.esfera("folha", (0, -.02, .17), .065, seg=7); p.capsula("ouro", (0, -.07, .17), (0, -.1, .12), .028, .008, seg=5); p.esfera("branco", (.045, -.05, .185), .02, seg=5, esp=True); p.capsula("fogo", (0, .06, -.08), (0, .12, -.24), .025, .01, seg=4)
+
 k.exportar(sys.argv[1])

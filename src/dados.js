@@ -185,6 +185,15 @@ export const MATERIAIS = {
   pedra: { nome: 'Pedra Bruta', cor: '#9aa0a8' },
   madeira: { nome: 'Madeira', cor: '#a66f41' },
   cristal: { nome: 'Cristal', cor: '#8fe3f5' },
+  // do mar e das ilhas
+  concha: { nome: 'Concha', cor: '#ffb9a0', props: { defesa: 7, sorte: 5 } },
+  pena: { nome: 'Pena de Gavião', cor: '#8fa6c8', props: { velocidade: 8, critico: 4 } },
+  coral_vivo: { nome: 'Coral Vivo', cor: '#ff7f74', props: { regen: 1.8, defesa: 7 } },
+  perola: { nome: 'Pérola', cor: '#f3ecff', props: { mana: 30, sorte: 10 } },
+  vidro_vulcao: { nome: 'Vidro de Vulcão', cor: '#4a4358', props: { critico: 11, fogo: 25 } },
+  tinta_kraken: { nome: 'Tinta de Kraken', cor: '#5a3f9a', props: { dano: 17, furtivo: 1 } },
+  linho: { nome: 'Pano de Vela', cor: '#efe3c4' },
+  dobrao: { nome: 'Dobrão Antigo', cor: '#e8b23a' },
 };
 /** Jeito de colher cada recurso. `jogo`: 'golpes' (acertar o tempo de cada pancada), 'puxar' (apertar varias vezes) ou 'calma' (parar a agulha na faixa).
  *  `n` = pancadas, `rende` = quantos vem, `anim` = movimento em golpes.js, que ja traz a ferramenta certa na mao. */
@@ -199,9 +208,12 @@ export const COLETA = {
   erva_gelida: { verbo: 'Apanhar', jogo: 'calma', anim: 'apanhar', dur: 0.9, rende: 1, som: 'gelo', lasca: '#d8f6ff', faixa: 0.22, ritmo: 1.8, dica: 'Pare a agulha na faixa clara' },
   cogumelo: { verbo: 'Cortar', jogo: 'calma', anim: 'fatiar', dur: 0.8, rende: 1, som: 'foice', lasca: '#c79bff', faixa: 0.26, ritmo: 1.6, dica: 'Pare a agulha na faixa clara' },
   erva_fogo: { verbo: 'Pinçar', jogo: 'calma', anim: 'pincar', dur: 0.9, rende: 1, som: 'fogo', lasca: '#ffb04a', faixa: 0.2, ritmo: 2.1, queima: 0.05, dica: 'Pare a agulha na faixa clara, sem encostar na brasa' },
+  concha: { verbo: 'Catar', jogo: 'calma', anim: 'apanhar', dur: 0.8, rende: 2, som: 'colher', lasca: '#ffd9c4', faixa: 0.32, ritmo: 1.4, dica: 'Pare a agulha na faixa clara' },
+  coral_vivo: { verbo: 'Lascar', jogo: 'golpes', n: 3, anim: 'lascar', dur: 0.7, rende: 2, som: 'cristal', lasca: '#ffb0a6', dica: 'Aperte quando o anel encostar no círculo' },
+  vidro_vulcao: { verbo: 'Lascar', jogo: 'golpes', n: 4, anim: 'lascar', dur: 0.66, rende: 1, som: 'cristal', lasca: '#8a7fa6', dica: 'Aperte quando o anel encostar no círculo' },
   raiz_tita: { verbo: 'Arrancar', jogo: 'puxar', anim: 'arrancar', dur: 0.7, rende: 1, som: 'raiz', lasca: '#8a5a34', forca: 11, dica: 'Aperte várias vezes para puxar' },
 };
-export const ehPlanta = (t) => !['minerio', 'pedra', 'cristal', 'madeira'].includes(t);
+export const ehPlanta = (t) => !['minerio', 'pedra', 'cristal', 'madeira', 'concha', 'coral_vivo', 'vidro_vulcao'].includes(t);
 export const EFEITOS_POCAO = {
   vida: { nome: 'Cura', cor: '#e0484a', na_hora: true, sufixo: 'da Vida' }, mana: { nome: 'Mana', cor: '#5b8ff0', na_hora: true, sufixo: 'da Mente' },
   regen: { nome: 'Regeneração', cor: '#ff9fb0', sufixo: 'da Fonte' }, dano: { nome: 'Força', cor: '#e8743a', sufixo: 'da Força' },
@@ -249,6 +261,24 @@ export const INIMIGOS = {
   // do ataque a vila: o barril explode no portao (e em quem estiver junto), o ariete so quer saber de porta
   goblin_bomba: { nome: 'Goblin Bombinha', cerco: true, rig: 'humano', especie: 'goblin', leva: 'barril_bomba', escala: 0.82, vida: 0.6, dano: 1, vel: 5, alcance: 1.7, cad: 1.4, xp: 1.2, bomba: 26, fraco: ['fogo', 'perfura'], solta: { minerio: 0.4 } },
   ariete: { nome: 'Aríete', cerco: true, sangue: '#8a5c38', rig: 'ariete', vida: 3.6, dano: 1, vel: 2.1, alcance: 2.2, cad: 2.6, xp: 3, quebra: 9, soObra: true, fraco: ['fogo', 'pancada'], forte: ['perfura', 'veneno'], solta: { madeira: 1, minerio: 0.6 } },
+  // do mar e das ilhas. `agua`: so anda onde o mar e fundo; `voa`: altura do corpo
+  caranguejo: { nome: 'Caranguejo Valentão', sangue: '#4aa8c8', rig: 'caranguejo', cores: { pelo: '#e2503a', pelo2: '#ffb27a', boca: '#7a2a24' }, escala: 1.15, vida: 1.1, dano: 0.95, vel: 4.4, alcance: 1.9, cad: 1.4, xp: 1.05, fraco: ['pancada', 'raio'], forte: ['corte'], solta: { concha: 0.5, presa: 0.15 } },
+  gaviao: { nome: 'Gavião do Mar', rig: 'gaviao', voa: 1.35, cores: { pelo: '#5a6a86', pelo2: '#f4efe2', escuro: '#2c3346', olho: '#f2b33a', boca: '#d8432f' }, vida: 0.75, dano: 1.05, vel: 7, alcance: 1.9, cad: 1.25, xp: 1.1, fraco: ['perfura', 'raio'], forte: ['pancada'], solta: { pena: 0.55 } },
+  pirata: { nome: 'Pirata', rig: 'humano', especie: 'pirata', arma: 'facao', vida: 1.15, dano: 1.1, vel: 4.9, alcance: 2.2, cad: 1.3, xp: 1.25, fraco: ['veneno', 'gelo'], solta: { dobrao: 0.45, minerio: 0.2, po_sombra: 0.08 } },
+  pirata_tiro: { nome: 'Pirata Mosqueteiro', rig: 'humano', especie: 'pirata_tiro', arma: 'besta', vida: 0.85, dano: 1.05, vel: 4.2, alcance: 15, cad: 2.1, xp: 1.3, tiro: 'bala', fraco: ['veneno', 'corte'], solta: { dobrao: 0.5, minerio: 0.2 } },
+  elemental_vento: { nome: 'Espírito do Vento', sangue: '#dff2ff', rig: 'vento', cores: { pelo: '#e6f4ff', gelo: '#9cd0f0', escuro: '#39506e', brilho: '#7fe0ff', boca: '#39506e' }, vida: 1.05, dano: 1.15, vel: 5.8, alcance: 12, cad: 1.9, xp: 1.45, tiro: 'vento', fraco: ['gelo', 'pancada'], forte: ['corte', 'perfura'], solta: { pena: 0.3, essencia: 0.2 } },
+  golem_coral: { nome: 'Guardião de Coral', sangue: '#ff9a8a', rig: 'humano', especie: 'golem', escala: 1.3, cores: { gelo: '#ff7f74', gelo2: '#b86ae0', brilho: '#3fe0cc' }, texturas: { gelo: 'rocha', gelo2: 'rocha' }, vida: 2.2, dano: 1.4, vel: 3.1, alcance: 2.8, cad: 2.1, xp: 2, fraco: ['pancada', 'raio'], forte: ['veneno', 'fogo'], solta: { coral_vivo: 0.6, concha: 0.4 } },
+  marujo_fantasma: { nome: 'Marujo Fantasma', sangue: '#8affdc', rig: 'humano', especie: 'marujo_fantasma', arma: 'facao', vida: 1.05, dano: 1.2, vel: 4.6, alcance: 2.2, cad: 1.4, xp: 1.4, fraco: ['luz', 'fogo'], forte: ['perfura', 'veneno', 'sombra'], solta: { osso: 0.3, dobrao: 0.3, po_sombra: 0.3 } },
+  espectro: { nome: 'Lamparineiro', sangue: '#8affdc', rig: 'humano', especie: 'espectro', arma: 'cajado', vida: 0.9, dano: 1.3, vel: 3.8, alcance: 15, cad: 2.2, xp: 1.6, tiro: 'sombra', fraco: ['luz'], forte: ['sombra', 'gelo'], solta: { po_sombra: 0.4, essencia: 0.25 } },
+  morsa: { nome: 'Morsa Rabugenta', rig: 'morsa', cores: { pelo: '#8a6a5c', pelo2: '#c9a58e', osso: '#fff3da' }, escala: 1.35, vida: 2.1, dano: 1.4, vel: 3.9, alcance: 2.7, cad: 1.9, xp: 1.95, lento: true, fraco: ['fogo', 'perfura'], forte: ['gelo', 'pancada'], solta: { presa: 0.7, erva_gelida: 0.2 } },
+  agua_viva: { nome: 'Água-Viva Gigante', agua: true, sangue: '#d98aff', rig: 'aguaviva', cores: { gosma: '#c79bff', brilho: '#8afff0', escuro: '#3a2a5a' }, escala: 1.7, vida: 1, dano: 1.2, vel: 3.4, alcance: 3.2, cad: 1.6, xp: 1.5, veneno: true, fraco: ['raio', 'perfura'], forte: ['pancada'], solta: { gosma: 0.6, perola: 0.12 } },
+  tubarao: { nome: 'Tubarão Ranzinza', agua: true, rig: 'tubarao', cores: { pelo: '#5f7890', pelo2: '#e8eef2', escuro: '#1f2a36', boca: '#c5404a', osso: '#ffffff' }, escala: 1.7, vida: 1.7, dano: 1.45, vel: 7.6, alcance: 3.4, cad: 1.7, xp: 1.9, fraco: ['raio', 'perfura'], solta: { presa: 0.9, perola: 0.08 } },
+  salamandra: { nome: 'Salamandra', sangue: '#ff7a24', rig: 'salamandra', cores: { pelo: '#d8432f', pelo2: '#ffb24a', brilho: '#ffd24a', olho: '#fff3c0', escuro: '#2b1a16', boca: '#7a1f18' }, escala: 1.35, vida: 1.2, dano: 1.3, vel: 6.2, alcance: 2.1, cad: 1.25, xp: 1.5, fogo: true, fraco: ['gelo'], forte: ['fogo'], solta: { erva_fogo: 0.35, escama: 0.05, presa: 0.3 } },
+  capita: { nome: 'Capitã Dente-de-Ouro', chefe: true, rig: 'humano', especie: 'capita', arma: 'rapieira', escala: 1.75, vida: 40, dano: 1.55, vel: 5.4, alcance: 3.6, cad: 1.4, xp: 18, fraco: ['veneno', 'gelo'], forte: ['corte'], solta: { dobrao: 1, essencia: 1, perola: 1 }, golpes: ['radial', 'investida', 'invocar', 'pisao'], invoca: 'pirata', tiro: 'bala' },
+  mae_magma: { nome: 'Mãe Magma', sangue: '#ff7a24', chefe: true, rig: 'mae', cores: { gosma: '#ff6a24', escuro: '#3a2a2c', boca: '#5a1a14', branco: '#fff6e0' }, escala: 3.2, vida: 88, dano: 1.9, vel: 4, alcance: 4.6, cad: 1.8, xp: 38, fogo: true, fraco: ['gelo'], forte: ['fogo', 'veneno'], solta: { nucleo_fogo: 1, essencia: 1, vidro_vulcao: 1 }, golpes: ['pisao', 'radial', 'raizes', 'invocar', 'anel'], invoca: 'slime_magma', tiro: 'fogo' },
+  kraken: { nome: 'Kraken', agua: true, chefe: true, sangue: '#5a3f9a', rig: 'kraken', cores: { pelo: '#7a4ab8', pelo2: '#ffb0c0', olho: '#ffe27a', escuro: '#241a3a', brilho: '#7affe0' }, escala: 1.5, vida: 27, dano: 1.4, vel: 3.4, alcance: 8, cad: 1.8, xp: 40, fraco: ['raio', 'fogo'], forte: ['veneno', 'pancada'], solta: { tinta_kraken: 1, essencia: 1, perola: 1 }, golpes: ['radial', 'anel', 'raizes', 'invocar', 'pisao'], invoca: 'agua_viva', tiro: 'sombra' },
+  navio_pirata: { nome: 'Barco Pirata', agua: true, barco: 'saveiro', sangue: '#8a5c38', rig: 'navio', vida: 3.4, dano: 1.3, vel: 6.2, alcance: 17, cad: 2.6, xp: 3, tiro: 'bala', soMar: true, fraco: ['fogo'], forte: ['veneno', 'corte'], solta: { dobrao: 1, madeira: 1, linho: 0.5 } },
+  navio_fantasma: { nome: 'O Atrasado', agua: true, barco: 'navio', chefe: true, sangue: '#8affdc', rig: 'navio', vida: 29, dano: 1.6, vel: 6.4, alcance: 19, cad: 2.2, xp: 34, tiro: 'sombra', soMar: true, fraco: ['luz', 'fogo'], forte: ['sombra', 'veneno'], solta: { dobrao: 1, essencia: 1, perola: 1 }, golpes: ['radial', 'investida', 'invocar'], invoca: 'agua_viva' },
 };
 /** Bandos que atacam juntos, na horda e na vila, e quais aparecem em cada nivel. */
 export const BANDOS = {
@@ -259,7 +289,7 @@ export const ELEMENTOS = { fogo: { nome: 'fogo', cor: '#ff8a3c' }, gelo: { nome:
 /** Que tipo de ferida cada arma faz no golpe comum. Cajado e varinha nao tem tipo. */
 export const TIPO_ARMA = { martelo: 'pancada', clava: 'pancada', maca: 'pancada', mangual: 'pancada', lanca: 'perfura', arco: 'perfura', besta: 'perfura', rapieira: 'perfura', adaga: 'perfura', tridente: 'perfura', espada: 'corte', facao: 'corte', katana: 'corte', montante: 'corte', machado: 'corte', alabarda: 'corte', foice: 'corte', garras: 'corte' };
 
-export const CORES_TIRO = { flecha: '#d8c49a', veneno: '#8ad14f', sombra: '#a06bff', gelo: '#9be0ff', magia: '#b79bff', fogo: '#ff8a3c', raio: '#d9ccff', luz: '#ffe28a', faca: '#d6dde6', sangue: '#e0485c', machado: '#9be0ff', lanca: '#8fd0ff', orbe: '#b79bff', estrela: '#ffd24a' };
+export const CORES_TIRO = { flecha: '#d8c49a', veneno: '#8ad14f', sombra: '#a06bff', gelo: '#9be0ff', magia: '#b79bff', fogo: '#ff8a3c', raio: '#d9ccff', luz: '#ffe28a', faca: '#d6dde6', bala: '#3a3a44', vento: '#dff2ff', sangue: '#e0485c', machado: '#9be0ff', lanca: '#8fd0ff', orbe: '#b79bff', estrela: '#ffd24a' };
 
 // ------------------------------------------------------------------ lugares
 export const VILA = { x: 0, z: 0, raio: 48 };

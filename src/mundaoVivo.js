@@ -77,7 +77,7 @@ export class Mundao {
 
   // ---------------------------------------------------------------- o que a pessoa faz
   conta(tipo, alvo = null, n = 1) {
-    if (!this.ativo || !(n > 0)) return; const t = Date.now(); if (tipo === 'matar') this.cx.contar('matar', alvo, n); else if (tipo === 'colher' || tipo === 'missao' || tipo === 'nivel') this.cx.contar(tipo, null, n); else if (tipo === 'chefe' || tipo === 'defender') { this.cx.por([tipo, alvo, 1], t); this._logo(); } else return; this._guardarCaixa();
+    if (!this.ativo || !(n > 0)) return; const t = Date.now(); if (tipo === 'matar') this.cx.contar('matar', alvo, n); else if (tipo === 'colher' || tipo === 'missao' || tipo === 'nivel') this.cx.contar(tipo, null, n); else if (tipo === 'chefe' || tipo === 'defender' || tipo === 'ilha') { this.cx.por([tipo, alvo, 1], t); this._logo(); } else return; this._guardarCaixa();
   }
   capitulo(c) { const m = (this.h.mundao = memoriaValida(this.h.mundao)); if (c <= m.cap) return; m.cap = c; if (this.ativo) { this.cx.por(['cap', c], Date.now()); this._logo(); this._guardarCaixa(); } }
   doou(obra, usou) { if (!this.ativo) return; this.cx.por(['obra', obra, usou], Date.now()); this._lembrar(); this._guardarCaixa(); this._logo(); }

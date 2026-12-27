@@ -3,6 +3,7 @@
 // mundo ja viveu (vila, metas, casas, chefes, historia) mora no servidor. Tudo aqui so cresce: duas pessoas nunca desfazem uma a outra.
 import { casaValida } from './casas.js';
 import { INIMIGOS, MATERIAIS } from './dados.js';
+import { ILHAS } from './ilhas.js';
 import { aparenciaValida, limparNome, visualValido } from './pontos.js';
 import { OBRAS, custoDe, doar, juntarVila, trava, vilaCompleta, vilaValida } from './vila.js';
 
@@ -42,10 +43,10 @@ export const bonusDo = (n) => ({ xp: min(20, max(0, n - 1) * 2), ouro: min(20, m
 export const premioDo = (nivel, heroi) => ({ ouro: 60 + 20 * nivel + 14 * heroi, xpDe: 0.22, sorte: min(3, 1 + floor(nivel / 4)) });
 
 // ------------------------------------------------------------------ o mundo
-export const mundoNovo = (agora) => { const vila = vilaValida(null); return { v: 1, desde: agora, nivel: 1, metas: metasDe(1, vila), vila, chefes: {}, gente: {}, cronica: [], vistos: [] }; };
+export const mundoNovo = (agora) => { const vila = vilaValida(null); return { v: 1, desde: agora, nivel: 1, metas: metasDe(1, vila), vila, chefes: {}, ilhas: {}, gente: {}, cronica: [], vistos: [] }; };
 /** Reabre o que estava guardado: campo que falta ou estranho volta ao valor de um mundo novo. */
 export function mundoValido(x, agora) {
-  if (!x || typeof x !== 'object' || x.v !== 1) return mundoNovo(agora); const w = mundoNovo(x.desde || agora); w.nivel = inteiro(x.nivel, 999, 1); w.vila = vilaValida(x.vila); w.gente = obj(x.gente); w.chefes = obj(x.chefes); w.cronica = Array.isArray(x.cronica) ? x.cronica : []; w.vistos = Array.isArray(x.vistos) ? x.vistos : []; if (x.copia) w.copia = x.copia;
+  if (!x || typeof x !== 'object' || x.v !== 1) return mundoNovo(agora); const w = mundoNovo(x.desde || agora); w.nivel = inteiro(x.nivel, 999, 1); w.vila = vilaValida(x.vila); w.gente = obj(x.gente); w.chefes = obj(x.chefes); w.ilhas = obj(x.ilhas); w.cronica = Array.isArray(x.cronica) ? x.cronica : []; w.vistos = Array.isArray(x.vistos) ? x.vistos : []; if (x.copia) w.copia = x.copia;
   const m = Array.isArray(x.metas) ? x.metas.filter((k) => k && tem(METAS, k.id) && k.de > 0) : []; w.metas = m.length === 3 ? m.map((k) => ({ id: k.id, n: inteiro(k.n, 1e7), de: k.de, alvo: k.alvo || null, q: obj(k.q), ...(k.ok ? { ok: 1 } : {}), ...(Array.isArray(k.ult) ? { ult: k.ult } : {}) })) : metasDe(w.nivel, w.vila, w.gente, agora); return w;
 }
 const conta = (w, agora, quem, tipo, a = null, n = null) => { w.cronica.push([agora, quem, tipo, a, n]); if (w.cronica.length > 60) w.cronica.splice(0, w.cronica.length - 60); };
@@ -93,6 +94,7 @@ export function aplicar(w, eu, itens, agora) {
     if (t === 'obra') { const { sobra, deu } = doacao(w, eu, a, q, agora); if (Object.keys(sobra).length) { const v = (volta[a] ||= {}); for (const [k, n] of Object.entries(sobra)) v[k] = (v[k] || 0) + n; } if (deu) { somar(w, eu, 'doar', null, deu, agora); if (g) g.pts += min(200, deu); } }
     else if (t === 'vila') w.vila = juntarVila(w.vila, a);
     else if (t === 'cap') { const c = inteiro(a, 8, 1); if (g && c > (g.cap || 0)) { g.cap = c; conta(w, agora, nome, 'cap', c); } }
+    else if (t === 'ilha') { const i = ILHAS.find((q) => q.id === a); if (!i) continue; if (g) g.pts += 10; if (!tem(w.ilhas, a)) { w.ilhas[a] = [nome, agora]; conta(w, agora, nome, 'ilha', a); } }
     else if (tem(TETO, t)) {
       const alvo = t === 'matar' || t === 'chefe' ? (tem(INIMIGOS, a) ? a : null) : null, n = inteiro(q, TETO[t], 1); if ((t === 'matar' || t === 'chefe') && !alvo) continue; if (t === 'chefe' && !INIMIGOS[alvo].chefe) continue; somar(w, eu, t, alvo, n, agora); if (g) g.pts += t === 'chefe' || t === 'defender' ? 25 : t === 'missao' ? 10 : n;
       if (t === 'chefe') { const c = tem(w.chefes, alvo) ? w.chefes[alvo] : (w.chefes[alvo] = [0, nome, agora]); if (!recente('chefe', alvo)) { c[0]++; conta(w, agora, nome, 'chefe', alvo, c[0]); } }
@@ -106,8 +108,9 @@ export const publico = (w) => { const { vistos, copia, ...x } = w; return x; };
 /** Resumo para a tela inicial, sem casas nem aparencia. */
 export const resumo = (w, agora) => ({ nivel: w.nivel, titulo: tituloDo(w.nivel), centro: w.vila.n.centro || 0, gente: Object.keys(w.gente).length, agora: [...new Set(vivos(w, agora).sort((a, b) => b[1].em - a[1].em).map(([, g]) => g.nome))].slice(0, 12) });
 /** Uma linha da historia do mundo, para a tela. */
+const nomeDaIlha = (id) => ILHAS.find((i) => i.id === id)?.nome || '';
 export function frase([, quem, tipo, a, n]) {
-  return { chegou: `${quem} chegou ao Mundão`, nivel: `${quem} chegou ao nível ${a}`, casa: `${quem} aumentou a casa para o nível ${a}`, obra: tem(OBRAS, a) ? `${quem} terminou ${OBRAS[a].nome}, nível ${n}` : '', cap: a >= 8 ? `${quem} terminou a história` : `${quem} chegou ao capítulo ${a} da história`, chefe: tem(INIMIGOS, a) ? (n > 1 ? `${quem} venceu ${INIMIGOS[a].nome}, a ${n}ª vez no mundo` : `${quem} foi a primeira pessoa a vencer ${INIMIGOS[a].nome}`) : '', meta: tem(METAS, a) ? `Meta cumprida: ${METAS[a].nome}` : '', mundo: `O mundo subiu para o nível ${a}: ${tituloDo(a)}`, defesa: `${quem} defendeu a vila de um ataque de nível ${n}` }[tipo] || '';
+  return { ilha: ILHAS.some((i) => i.id === a) ? `${quem} descobriu ${/^(Ilha|Dentes)/.test(nomeDaIlha(a)) ? (nomeDaIlha(a).startsWith('Ilha') ? 'a ' : 'os ') : 'o '}${nomeDaIlha(a)}` : '', chegou: `${quem} chegou ao Mundão`, nivel: `${quem} chegou ao nível ${a}`, casa: `${quem} aumentou a casa para o nível ${a}`, obra: tem(OBRAS, a) ? `${quem} terminou ${OBRAS[a].nome}, nível ${n}` : '', cap: a >= 8 ? `${quem} terminou a história` : `${quem} chegou ao capítulo ${a} da história`, chefe: tem(INIMIGOS, a) ? (n > 1 ? `${quem} venceu ${INIMIGOS[a].nome}, a ${n}ª vez no mundo` : `${quem} foi a primeira pessoa a vencer ${INIMIGOS[a].nome}`) : '', meta: tem(METAS, a) ? `Meta cumprida: ${METAS[a].nome}` : '', mundo: `O mundo subiu para o nível ${a}: ${tituloDo(a)}`, defesa: `${quem} defendeu a vila de um ataque de nível ${n}` }[tipo] || '';
 }
 
 // ------------------------------------------------------------------ o que o heroi lembra do Mundao

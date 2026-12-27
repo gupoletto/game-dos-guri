@@ -63,3 +63,7 @@ test('o documento cabe no limite mesmo com muita gente e casa cheia', async () =
   const { brotliCompressSync } = await import('node:zlib'), { MOVEIS, JARDIM } = await import('../src/dados.js'), w = mundoNovo(T), mv = Object.keys(MOVEIS), jd = Object.keys(JARDIM); for (let i = 0; i < 40; i++) oi(w, `pessoa_${i}`, { ...pessoa(`Pessoa ${i}`, 30), casa: { nivel: 5, moveis: Array.from({ length: 48 }, (_, k) => ({ t: mv[(k * 7 + i) % mv.length], x: Math.sin(k + i) * 4, z: Math.cos(k * i) * 3, r: k })), fora: Array.from({ length: 28 }, (_, k) => ({ t: jd[(k + i) % jd.length], x: Math.sin(k) * 5, z: Math.cos(k * i), r: k })) } }, T);
   for (let i = 0; i < 500; i++) receber(w, `pessoa_${i % 40}`, [{ b: `lote${i}`, i: [['matar', 'goblin', 2]] }], T); assert.equal(conferir(w, ['lote499', 'nao']).falta.length, 1); const t = brotliCompressSync(Buffer.from(JSON.stringify(w))).length * 4 / 3; assert.ok(t < 58000, `ficou com ${Math.round(t)}`); console.log('tamanho com 40 pessoas:', Math.round(t));
 });
+test('ilha descoberta entra na historia do mundo com o nome de quem achou primeiro', () => {
+  const w = mundoNovo(T); oi(w, 'pessoa_1', pessoa('Ana')); oi(w, 'pessoa_2', pessoa('Bia')); receber(w, 'pessoa_1', [{ b: 'lote1', i: [['ilha', 'caveira'], ['ilha', 'constructor'], ['ilha', 5]] }], T); receber(w, 'pessoa_2', [{ b: 'lote2', i: [['ilha', 'caveira']] }], T + 5);
+  assert.deepEqual(Object.keys(w.ilhas), ['caveira']); assert.equal(w.ilhas.caveira[0], 'Ana'); assert.equal(w.gente.pessoa_1.pts, w.gente.pessoa_2.pts);
+});

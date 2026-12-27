@@ -8,26 +8,31 @@ import { BONECOS, FAROIS_PICO, FUNDO, LAMPIOES, MARCOS, MESA, noFundo } from './
 import { matCenario } from './materiais.js';
 import { PAPO, papoDe } from './historia/papo.js';
 import { PESSOAS } from './historia/pessoas.js';
+import { lembrarAtlas, marcasNovas, revelar } from './atlas.js';
+import { MARE } from './historia/mar.js';
 import { CAPITULOS, HISTORIA, PROLOGO } from './historia/principal.js';
 import { PAGINAS } from './historia/tesouros.js';
+import { GARRAFAS, ILHAS, PORTO, noMar } from './ilhas.js';
 import { MISSOES, LISTA, acontecer, alvosDe, andamento, jaTem, assuntos, ativas, avancar, capitulo, comecar, etapaDe, faltaLevar, lugarDe, lutaDe, noiteGrande, nomeDe, podeComecar, pontosDe, tocarPonto, total, velasAcesas, visivel } from './missoes.js';
 import { criarObjeto } from './modelos.js';
 import { PONTOS } from './pontos.js';
 import { dizer, noIdioma } from './voz.js';
 import { Boneco } from './personagem.js';
-import { xpPara } from './regras.js';
-import { altura, colidir, dentroDeCasa, mover, rampaDe } from './terreno.js';
+import { criarItem, xpPara } from './regras.js';
+import { PORTAIS, altura, colidir, dentroDeCasa, mover, rampaDe } from './terreno.js';
 
 const { sin, cos, atan2, hypot, min, max, PI, random } = Math, dist = (a, b) => hypot(a.x - b.x, a.z - b.z);
 const gira = (de, para, k) => { const d = ((para - de + PI * 3) % (PI * 2)) - PI; return de + d * min(1, k); };
 export const CORES = { principal: '#ffd24a', ligada: '#7cc0ff', estranho: '#cf95ff', tesouro: '#8fe0a0', resgate: '#ff9d6b' };
 export const TIPOS = { principal: 'Missão da história', ligada: 'Missão ligada à história', estranho: 'Estranhos e doidos', tesouro: 'Caça ao tesouro', resgate: 'Pedido de socorro' };
-const CHEFE_DE = Object.fromEntries(HISTORIA.flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
+const CHEFE_DE = Object.fromEntries([...HISTORIA, ...MARE].flatMap((m) => m.etapas.filter((e) => e.t === 'chefe').map((e) => [e.alvo, { id: m.id, e }])));
 const geoFeixe = new THREE.CylinderGeometry(0.1, 0.34, 9, 10, 1, true).translate(0, 4.5, 0);
 const feixe = (cor) => new THREE.Mesh(geoFeixe, new THREE.MeshBasicMaterial({ color: new THREE.Color(cor).multiplyScalar(1.5), transparent: true, opacity: 0.22, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
 const fantasmas = new Map(), matFantasma = (cor) => { if (!fantasmas.has(cor)) fantasmas.set(cor, new THREE.MeshBasicMaterial({ vertexColors: true, color: new THREE.Color(cor).multiplyScalar(1.9), transparent: true, opacity: 0.62 })); return fantasmas.get(cor); };
 const ACEITA = '\n> Pode deixar.\n> Agora não. ~\n';
 
+/** Lugares que contam quando a pessoa chega pela primeira vez. `r`: de quao longe ja vale. */
+export const DESCOBERTAS = [...MARCOS.filter((x) => x.nome).map((x) => ({ id: x.id || x.nome, nome: x.nome, x: x.x, z: x.z, r: 13 })), ...LUGARES.filter((x) => x.nivel).map((x) => ({ id: `l_${x.id}`, nome: x.nome, x: x.x, z: x.z, r: 30 })), { id: 'l_porto', nome: PORTO.nome, x: PORTO.x, z: PORTO.z, r: 30 }, ...ILHAS.map((i) => ({ id: `l_${i.id}`, nome: i.nome, x: i.x, z: i.z, r: i.raio * 1.3, ilha: i.id }))];
 export class Aventura {
   constructor(jogo) {
     this.j = jogo; this.grupo = new THREE.Group(); jogo.cena.add(this.grupo); this.objs = []; this.fixos = []; this.soltos = {}; this.corrida = null; this.letras = 0;
@@ -39,6 +44,7 @@ export class Aventura {
 
   // ================================================================ comecar e parar
   iniciar(novo) {
+    this.j.marca = null; if (!this.j.heroi.atlas.m) { const h = this.j.heroi; lembrarAtlas(h.atlas, [{ x: 0, z: 0, r: 100 }, ...PORTAIS.filter((p) => h.portais.includes(p.id)), ...DESCOBERTAS.filter((d) => h.hist.achados.includes(d.id))]); }
     const h = this.h; this.corrida = null; this.letras = 0; this.falas = []; this.bicho = null; this.companhia = null; this.cavados = []; this.viva = null; this.fimT = null;
     for (const [id, a] of Object.entries(h.ativas)) { const e = etapaDe(h, id); if (e.t === 'corrida' || e.t === 'pegar') a.n = 0; }
     for (const n of this.gente) { const l = lugarDe(h, n.p); n.x = l.x; n.z = l.z; n.r = l.r || 0; } this._fixos(); this.sujo = true; this._estado(); this._gente(true);
@@ -177,9 +183,11 @@ export class Aventura {
     for (const o of this.objs) { if (!o.dica) continue; if (o.bau && etapaDe(h, o.id).guarda && h.ativas[o.id].n < 2) continue; por(o, o.r, o.dica, () => (o.bau ? this._abrirBau(o) : o.sobra ? this._sobra(o) : this._mexer(o)), 1.6); }
     for (const f of this.fixos) { if (f.pagina !== undefined) por(f, 2, 'Pegar a folha do caderno', () => this._pagina(f)); if (f.acha) por(f, 2.4, f.acha.acha.dica, () => { if (j.heroi.nivel < f.acha.minimo) return j.ui.aviso(`Volte aqui a partir do nível ${f.acha.minimo}`, 'ruim'); som('papel'); this._comecar(f.acha); }); }
     for (const m of ativas(h)) { const et = etapaDe(h, m.id); if (et.t === 'cavar' && h.ativas[m.id].n < 1 && dist(et, e) < 11) por({ x: e.x, z: e.z + 1.2 }, 9, 'Cavar aqui', () => this._cavar(m.id, et), -3); }
-    const i = [...j.inimigos.values()].find((x) => x.d.chefe && !x.morto && dist(x, e) < 26 && this._podeChamar(x)); if (i) por({ x: e.x, z: e.z }, 9, i.d.rig === 'serpente' ? 'Olhar nos olhos dela' : `Chamar pelo nome: ${CHEFE_DE[i.tipo].e.chama}`, () => { if (j.mando) j.sim.chamar(e.id, i.id); else j.rede.enviar('ch', i.id, j.rede.anfitriao); i.chamou = (i.chamou || 0) + 1; }, 9);
+    this.chefePerto(por);
     const f = h.ativas.c7_fim, amigo = [...j.outros.values()].some((o) => noFundo(o.x)); if (((f && f.etapa > 0) || amigo) && !noFundo(e.x)) por({ x: 0, z: 0 }, 2.8, f ? 'Descer pelo poço' : 'Descer para ajudar', () => this._descer(), 3); if (noFundo(e.x) && !this.viva) por({ x: FUNDO.x + 22, z: FUNDO.z }, 3.4, 'Subir pela corda', () => j.ui.cortina('#000', () => { this._subir(); }));
   }
+  /** Chefe enfraquecido por perto: da para chamar pelo nome, tambem de dentro do barco. */
+  chefePerto(por) { const j = this.j, e = j.eu, i = [...j.inimigos.values()].find((x) => x.d.chefe && !x.morto && dist(x, e) < 28 && this._podeChamar(x)); if (i) por({ x: e.x, z: e.z }, 9, i.d.rig === 'serpente' ? 'Olhar nos olhos dela' : `Chamar pelo nome: ${CHEFE_DE[i.tipo].e.chama}`, () => { if (j.mando) j.sim.chamar(e.id, i.id); else j.rede.enviar('ch', i.id, j.rede.anfitriao); i.chamou = (i.chamou || 0) + 1; }, 9); }
   _podeChamar(i) { const c = CHEFE_DE[i.tipo], a = c && this.h.ativas[c.id]; if (i.d.rig !== 'serpente' && !(c && (this.h.feitas[c.id] || (a && MISSOES.get(c.id).etapas[a.etapa] === c.e)))) return false; const k = i.vida / i.vidaMax, n = i.chamou || 0; return (n === 0 && k < 0.6) || (n === 1 && k < 0.28); }
   _mexer(o) {
     const j = this.j, h = this.h, e = etapaDe(h, o.id); if (e?.t !== 'mexer') return; const p = e.pontos[o.ponto]; som(e.som || (o.peca === 'pagina' ? 'papel' : e.segredo ? 'risada' : 'pegar')); j.eu.emote = null; if (!e.senta && !e.desce) j._agir('colher', 0.6, () => {}); if (e.som === 'fogo') { j.ef.explosao(o.x, altura(o.x, o.z) + 1.4, o.z, 1.2, '#ffb65c'); }
@@ -233,10 +241,19 @@ export class Aventura {
   _autos() { const j = this.j; this.autoT = 1e12; if (j.palco.ativa || !j.eu.vivo) return; const m = LISTA.find((x) => x.auto && podeComecar(j.heroi, x)); if (m) { if (j.t - j.eu.ultimoCombate < 4) return; if (m.abre) this._comecar(m); else this.iniciarMissao(m); } }
   _velas() { for (const f of this.fixos) if (f.pisca !== undefined) { const k = 1 + sin(this.j.t * 9 + f.pisca * 2) * 0.08; f.o.scale.set(1.25, 1.25 * k, 1.25); } }
   _descobrir() {
-    const j = this.j, e = j.eu, h = this.h; if (dentroDeCasa(e.x) || noFundo(e.x)) return; for (const m of [...MARCOS.filter((x) => x.nome), ...LUGARES.filter((x) => x.nivel).map((x) => ({ id: `l_${x.id}`, nome: x.nome, x: x.x, z: x.z, r: x.raio }))]) {
-      const id = m.id || m.nome; if (h.achados.includes(id) || dist(m, e) > (id.startsWith('l_') ? 30 : 13)) continue; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * 0.05); j.ui.lugar(m.nome, null, `Lugar descoberto · +${xp} xp`); som('item'); j.dar({ xp }); break;
+    const j = this.j, e = j.eu, h = this.h; if (dentroDeCasa(e.x) || noFundo(e.x)) return; this._nevoa(e); for (const m of DESCOBERTAS) {
+      const id = m.id; if (h.achados.includes(id) || dist(m, e) > m.r) continue; h.achados.push(id); const xp = Math.round(xpPara(j.heroi.nivel) * (m.ilha ? 0.12 : 0.05)); j.ui.lugar(m.nome, null, `${m.ilha ? 'Ilha descoberta' : 'Lugar descoberto'} · +${xp} xp`); som(m.ilha ? 'missao' : 'item'); j.dar({ xp }); if (m.ilha) { j.pontuar(6); this.evento('ilha', m.ilha); } break;
     }
   }
+  /** Tira a nevoa do mapa por onde a pessoa passa e entrega o premio de cada parte. */
+  _nevoa(e) {
+    const j = this.j, a = j.heroi.atlas; if (j.marca && dist(j.marca, e) < 9) { j.marca = null; som('missao'); j.ui.aviso('Você chegou na sua bandeira', 'bom'); } if (!revelar(a, e.x, e.z, noMar(e.x, e.z) ? 115 : 78)) return; j.ui.marcar();
+    for (const n of marcasNovas(a)) { const h = j.heroi, nv = Math.max(1, h.nivel), item = n > 10 ? criarItem({ nivel: nv, raridade: n >= 100 ? 4 : n >= 50 ? 3 : 2, ...(n >= 100 ? { slot: 'costas', base: 'capa' } : {}) }) : null; if (n >= 100) { item.nome = 'Capa de Quem Viu Tudo'; item.nomeProprio = true; } const xp = Math.round(xpPara(nv) * (0.08 + n * 0.0022)); j.ui.banner(`${n}% do mundo explorado!`, n >= 100 ? 'Não sobrou um canto sem pegada sua' : 'O mapa é seu'); som('raro'); j.dar({ xp, ouro: Math.round(20 * nv * (n / 25 + 0.6)), item }); j.pontuar(n >= 100 ? 40 : 8); j.salvar(); }
+  }
+  /** Bandeira da pessoa: finca, troca de lugar ou tira (null). */
+  bandeira(q) { this.j.marca = q; som(q ? 'pegar' : 'papel'); this.j.ui.marcar(); }
+  /** Bilhete de garrafa: le na hora (ou depois da briga) e deixa a ilha marcada no mapa. */
+  garrafa(g) { const j = this.j, xp = Math.round(xpPara(j.heroi.nivel) * 0.06), le = () => { if (j.t - j.eu.ultimoCombate < 4 || j.emCena || j.ui.aberto) return j.apos(2, le); som('papel'); j.palco.tocar(`: Uma garrafa boiando, com um bilhete dentro.\n: ${g.texto}`, { fim: () => { this.evento('garrafa', g.id); j.dar({ xp }); j.ui.aviso(`Bilhete ${j.heroi.hist.achados.filter((i) => i.startsWith('g_')).length} de ${GARRAFAS.length} · um lugar novo no mapa · +${xp} xp`, 'bom'); j.salvar(); } }); }; j.apos(0.5, le); }
   _corrida(m, et, a, dt) {
     const j = this.j, e = j.eu, c = this.corrida, q = et.pontos[a.n]; if (c && c.id === m.id) { c.t -= dt; if (c.t <= 0) return this._perdeu(et.carga || 'O tempo acabou. Tente de novo!'); if (hypot(e.x - c.x, e.z - c.z) > 12) return this._perdeu('Assim não vale! Tem que ir a pé.'); } if (this.corrida) { this.corrida.x = e.x; this.corrida.z = e.z; }
     if (q && hypot(q[0] - e.x, q[1] - e.z) < 2.7) { if (a.n === 0) { this.corrida = { id: m.id, t: et.tempo, x: e.x, z: e.z }; j.ui.aviso('Valendo!', 'bom'); } a.n++; som('anelc'); j.ef.anel(q[0], q[1], 3, '#ffd24a', 0.4); this.sujo = true; j.ui.marcar(); if (a.n >= et.pontos.length) { const s = this.corrida.t; this.corrida = null; j.ui.banner('Conseguiu!', `Sobraram ${s.toFixed(1)} segundos`); this.terminarEtapa(m.id); } }
