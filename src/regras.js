@@ -1,8 +1,8 @@
 // Contas do RPG. Funcoes puras, sem tela e sem rede: da para testar sozinhas.
-import { jeitoDe } from './afinidade.js';
+import { DOM, jeitoDe } from './afinidade.js';
 import { encValido } from './encantos.js';
 import { bonusDoMascote } from './mascotes.js';
-import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
+import { AFIXOS, ARMAS, CLASSES, DIFICULDADES, EFEITOS_POCAO, FESTAS, GUARDA, HABILIDADES, INIMIGOS, MATERIAIS, NIVEL_MAX, PECAS, PODERES, RACAS, RANK_MAX, RARIDADES, TALENTOS, FAUNA, racaDe } from './dados.js';
 
 export const limitar = (v, a, b) => Math.max(a, Math.min(b, v));
 export const sortear = (lista, rng = Math.random) => lista[Math.floor(rng() * lista.length)];
@@ -111,6 +111,20 @@ export function bloquear({ dano, vidaMax, folego = 100, mao2 = null, lado = 0, d
 /** Fraqueza e resistencia: 1.4 contra o ponto fraco, 0.65 contra o forte. */
 export const multElemento = (tipo, elem) => (!elem ? 1 : INIMIGOS[tipo]?.fraco?.includes(elem) ? 1.4 : INIMIGOS[tipo]?.forte?.includes(elem) ? 0.65 : 1);
 export const multHabilidade = (id, rank) => 1 + 0.18 * (rank - 1);
+/** Tudo que pode chegar de um aliado com bonus: nome -> o maximo de cada numero. */
+const APOIOS = new Map([
+  ...Object.values(HABILIDADES).filter((h) => h.tipo === 'apoio' && h.grupo && h.bonus).map((h) => [h, multHabilidade('', RANK_MAX)]),
+  ...Object.values(DOM).filter((J) => J.embalo.grupo).map((J) => [J.embalo, 1]), ...Object.values(FESTAS).map((f) => [f, 1]),
+].map(([a, m]) => [a.nome, { icone: a.icone, dura: a.dura, bonus: Object.fromEntries(Object.entries(a.bonus).map(([k, v]) => [k, Math.round(v * m * 10) / 10])) }]));
+const ate = (v, max) => (Number.isFinite(v) && v > 0 ? Math.min(v, max) : 0);
+/** Cura, escudo e bonus vindos de outro jogador: numero estranho some, nome desconhecido nao da bonus e nada passa do limite. */
+export function apoioDaRede(d, vidaMax) {
+  if (!d || typeof d !== 'object') return null;
+  const A = typeof d.nome === 'string' ? APOIOS.get(d.nome) : null, b = {}; if (A && d.bonus && typeof d.bonus === 'object') for (const k in A.bonus) if (Object.hasOwn(d.bonus, k)) { const v = ate(d.bonus[k], A.bonus[k]); if (v) b[k] = v; }
+  const r = { raio: ate(d.raio, 16) || 14, cura: ate(d.cura, vidaMax), escudo: ate(d.escudo, vidaMax), dura: ate(d.dura, A ? A.dura : 12) || 8, cor: /^#[0-9a-f]{6}$/i.test(d.cor) ? d.cor : '#ffd24a' };
+  if (Object.keys(b).length) Object.assign(r, { bonus: b, nome: d.nome, icone: A.icone });
+  return r.cura || r.escudo || r.bonus ? r : null;
+}
 
 export function fichaInimigo(tipo, nivel, dificuldade = 'normal', jogadores = 1) {
   const t = INIMIGOS[tipo], d = DIFICULDADES[dificuldade], c = t.chefe;

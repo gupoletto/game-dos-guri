@@ -133,6 +133,12 @@ export const PECAS = {
 };
 
 // base + porNivel * nivel do item; pct indica porcentagem.
+/** Bonus que os moveis da casa dao para quem esta junto (lar.js). Os nomes tambem servem para conferir o que chega pela rede. */
+export const FESTAS = {
+  churrasco: { nome: 'Churrasco dos guris', bonus: { dano: 5, vida: 5 }, dura: 300, cor: '#ff9a3c', icone: 'Flame' },
+  comida: { nome: 'Comida caseira', bonus: { vida: 6, regen: 0.4 }, dura: 300, cor: '#ffcf7a', icone: 'Heart' },
+  musica: { nome: 'No embalo', bonus: { mana: 6, critico: 2 }, dura: 300, cor: '#e88bb0', icone: 'Sparkles' },
+};
 export const AFIXOS = {
   forca: { nome: 'Força', de: 'do Touro', base: 1, porNivel: 0.42 }, destreza: { nome: 'Destreza', de: 'do Lince', base: 1, porNivel: 0.42 },
   inteligencia: { nome: 'Inteligência', de: 'da Coruja', base: 1, porNivel: 0.42 }, sabedoria: { nome: 'Sabedoria', de: 'do Ancião', base: 1, porNivel: 0.42 },

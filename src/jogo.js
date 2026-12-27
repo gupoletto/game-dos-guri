@@ -33,7 +33,7 @@ import { Rede } from './rede.js';
 import { Briga, fantasma } from './briga.js';
 import { JANELA, escolherGolpe } from './combate.js';
 import { ENCANTOS, acordada } from './encantos.js';
-import { abriuEspaco, bloquear, calcularFicha, criarItem, danoRecebido, ganharXp, itemValido, limitar, multElemento, multHabilidade, ouroInimigo, rolarGolpe, semente, sortear, sortearRaridade, vantagem, xpInimigo } from './regras.js';
+import { abriuEspaco, apoioDaRede, bloquear, calcularFicha, criarItem, danoRecebido, ganharXp, itemValido, limitar, multElemento, multHabilidade, ouroInimigo, rolarGolpe, semente, sortear, sortearRaridade, vantagem, xpInimigo } from './regras.js';
 import { config, salvar, salvarConfig } from './save.js';
 import { Simulacao, lerLinha, raioDe } from './simulacao.js';
 import { AGUA, CASAS, altura, cinzaEm, colidir, dentroDeCasa, lavaEm, mover, neveEm, DITOS, nomeDoLugar, rampaDe, PODIO } from './terreno.js';
@@ -133,7 +133,7 @@ export class Jogo {
     else if (t === 'sg') { const i = this.inimigos.get(d[0]); if (i) this._sangrar(i, o.x, o.z, d[1], d[2]); }
     else if (t === 'emo') o.emote = d;
     else if (t === 'chat') { this.ui.mensagem(o.info?.nome, String(d).slice(0, 160)); o.fala = { t: String(d).slice(0, 80), ate: this.t + 5 }; som('chat'); }
-    else if (t === 'apoio') { if (!this.social.duelo && dist(o, this.eu) < (d.raio || 14) + 2) this._receberApoio(d); }
+    else if (t === 'apoio') { const a = this.social.duelo ? null : apoioDaRede(d, this.ficha.vidaMax); if (a && dist(o, this.eu) < a.raio + 2) this._receberApoio(a); }
     else if (t === 'reviver') { if (!this.eu.vivo) this.reviver(0.4); }
     else if (t === 'presente') { const it = d?.item && itemValido(d.item); if (it) { this.heroi.mochila.push(it); this.ui.aviso(`${o.info?.nome} te deu ${it.nome}`, 'bom'); som('item'); this.ui.marcar(); } else if (d?.ouro > 0) { const q = min(1e6, Math.floor(+d.ouro) || 0); this.heroi.ouro += q; this.ui.aviso(`${o.info?.nome} te deu ${q} de ouro`, 'bom'); som('moeda'); this.ui.marcar(); } }
   }

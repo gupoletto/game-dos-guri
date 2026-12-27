@@ -2,7 +2,7 @@
 import { som } from './audio.js';
 import { IMOVEIS, extrasDe, imovelDoLote, loteDoImovel, naCasa, noMapa, nivelDaCasa, portaDe, quintalDe, salaDe } from './casas.js';
 import { desenharCasa, desenharSala, girarTopo } from './cenaCasas.js';
-import { JARDIM, MATERIAIS, MOVEIS } from './dados.js';
+import { FESTAS, JARDIM, MATERIAIS, MOVEIS } from './dados.js';
 import { interiorX, loteDe } from './mundo.js';
 import { CASAS, altura, dentroDeCasa, solidos } from './terreno.js';
 
@@ -76,9 +76,9 @@ export class Lar {
   usar(uso, t, p, r = 0) {
     const j = this.j, e = j.eu, h = j.heroi; if (j.social.duelo || e.acao) return; e.r = Math.atan2(p.x - e.x, p.z - e.z) || e.r; const y = altura(p.x, p.z);
     if (uso === 'descansar') return j._descansar(); if (uso === 'bau' || uso === 'alquimia' || uso === 'visual') return j.ui.abrir(uso);
-    if (uso === 'cozinhar' || uso === 'churrasco') { const c = uso === 'churrasco'; j._agir('colher', 0.9, () => { som('fogo'); j.ef.jato({ x: p.x, y: y + 1.2, z: p.z, n: 20, cor: '#cfc7ba', vel: 1.2, vida: 1.2, tam: 0.35, grav: -1.5 }); this._junto(c ? { nome: 'Churrasco dos guris', bonus: { dano: 5, vida: 5 }, dura: 300, cor: '#ff9a3c', icone: 'Flame' } : { nome: 'Comida caseira', bonus: { vida: 6, regen: 0.4 }, dura: 300, cor: '#ffcf7a', icone: 'Heart' }); j.ui.aviso(c ? 'Churrasco pronto! +5% de dano e de vida para quem está perto' : 'Que cheiro bom! +6% de vida para quem está perto', 'bom'); }); return; }
+    if (uso === 'cozinhar' || uso === 'churrasco') { const c = uso === 'churrasco'; j._agir('colher', 0.9, () => { som('fogo'); j.ef.jato({ x: p.x, y: y + 1.2, z: p.z, n: 20, cor: '#cfc7ba', vel: 1.2, vida: 1.2, tam: 0.35, grav: -1.5 }); this._junto(c ? FESTAS.churrasco : FESTAS.comida); j.ui.aviso(c ? 'Churrasco pronto! +5% de dano e de vida para quem está perto' : 'Que cheiro bom! +6% de vida para quem está perto', 'bom'); }); return; }
     if (uso === 'banho') { e.status = {}; som('agua'); j.ef.jato({ x: p.x, y: y + 0.8, z: p.z, n: 34, cor: '#dff3ff', vel: 2.2, vida: 0.9, tam: 0.26, grav: 3 }); j.ativar({ nome: 'Cheirosinho', bonus: { velocidade: 4, defesa: 4 }, dura: 300, cor: '#8fd0ff', icone: 'Droplets' }); return j.ui.aviso('Banho tomado! +4% de velocidade e de defesa', 'bom'); }
-    if (uso === 'tocar') { if (this.toca > j.t) return; this.toca = j.t + 2.4; e.emote = { n: 'dancar', t: 0 }; for (const [n, q] of MELODIAS[t]) j.apos(q, () => { som('nota', 0, { n, t }); j.ef.jato({ x: p.x + (random() - 0.5) * 0.6, y: y + 1.4, z: p.z, n: 3, cor: ['#ffd24a', '#8fd0ff', '#e88bb0'][n % 3 | 0] || '#ffd24a', vel: 1, vida: 0.8, tam: 0.22, grav: -1 }); }); j.apos(2, () => this._junto({ nome: 'No embalo', bonus: { mana: 6, critico: 2 }, dura: 300, cor: '#e88bb0', icone: 'Sparkles' })); return; }
+    if (uso === 'tocar') { if (this.toca > j.t) return; this.toca = j.t + 2.4; e.emote = { n: 'dancar', t: 0 }; for (const [n, q] of MELODIAS[t]) j.apos(q, () => { som('nota', 0, { n, t }); j.ef.jato({ x: p.x + (random() - 0.5) * 0.6, y: y + 1.4, z: p.z, n: 3, cor: ['#ffd24a', '#8fd0ff', '#e88bb0'][n % 3 | 0] || '#ffd24a', vel: 1, vida: 0.8, tam: 0.22, grav: -1 }); }); j.apos(2, () => this._junto(FESTAS.musica)); return; }
     if (uso === 'pular') { if (e.salta || e.monta) return; e.x = p.x; e.z = p.z; e.salta = 0.001; e.molas = 3.2; som('pulo'); return j.ef.anel(p.x, p.z, 1.3, '#8fd0ff', 0.4); }
     if (uso === 'canhao') { if (this.canhao > j.t) return j.ui.aviso('O cano ainda está quente', 'ruim'); this.canhao = j.t + 8; som('explosao'); const a = r, bx = p.x + sin(a) * 1.2, bz = p.z + cos(a) * 1.2; j.ef.explosao(bx, y + 1, bz, 0.9, '#ffb04a'); j.ef.tremer(0.35); for (let i = 0; i < 5; i++) j.apos(0.7 + i * 0.28, () => { const c = ['#ff6a5c', '#ffd24a', '#6fd8ff', '#9be07a', '#e88bb0'][i]; j.ef.jato({ x: p.x + sin(a) * (6 + i * 1.6) + (random() - 0.5) * 3, y: y + 7 + random() * 3, z: p.z + cos(a) * (6 + i * 1.6) + (random() - 0.5) * 3, n: 40, cor: c, vel: 6, vida: 1.1, tam: 0.26, grav: 4, freio: 1.4 }); som('estalo'); }); return; }
     if (uso === 'desejo') {

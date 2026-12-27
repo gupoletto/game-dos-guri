@@ -2,11 +2,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DOM, JEITO, classeDoJeito, jeitoComMagia, jeitoDe, quemGosta } from '../src/afinidade.js';
-import { AFIXOS, CLASSES, HABILIDADES } from '../src/dados.js';
+import { AFIXOS, CLASSES, FESTAS, HABILIDADES, RANK_MAX } from '../src/dados.js';
 import { fichaDuelo } from '../src/duelo.js';
 import { ENCANTOS } from '../src/encantos.js';
 import { GRAU_MAX, MAGIAS, ORDEM, danoDoJeito, grauDe, manaDaMagia, nivelDaMagia, proximoGrau, usosPara } from '../src/magias.js';
-import { calcularFicha, classeDe, criarItem, novoHeroi, poderDe, semente } from '../src/regras.js';
+import { apoioDaRede, calcularFicha, classeDe, criarItem, multHabilidade, novoHeroi, poderDe, semente } from '../src/regras.js';
 
 const heroi = (classe) => novoHeroi({ nome: 'T', classe, aparencia: {} });
 test('toda classe tem jeito completo, e toda magia combina com alguem', () => {
@@ -27,3 +27,10 @@ test('nenhuma classe fica muito acima das outras, com ou sem embalo', () => {
 });
 test('os pontos de atributo do Paladino batem com os do Guerreiro, e as habilidades existem', () => { const s = (c) => Object.values(CLASSES[c].atributos).reduce((a, b) => a + b, 0); assert.equal(s('paladino'), s('guerreiro')); const ja = new Set(); for (const c of Object.values(CLASSES)) for (const h of c.habs) { assert.ok(HABILIDADES[h] && !ja.has(h), h); ja.add(h); } });
 test('o jeito da classe nao entra no duelo', () => { const f = Object.keys(CLASSES).map((c) => { const h = heroi(c), x = fichaDuelo(calcularFicha(h), 20); return JSON.stringify([x.vidaMax, x.dano, x.critico, x.defesa, x.velocidade, x.manaMax, x.curaBase]); }); assert.equal(new Set(f).size, 1, [...new Set(f)].join(' | ')); });
+test('apoio de outro jogador: o de verdade passa inteiro, o adulterado nao', () => {
+  const m = multHabilidade('', RANK_MAX), certo = [...Object.values(HABILIDADES).filter((h) => h.tipo === 'apoio' && h.grupo && h.bonus).map((h) => ({ ...h, bonus: Object.fromEntries(Object.entries(h.bonus).map(([k, v]) => [k, Math.round(v * m * 10) / 10])) })), DOM.clerigo.embalo, ...Object.values(FESTAS)];
+  assert.ok(certo.length >= 7); for (const a of certo) { const r = apoioDaRede(JSON.parse(JSON.stringify({ nome: a.nome, bonus: a.bonus, dura: a.dura, cor: a.cor, icone: a.icone, raio: a.raio })), 500); assert.deepEqual([r.nome, r.bonus, r.dura, r.icone], [a.nome, a.bonus, a.dura, a.icone]); }
+  assert.deepEqual([apoioDaRede({ cura: 90, raio: 12 }, 500).cura, apoioDaRede({ escudo: 1e9 }, 500).escudo], [90, 500]);
+  const f = apoioDaRede({ nome: 'Graça', bonus: { dano: 1e9, regen: 1e9, defesa: NaN }, dura: Infinity, cor: 'x"><img>', icone: '<img>', raio: 1e9 }, 500); assert.deepEqual(f.bonus, { regen: 2 }); assert.ok(f.dura <= 12 && f.raio <= 16 && f.cor === '#ffd24a' && f.icone === 'HeartPulse');
+  for (const x of [null, 5, 'oi', [], {}, { cura: NaN }, { cura: -50 }, { cura: '9' }, { nome: 'Inventado', bonus: { dano: 50 } }, { nome: '__proto__', bonus: { dano: 5 } }]) assert.equal(apoioDaRede(x, 500), null);
+});
