@@ -11,6 +11,7 @@ import { ALEM } from './historia/alem.js';
 import { SUBSOLO_MISSOES } from './historia/porao.js';
 import { RELIQUIAS } from './historia/itens.js';
 import { PESCARIAS } from './historia/pesca.js';
+import { CONVIVIO } from './historia/convivio.js';
 import { BEIRAS, PEIXES } from './pesca.js';
 import { CONJUNTOS, ESPACOS_CONJ, ORDEM_CONJ, conjDe, contarConj } from './conjuntos.js';
 import { NA_PEDRA, gemasDe, totalDeGemas } from './gemas.js';
@@ -29,7 +30,7 @@ import { PAGINAS, TESOUROS } from './historia/tesouros.js';
 import { classeDe, criarItem, criarPeca, xpPara } from './regras.js';
 import { ACAMPAMENTOS, COLHEITA } from './terreno.js';
 
-export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...MARE, ...ALTURAS, ...ALEM, ...SUBSOLO_MISSOES, ...RELIQUIAS, ...PESCARIAS, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
+export const LISTA = [...HISTORIA, ...LETRAS, ...DOMA, ...MARE, ...ALTURAS, ...ALEM, ...SUBSOLO_MISSOES, ...RELIQUIAS, ...PESCARIAS, ...CONVIVIO, ...OBRAS_HISTORIA, ...FORJA, ...ESTRANHOS, ...TESOUROS, ...RESGATES];
 export const MISSOES = new Map(LISTA.map((m) => [m.id, m]));
 for (const m of LISTA) m.minimo ??= Math.max(1, m.nivel - 2);
 
@@ -174,7 +175,7 @@ export function alvosDe(heroi, id, p) {
     case 'escalar': { const q = maisPerto(POLEIROS.filter((o) => o.pe), p); return q ? [{ x: q.x, z: q.z }] : []; }
     case 'garrafa': { const g = maisPerto(GARRAFAS.filter((q) => !h.achados.includes(`g_${q.id}`)), p); return g ? [{ x: g.x, z: g.z, r: 30 }] : []; }
     case 'pescar': { const q = e.alvo ? BEIRAS[PEIXES[e.alvo]?.agua] : BEIRAS.lago; return q ? [{ x: q.x, z: q.z, r: 14 }] : []; }
-    case 'cozinhar': return onde(h, PESSOAS.pipoca); case 'comer': return [];
+    case 'cozinhar': return onde(h, PESSOAS.pipoca); case 'comer': return []; case 'cartaz': return [{ x: 44, z: 78.6, r: 5 }];
     case 'gema': { const c = maisPerto(COLHEITA.filter((q) => NA_PEDRA[q.tipo] && q.x < 1000), p); return c ? [{ x: c.x, z: c.z }] : []; }
     case 'encaixar': case 'costurar': return onde(h, PESSOAS.ferreiro);
     case 'arrancada': case 'encantar': return e.t === 'encantar' ? onde(h, PESSOAS.ferreiro) : [];

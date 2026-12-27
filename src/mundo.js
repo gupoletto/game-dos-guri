@@ -8,6 +8,7 @@ import { CenaMar } from './cenaMar.js';
 import { LEITO, TAMPO, ilhaEm, noMar, noPier } from './ilhas.js';
 import { AGUA, BAUS, CASAS, COLHEITA, CONSTRUCOES, ENFEITES, NATUREZA, PORTAIS, altura, cinzaEm, dentroDeCasa, distEstrada, lavaEm, malha, neveEm, prepararIlha, ruido } from './terreno.js';
 import { ARENA, COLETA, LAGO, LUGARES, VILA, ehPlanta } from './dados.js';
+import { RODA } from './semanal.js';
 import { ajustarTom } from './imagem.js';
 import { FLORES, MIUDEZAS, flor, miudeza, tufo } from './folhagem.js';
 import { criarObjeto, geometrias, matCapim, matCenario, matChao, matLuz, matLuzCenario, matVento, tempo } from './modelos.js';
@@ -126,7 +127,7 @@ export class Mundo {
     for (let j = Math.floor((p.z - alcance) / cel); j < (p.z + alcance) / cel && n < cheio; j++) for (let i = Math.floor((p.x - alcance) / cel); i < (p.x + alcance) / cel && n < cheio; i++) {
       const s = ruido(i * 7.31 + 0.5, j * 5.17 + 0.5), s2 = ruido(i * 3.7, j * 9.1), x = i * cel + s * cel * 1.3, z = j * cel + s2 * cel * 1.3, d = Math.hypot(x - p.x, z - p.z); if (d > alcance) continue;
       const moita = ruido(x * 0.16 + 50, z * 0.16), dc = Math.hypot(x, z); if (dc < 13) continue; const neve = neveEm(x, z); if (cinzaEm(x, z) > 0.3) continue;
-      const y = altura(x, z); if (y < AGUA + 0.12 || noPier(x, z) || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio) continue; const trilha = distEstrada(x, z); if (trilha < 1.7) continue;
+      const y = altura(x, z); if (y < AGUA + 0.12 || noPier(x, z) || Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio || Math.hypot(x - RODA.x, z - RODA.z) < RODA.raio + 0.8) continue; const trilha = distEstrada(x, z); if (trilha < 1.7) continue;
       const g = regiaoEm(x, z, neve), s3 = ruido(i * 5.9 + 40, j * 6.7 + 11), R = REGIOES[s3 < g.k ? g.a : g.b], some = Math.min(1, (alcance - d) / 5) * Math.min(1, (trilha - 1.5) / 1.2) * Math.min(1, (dc - 11.5) / 4);
       // miudezas do lugar: folhas caidas, pinhas, seixos, lascas de gelo
       const s4 = ruido(i * 9.7 + 7, j * 4.3 + 70), pertinho = Math.min(some, (alcance * 0.66 - d) / 3); if (R.chao && soltos < teto && pertinho > 0.1 && s4 > 0.62 - moita * 0.22 - (R.espalha ?? (neve > 0.5 ? moita * 0.36 - 0.36 : 0))) {

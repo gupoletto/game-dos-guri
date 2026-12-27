@@ -2,6 +2,7 @@
 // Nao sabe nada de tela: recebe golpes, anda no tempo e avisa o que aconteceu.
 import { Cerco, defesaNova, descansar } from './cerco.js';
 import { ARENA, BANDOS, INIMIGOS, bandosDoNivel } from './dados.js';
+import { DESCANSO, RODA, lutaDaSemana, naRoda, nivelDaSemana, semanaAgora } from './semanal.js';
 import { lerOnda, lutaDe } from './missoes.js';
 import { Subsolo } from './masmorra.js';
 import { fichaInimigo, limitar, sortear } from './regras.js';
@@ -114,7 +115,8 @@ export class Simulacao {
   // ---------------------------------------------------------------- brigas de missao
   /** Um jogador chegou no lugar de uma briga da historia. O que nasce vem sempre dos dados do jogo, nunca do pedido. */
   convocar(quem, id, etapa) {
-    const def = id === 'porao' ? this.porao.luta(etapa) : lutaDe(id, etapa), j = this.jogadores.get(quem), k = `${id}:${etapa}`; if (!def || !j || this.lutas.has(k) || this.lutas.size > 5) return false;
+    if (id === 'semana' && (etapa !== 0 || this.t < (this.descansa || 0))) return false;
+    const def = id === 'porao' ? this.porao.luta(etapa) : id === 'semana' ? lutaDaSemana(semanaAgora(), nivelDaSemana(this._vivos().filter((j) => naRoda(j, 18)).map((j) => j.nivel))) : lutaDe(id, etapa), j = this.jogadores.get(quem), k = `${id}:${etapa}`; if (!def || !j || this.lutas.has(k) || this.lutas.size > 5) return false;
     if (dist(j, def) > def.raio + 22) return false;
     this.lutas.set(k, { k, def, onda: -1, prox: this.t + 0.8, sozinha: 0, quem: new Set([quem]) }); return true;
   }
@@ -125,7 +127,7 @@ export class Simulacao {
       if (l.sozinha > 6) { for (const e of [...this.inimigos.values()]) if (e.luta === l.k) this.inimigos.delete(e.id); this.lutas.delete(l.k); this.porao.acabou(l.k, false); this.emitir('luta', { k: l.k, fase: 'fugiu' }); continue; }
       l.restam = 0; for (const e of this.inimigos.values()) if (e.luta === l.k) l.restam++;
       if (l.restam || this.t < l.prox) continue;
-      if (l.onda >= 0 && !l.pausa) { l.pausa = true; l.prox = this.t + 2.2; if (l.onda + 1 >= def.ondas.length) { this.lutas.delete(l.k); this.porao.acabou(l.k, true); this.emitir('luta', { k: l.k, fase: 'venceu', quem: [...l.quem] }); } continue; }
+      if (l.onda >= 0 && !l.pausa) { l.pausa = true; l.prox = this.t + 2.2; if (l.onda + 1 >= def.ondas.length) { this.lutas.delete(l.k); if (def.semanal) this.descansa = this.t + DESCANSO; this.porao.acabou(l.k, true); this.emitir('luta', { k: l.k, fase: 'venceu', quem: [...l.quem] }); } continue; }
       l.pausa = false; l.onda++; const js = Math.max(1, gente.length), lista = lerOnda(def.ondas[l.onda]);
       // Com mais amigos perto aparecem mais inimigos comuns, nunca mais chefes.
       const extra = lista.filter((x) => !x.elite && !INIMIGOS[x.tipo].chefe).slice(0, (js - 1) * 2);
@@ -276,7 +278,7 @@ export class Simulacao {
   _aviso(e, forma, tempo, mult, extra) { this.emitir('aviso', { f: forma, x: e.x, z: e.z, t: tempo, d: Math.round(e.dano * mult), n: e.nivel, e: e.d.tiro === 'gelo' || e.d.tiro === 'fogo' ? e.d.tiro : '', ...(e.d.rig === 'serpente' ? { m: 1 } : {}), ...extra }); }
   _golpeEspecial(e, alvo, js) {
     const crias = [...this.inimigos.values()].filter((o) => o.cria === e.id).length;
-    const opcoes = e.d.golpes.filter((g) => g !== e.ultimo && (g !== 'invocar' || (e.vida < e.vidaMax * 0.75 && crias < 3)) && (g !== 'pisao' || dist(e, alvo) < 9) && (g !== 'investida' || dist(e, alvo) > 5));
+    const opcoes = e.d.golpes.filter((g) => g !== e.ultimo && (g !== 'invocar' || (e.vida < e.vidaMax * 0.75 && crias < 3)) && (g !== 'pisao' || dist(e, alvo) < 9 + e.raio) && (g !== 'investida' || dist(e, alvo) > 5));
     if (!opcoes.length) return false;
     const g = sortear(opcoes, this.rng), esc = e.d.escala || 1; e.ultimo = g;
     e.especial = this.t + (e.fase >= 2 ? 3.4 : 5.2) + this.rng() * 1.5;
@@ -291,6 +293,14 @@ export class Simulacao {
       const a = e.r, c = Math.min(17, dist(e, alvo) + 4); this._aviso(e, 'linha', 0.95, 1.5, { a, r: c, w: e.raio * 2 + 1 });
       this._agir(e, null, 1.0, 0.95, () => { e.salto = { x0: e.x, z0: e.z, x1: e.x + Math.sin(a) * c, z1: e.z + Math.cos(a) * c, t0: this.t, dur: 0.38 }; });
     }
+    // Pulo: vai em quem esta mais longe, e a sombra no chao avisa onde ele cai.
+    if (g === 'pulo') { const q = perto.reduce((a, j) => (dist(j, e) > dist(a, e) ? j : a), alvo), m = dist(q, e) || 1, c = Math.min(m, 18), p = { x: e.x + ((q.x - e.x) / m) * c, z: e.z + ((q.z - e.z) / m) * c }; this._aviso(e, 'circulo', 1.35, 1.5, { x: p.x, z: p.z, r: 2.4 + e.raio }); this._agir(e, 'pulo', 1.35, 0.55, () => { e.salto = { x0: e.x, z0: e.z, x1: p.x, z1: p.z, t0: this.t, dur: 0.6 }; }); }
+    // Chuva: pedra caindo em volta de todo mundo, uma atras da outra.
+    if (g === 'chuva') { const n = 7 + perto.length * 3 + (e.fase >= 2 ? 5 : 0); for (let i = 0; i < n; i++) { const j = perto[i % Math.max(1, perto.length)] || alvo, a = this.rng() * 6.28, r = i < perto.length ? 0 : 2 + this.rng() * 7; this._aviso(e, 'circulo', 1.1 + i * 0.17, 1.1, { x: j.x + Math.cos(a) * r, z: j.z + Math.sin(a) * r, r: 2.1 }); } this._agir(e, 'pisao', 1.6, 0.5, () => {}); }
+    // Cruz: quatro linhas saindo dele; furioso, depois vem o xis.
+    if (g === 'cruz') { const a0 = e.r; for (let v = 0; v < (e.fase >= 2 ? 2 : 1); v++) for (let i = 0; i < 4; i++) this._aviso(e, 'linha', 1.15 + v * 0.85, 1.35, { a: a0 + i * Math.PI / 2 + v * Math.PI / 4, r: 18, w: 3 }); this._agir(e, 'pisao', e.fase >= 2 ? 2 : 1.4, 0.7, () => {}); }
+    // Ondas: tres aneis do meio para fora. Furioso, as vezes vem de fora para dentro.
+    if (g === 'ondas') { const l = [[0, 5.2], [5.2, 10], [10, 15.5]]; if (e.fase >= 2 && this.rng() < 0.5) l.reverse(); l.forEach(([r0, r], i) => (r0 ? this._aviso(e, 'anel', 1.1 + i * 0.75, 1.3, { r, r0 }) : this._aviso(e, 'circulo', 1.1 + i * 0.75, 1.3, { r }))); this._agir(e, 'pisao', 2.6, 0.4, () => {}); }
     if (g === 'invocar') this._agir(e, 'pisao', 1.3, 0.6, () => { for (let i = 0; i < 2 + js.length; i++) { const a = (i / (2 + js.length)) * 6.28, p = { x: e.x, z: e.z }; mover(p, e.x + Math.sin(a) * (4.5 + e.raio * 0.5), e.z + Math.cos(a) * (4.5 + e.raio * 0.5), 0.6, false, fundura(INIMIGOS[e.d.invoca])); this.criar(e.cerco ? `v${this.cerco?.onda || 0}_${1000 + ++this.serie}` : `c${++this.serie}`, e.d.invoca, Math.max(1, e.nivel - 2), p.x, p.z, { cria: e.id, horda: e.horda, ...(e.cerco ? { cerco: true, porta: e.porta } : {}), ...(e.luta ? { luta: e.luta } : {}), casaX: e.casaX, casaZ: e.casaZ }); } this.emitir('invoca', { x: e.x, z: e.z }); });
     return true;
   }

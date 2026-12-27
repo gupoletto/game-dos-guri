@@ -15,7 +15,7 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 ## Personagens
 - Bonequinhos fofos (cabeça grande), com as características dos amigos. Não fazer rosto realista: o usuário pediu para manter assim.
 - O repositório é público: foto de pessoa nunca entra aqui, nem como textura.
-- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao`, `itens` e `pesca`). A cor vem do nome do material.
+- Modelos: `uv run --no-project --python 3.13 --with bpy==5.3.1 python ferramentas/modelos/personagens.py public/modelos/personagens.glb` (igual para `criaturas`, `mundo`, `natureza`, `historia`, `vila`, `casas`, `mar`, `alto`, `zonas`, `porao`, `itens`, `pesca` e `convivio`). A cor vem do nome do material.
 - Depois de gerar um `.glb` com esses scripts, passe por `node ferramentas/modelos/comprimir.mjs entrada.glb public/modelos/nome.glb`: o jogo abre a versão comprimida.
 - Nomes dos guris: Meira, Gusta, Cezinha, Luis, Luca e Felpes.
 - `cabecas.py`, `escultor.py` e `rostos.py` são a versão antiga de rosto realista, guardada como segunda opção. O jogo não usa.
@@ -161,6 +161,12 @@ Só ferramentas gratuitas. Nada de assinatura, créditos pagos ou serviço que e
 - Mexeu em `LINHA`, `VARAS` ou na raridade? `testes/pesca.test.js` pesca com reflexo de gente e confere que o peixe comum perdoa, o raro pede vara boa e segurar sem soltar não resolve.
 - Um prato por vez (`prato` no bônus ativo); só a `peixada` é da turma, e passa por `FESTAS`. Nada disso entra no duelo.
 - Na rede vai o efeito `pq`, só com desenho, conferido em `remoto`. Mexer, apanhar, pular ou abrir painel solta a linha.
+
+## Chefe da semana
+- `src/semanal.js` tem os dez cartazes, o calendário (a mesma semana do ranking), o nível da luta e o prêmio, sem tela; `src/roda.js` (`jogo.roda`) desenha e `src/telaSemana.js` é o cartaz. As fichas `sem_*` ficam em `INIMIGOS` com `semanal: true`: não entram em guilda, horda nem na conta de chefes do mapa.
+- A briga usa `convocar(quem, 'semana', 0)` da simulação. Golpes novos para qualquer chefe: `pulo`, `chuva`, `cruz` e `ondas` (`_golpeEspecial`), sempre com aviso no chão antes.
+- O prêmio grande sai só na primeira vitória da semana de cada pessoa (`heroi.arena`). `testes/semanal.test.js` confere se cada chefe usa os golpes dele e se o tempo de luta é justo.
+- Modelos em `convivio.py`; missões da Berenice em `src/historia/convivio.js`; etapa `cartaz`.
 
 ## Conquistas e títulos
 - `src/conquistas.js`: uma linha por conquista em `L`, com o que contar a partir do próprio herói; quem já jogava recebe o que já fez. Número que o herói não guarda vira contador em `CONTAS` e sobe com `somar`. No Mundão `heroi.vila` é a do mundo: vitória de defesa conta por `defesas`.

@@ -65,7 +65,8 @@ Você acorda sem memória ao lado de um poço. As noites ficam cada vez mais com
   mar gelado, praia, ilhas, lava e o céu do Varal de Cima), alguns só de dia, de noite ou no pôr do sol, e quatro varas.
   Peixe vira ouro ou um dos 14 pratos, feitos perto de uma fogueira ou do fogão de casa, com força para meia aventura. A
   Peixada da Turma serve quem estiver em volta. O livro guarda o recorde de cada espécie. Nada disso entra no duelo.
-- **Conquistas e títulos**: no troféu, a aba **Conquistas** tem 56 feitos de luta, história, mundo, ofícios, vila e turma.
+- **Conquistas e títulos**: no troféu, a aba **Conquistas** tem 59 feitos de luta, história, mundo, ofícios, vila e turma.
+- **Chefe da semana**: na Roda da Berenice, a sudeste da vila, um gongo chama o chefe do cartaz. São dez, trocam toda segunda-feira, e cada um luta do seu jeito. Quem estiver na roda luta junto; a primeira vitória da semana paga item épico, pedra, ouro e pontos.
   Quem já jogava recebe na hora o que já fez. Cada uma dá ouro, e mais da metade dá um título para usar embaixo do nome,
   que os amigos veem na sala. Título é só enfeite: não dá força nenhuma.
 - **Nadar de verdade**: braçada, golfinho e fôlego que cansa. A água gelada cansa mais.
@@ -235,6 +236,7 @@ O jogo foi feito para jogar **deitado**. Em pé aparece um aviso para virar; que
 | `src/masmorra.js`, `src/porao.js`, `src/telaPorao.js` | O Subsolo: sorteio das plantas, salas, prêmios e quem está em qual andar (sem tela, testado); o desenho e a vida de cada sala; o painel do elevador |
 | `src/pesca.js`, `src/pescar.js`, `src/telaPesca.js` | A pesca: águas, peixes, varas, briga na linha, receitas (sem tela, testado); boia, linha, sombra e peixe na mão; o livro, a cozinha e o balcão do Seu Lorota |
 | `src/conquistas.js`, `src/telaFeitos.js` | Conquistas e títulos: a lista, quanto falta, o prêmio pago uma vez só (sem tela, testado); a aba no painel do troféu |
+| `src/semanal.js`, `src/roda.js`, `src/telaSemana.js` | Chefe da semana: calendário, dez cartazes, nível e prêmio (sem tela, testado); a arena, a plateia e o gongo; o cartaz com o álbum |
 | `src/gemas.js`, `src/conjuntos.js`, `src/lendarias.js` | Pedras de encaixe, roupas de conjunto e armas de história: números, preços e o que vem de fora (sem tela, testado) |
 | `src/dotes.js`, `src/cenaDotes.js`, `src/telaPedras.js` | O que cada dom faz na luta; a luz e o som dele; as abas da ferraria |
 | `src/alto.js`, `src/voo.js`, `src/telaAlto.js` | As alturas: poleiros, penas, vento, queda e escalada (testados), o que acontece na cena e a oficina do Altino |

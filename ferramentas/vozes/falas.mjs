@@ -11,6 +11,7 @@ import * as alem from '../../src/historia/alem.js';
 import * as porao from '../../src/historia/porao.js';
 import * as itens from '../../src/historia/itens.js';
 import * as pesca from '../../src/historia/pesca.js';
+import * as convivio from '../../src/historia/convivio.js';
 import * as doma from '../../src/historia/doma.js';
 import * as obras from '../../src/historia/obras.js';
 import * as letras from '../../src/historia/letras.js';
@@ -28,7 +29,7 @@ const andar = (o, de) => {
   if (typeof o === 'string') { if (!/^\s*(\[[^\]]*\]\s*)?\w*: /m.test(o) || !o.includes('\n')) return; try { const l = ler(o); if (l.every((n) => n.op || n.pede || !n.q || n.q === 'eu' || PESSOAS[n.q])) blocos(l, de); } catch { /* nao e conversa */ } return; }
   if (Array.isArray(o)) return o.forEach((x) => andar(x, de)); if (o && typeof o === 'object') for (const v of Object.values(o)) andar(v, o.id || de);
 };
-for (const m of [principal, estranhos, letras, doma, mar, alto, alem, porao, itens, pesca, obras, tesouros, resgates]) andar({ ...m }, '');
+for (const m of [principal, estranhos, letras, doma, mar, alto, alem, porao, itens, pesca, convivio, obras, tesouros, resgates]) andar({ ...m }, '');
 for (const [q, p] of Object.entries(PAPO)) for (const l of Object.values(p)) for (const t of l) por(q, t, 'papo');
 for (const g of GARRAFAS) por('', g.texto, 'garrafa'); por('', 'Uma garrafa boiando, com um bilhete dentro.', 'garrafa');
 const en = JSON.parse(readFileSync(new URL('./ingles.json', import.meta.url)));

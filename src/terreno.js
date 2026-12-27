@@ -1,6 +1,7 @@
 // O mundo em numeros: relevo, biomas, estradas, arvores, acampamentos e colisao.
 // Nao usa three.js e e deterministico: cada jogador gera exatamente o mesmo mapa.
 import { ARENA, INIMIGOS, LAGO, LUGARES, VILA } from './dados.js';
+import { RODA } from './semanal.js';
 import { ABERTURAS, COISAS, ILHAS, LEITO, MAR, PEDRAS_MAR, PORTO, TAMPO, TAMPOS, noPier, alturaNoMar, cinzaDaIlha, ilhaEm, lavaDaIlha, neveNoMar, noMar, nomeDoMar, RONDAS } from './ilhas.js';
 import { FUNDO, MARCOS, noFundo, TREINO } from './historia/lugares.js';
 import { PESSOAS } from './historia/pessoas.js';
@@ -84,6 +85,7 @@ function calcular(x, z) {
   }
   h *= suave(VILA.raio + 2, VILA.raio + 42, Math.hypot(x, z));
   h = 1 + (h - 1) * suave(ARENA.raio + 2, ARENA.raio + 24, Math.hypot(x - ARENA.x, z - ARENA.z));
+  h = 2.8 + (h - 2.8) * suave(RODA.raio + 7, RODA.raio + 22, Math.hypot(x - RODA.x, z - RODA.z));
   const lago = Math.hypot(x - LAGO.x, z - LAGO.z) + (ruido(x * 0.06, z * 0.06) - 0.5) * 16;
   h = -5 + (h + 5) * suave(LAGO.raio * 0.5, LAGO.raio + 14, lago);
   if (lago > LAGO.raio + 14) h = Math.max(h, AGUA + 0.6);  // agua so no lago, no brejo e na baia
@@ -417,7 +419,7 @@ export function nomeDoLugar(x, z) {
   if (noMar(x, z)) { const i = ilhaEm(x, z); return i && Math.hypot(x - i.x, z - i.z) < i.raio * 1.35 ? i.nome : ABERTURAS.find((a) => Math.hypot(x - a.x, z - a.z) < a.r + 20)?.nome || nomeDoMar(x, z); }
   if (Math.hypot(x, z) < VILA.raio) return 'Vila dos Guri'; for (const a of ABERTURAS) if (Math.hypot(x - a.x, z - a.z) < a.r + 14) return a.nome;
   for (const l of LUGARES) if (l.raio && Math.hypot(x - l.x, z - l.z) < l.raio + 14) return l.nome;
-  if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda';
+  if (Math.hypot(x - ARENA.x, z - ARENA.z) < ARENA.raio + 6) return 'Arena da Horda'; if (Math.hypot(x - RODA.x, z - RODA.z) < RODA.raio + 8) return 'Roda da Berenice';
   if (Math.hypot(x - LAGO.x, z - LAGO.z) < LAGO.raio + 14) return 'Lago Sereno';
   if (cinzaEm(x, z) > 0.4) return 'Terra Queimada';
   return REGIOES[regiaoEm(x, z, neveEm(x, z)).a].nome;

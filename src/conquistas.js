@@ -12,11 +12,12 @@ import { TOTAL_PENAS, penasDe } from './alto.js';
 import { ANDAR_MAX } from './masmorra.js';
 import { ORDEM_PEIXES, ORDEM_RECEITAS, especies, estrelasDoTam } from './pesca.js';
 import { gemasDe } from './gemas.js';
+import { N as CARTAZES, cartazesVencidos } from './semanal.js';
 const { floor, min, max } = Math, chaves = (o) => Object.keys(o || {}).length;
 
 export const GRUPOS_FEITOS = { luta: ['Luta', 'Swords'], historia: ['História', 'BookOpen'], mundo: ['Mundo', 'Map'], oficio: ['Ofícios', 'Hammer'], vila: ['Vila e casa', 'House'], turma: ['Bichos e turma', 'PawPrint'] };
 const doTipo = (t) => LISTA.filter((m) => m.tipo === t), feitasDe = (l) => { const ids = l.map((m) => m.id); return (h) => ids.reduce((n, i) => n + (h.hist.feitas[i] ? 1 : 0), 0); };
-const CHEFES = Object.keys(INIMIGOS).filter((k) => INIMIGOS[k].chefe), feitas = (id) => (h) => +!!h.hist.feitas[id], pct = (h) => floor(explorado(h.atlas).tudo * 100 + 1e-6);
+const CHEFES = Object.keys(INIMIGOS).filter((k) => INIMIGOS[k].chefe && !INIMIGOS[k].semanal), feitas = (id) => (h) => +!!h.hist.feitas[id], pct = (h) => floor(explorado(h.atlas).tudo * 100 + 1e-6);
 const estranhos = doTipo('estranho'), tesouros = doTipo('tesouro'), resgates = doTipo('resgate'), somaChefes = (h) => Object.values(h.chefes).reduce((n, x) => n + (+x || 0), 0);
 const conta = (k) => (h) => h.feitos?.c?.[k] || 0;
 
@@ -30,6 +31,9 @@ const L = [
   ['chefe3', 'luta', 'Não sobrou nenhum', `Derrote os ${CHEFES.length} chefes do jogo`, CHEFES.length, (h) => CHEFES.filter((k) => h.chefes[k]).length, 'Pesadelo dos Pesadelos'],
   ['horda1', 'luta', 'Toca o sino', 'Vença 5 ondas da horda', 5, (h) => h.recordeHorda, ''],
   ['horda2', 'luta', 'Toca de novo', 'Vença 15 ondas da horda', 15, (h) => h.recordeHorda, 'Muralha de Gente'],
+  ['cartaz1', 'luta', 'Casa cheia', 'Vença um chefe da semana', 1, cartazesVencidos, ''],
+  ['cartaz2', 'luta', 'Nome no cartaz', 'Vença 4 chefes da semana diferentes', 4, cartazesVencidos, 'Nome no Cartaz'],
+  ['cartaz3', 'luta', 'Coleção de cartazes', `Vença os ${CARTAZES} chefes da semana`, CARTAZES, cartazesVencidos, 'Casa Lotada'],
   ['duelo1', 'luta', 'Aperto de mão', 'Vença um duelo', 1, (h) => h.duelos.v, ''],
   ['duelo2', 'luta', 'Dez apertos de mão', 'Vença 10 duelos', 10, (h) => h.duelos.v, 'Dez a Zero'],
   ['mortes', 'luta', 'Levanta e anda', 'Caia 25 vezes. Vai acontecer', 25, (h) => h.mortes, 'Osso Duro'],
